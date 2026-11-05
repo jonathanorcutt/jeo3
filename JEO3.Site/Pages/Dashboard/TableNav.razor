@@ -181,7 +181,7 @@
 					</div>
 					<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
 
-						<RadzenCheckBox TValue="bool" @bind-value="@W.UI.Grids.AutoFilterAllObjects" />
+						<RadzenCheckBox TValue="bool" @bind-value="@W.UI.Grids.AutoFilterAllObjects" Change="@AutoFilterAllObjectsChanged" />
 						<span class="titlebar-count-text">Filter</span>
 
 						<button type="button" class="dashboard-pane-titlebar-right-expand-button toggle-fullscreen-btn"

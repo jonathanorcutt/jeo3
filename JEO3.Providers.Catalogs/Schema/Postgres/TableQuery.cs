@@ -35,20 +35,14 @@ SELECT
     0 AS LobDataSpaceId,        
     NULL::integer AS HistoryTableObjectId,        
     'TABLE' AS LockEscalationDescription,
-    
-    -- Total Space (Table + Indexes + TOAST) in KB
     ROUND(pg_total_relation_size(t.oid) / 1024.0)::bigint AS TotalSpaceKB,
-    
-    -- Used Space (Table main fork data) in KB
     ROUND(pg_relation_size(t.oid) / 1024.0)::bigint AS UsedSpaceKB,
-    
-    -- Unused / Index / TOAST Space in KB
     ROUND((pg_total_relation_size(t.oid) - pg_relation_size(t.oid)) / 1024.0)::bigint AS UnusedSpaceKB
-
 FROM pg_class t
-JOIN pg_namespace s ON s.oid = t.relnamespace
-WHERE s.nspname NOT IN ('pg_catalog', 'information_schema')
-  AND t.relkind IN ('r', 'p'); -- Ordinary and partitioned tables
+    JOIN pg_namespace s ON s.oid = t.relnamespace
+WHERE 
+    s.nspname NOT IN ('pg_catalog', 'information_schema')
+    AND t.relkind IN ('r', 'p'); -- Ordinary and partitioned tables
 ";
     }
 }

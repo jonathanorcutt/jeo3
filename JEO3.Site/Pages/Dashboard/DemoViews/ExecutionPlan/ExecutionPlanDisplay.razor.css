@@ -1,26 +1,63 @@
 .plan-viewer-wrapper {
-    padding: 1.5rem;
+    box-sizing: border-box;
+    height: 100%;
+    overflow: auto;
+    padding: 2px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: #0f172a;
     color: #f8fafc;
-    min-height: 100vh;
+}
+
+.plan-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 1rem;
+}
+
+    .plan-summary strong {
+        color: #f8fafc;
+    }
+
+.plan-abort,
+.plan-abort strong {
+    color: #fbbf24;
 }
 
 .statement-sql-box {
     background: #1e293b;
-    padding: 1rem;
+    padding: 4px 0px 0px 10px;
     border-radius: 6px;
     border-left: 4px solid #38bdf8;
-    margin-bottom: 2rem;
-    max-height: 120px;
+    margin-bottom: 4px;
+    max-height: 100px;
     overflow-y: auto;
+    font-size: 11px;
+    white-space: pre-wrap;
 }
 
 .diagram-canvas {
-    display: flex;
+    height: 660px;
+    width: 100%;
+    overflow: scroll;
+    /*    display: flex;
     justify-content: flex-start;
-    overflow-x: auto;
-    padding: 2rem;
+    overflow-x: auto;*/
+    padding: 4px;
     background: #020617;
     border-radius: 8px;
+}
+
+.plan-error {
+    color: #fca5a5;
+    background: #450a0a;
+    padding: 1rem;
+    border-radius: 6px;
+}
+
+.plan-empty {
+    color: #94a3b8;
+    padding: 1rem;
 }

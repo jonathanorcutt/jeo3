@@ -468,7 +468,7 @@ namespace JEO3.Monitor.ECharts
             };
         }
         #endregion
-
+        
         #region BlockingChart
         public static ChartOptions BuildBlockingChartOptions(ChartTheme theme)
         {
@@ -805,6 +805,59 @@ namespace JEO3.Monitor.ECharts
         }
         #endregion
 
+        #region TopExpensiveQueriesChart
+        public static ChartOptions BuildTopExpensiveQueriesChartOptions(ChartTheme theme)
+        {
+            return new ChartOptions
+            {
+                BackgroundColor = theme.BackgroundColor,
+                Tooltip = new Tooltip
+                {
+                    Trigger = TooltipTrigger.Axis,
+                    BackgroundColor = theme.TooltipBg,
+                    BorderColor = theme.TooltipBorder,
+                    BorderWidth = 1,
+                    TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
+                },
+                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "2%", Top = "2%", ContainLabel = true },
+                XAxis = new XAxis
+                {
+                    Type = AxisType.Category,
+                    Data = new List<object>(),
+                    AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
+                    AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
+                },
+                YAxis = new YAxis
+                {
+                    Type = AxisType.Value,
+                    AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
+                    AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize },
+                    SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
+                },
+                Series = new List<ISeries>
+                {
+                    new BarSeries
+                    {
+                        Name = "elapsed (s)",
+                        Data = new List<object>(),
+                        ItemStyle = new ItemStyle
+                        {
+                            Color = new Color(theme.SeriesPrimary),
+                            BorderColor = new Color(theme.SeriesPrimary),
+                            BorderWidth = 1
+                        },
+                        MarkLine = new MarkLine
+                        {
+                            Data = new List<object> { new { yAxis = 300000, name = "game over" } },
+                            LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
+                            Label = new Label { Show = true, Color = new Color(theme.CriticalRed), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize, Position = LabelPosition.Outside }
+                        }
+                    }
+                }
+            };
+        }
+        #endregion
+
         #region TopWaitsChart
         public static ChartOptions BuildTopWaitsChartOptions(ChartTheme theme)
         {
@@ -969,6 +1022,7 @@ namespace JEO3.Monitor.ECharts
         public static ChartOptions DeadlockChart_Options => BuildDeadlockChartOptions(ChartTheme.HighContrastDark);
         public static ChartOptions EGauge_Options => BuildEGaugeOptions(ChartTheme.MatrixGreen);
         public static ChartOptions TaskRateChart_Options => BuildTaskRateChartOptions(ChartTheme.HighContrastDark);
+        public static ChartOptions TopExpensiveQueriesChart_Options => BuildTopExpensiveQueriesChartOptions(ChartTheme.HighContrastDark);
         public static ChartOptions TopWaitsChart_Options => BuildTopWaitsChartOptions(ChartTheme.HighContrastDark);
         public static ChartOptions WaitCandleChart_Options => BuildWaitCandleChartOptions(ChartTheme.HighContrastDark);
         public static ChartOptions WaitDistributionChart_Options => BuildWaitDistributionChartOptions(ChartTheme.HighContrastDark);

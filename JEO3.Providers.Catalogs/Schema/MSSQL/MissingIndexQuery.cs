@@ -2,9 +2,6 @@
 {
     internal static partial class MSSQLQueries
     {
-        // [KEPT] This is the canonical MissingIndexQuery — it matches
-        // FlatMissingIndex field-for-field. The duplicate previously
-        // defined in OtherQueries.cs has been removed (see that file).
         internal const string MissingIndexQuery = @"
     SELECT
         mid.database_id AS DatabaseId,

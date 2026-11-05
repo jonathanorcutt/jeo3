@@ -21,14 +21,11 @@ SELECT
     idx_cls.oid::integer AS IndexId,
     c.attname AS ColumnName,
     c.attnum::integer AS ColumnId,
-    pos.ordinal_position::integer AS IndexColumnId,
-    
-    -- Key columns retain order; included columns get 0
+    pos.ordinal_position::integer AS IndexColumnId,    
     CASE 
         WHEN pos.ordinal_position <= i.indnkeyatts THEN pos.ordinal_position 
         ELSE 0 
     END AS IndexOrdinalPosition,
-
     (am.amname = 'heap' OR idx_cls.relkind = 'p') AS IsClustered,
     format_type(c.atttypid, NULL) AS DataType,
     i.indisunique AS IsUnique,
@@ -40,8 +37,6 @@ SELECT
     i.indisprimary AS IsPrimaryKey,
     (pos.ordinal_position > i.indnkeyatts) AS IsIncluded,
     NOT idx_cls.relispartition AND NOT i.indisready AS IsDisabled,
-
-    -- High-performance Bloat / Fragmentation Estimate (0.0 to 100.0%)
     COALESCE(
         ROUND(
             GREATEST(0.0, 
@@ -52,19 +47,14 @@ SELECT
             )::numeric, 2
         ), 0.0
     )::double precision AS FragmentationPercentage,
-
     idx_cls.relpages::bigint AS PageCount
-
 FROM pg_index i
-JOIN pg_class t ON t.oid = i.indrelid
-JOIN pg_namespace s ON s.oid = t.relnamespace
-JOIN pg_class idx_cls ON idx_cls.oid = i.indexrelid
-JOIN pg_am am ON am.oid = idx_cls.relam
-
--- Unnest index key positions to map columns and included columns
-CROSS JOIN LATERAL generate_series(1, cardinality(i.indkey)) WITH ORDINALITY AS pos(attnum_val, ordinal_position)
-JOIN pg_attribute c ON c.attrelid = t.oid AND c.attnum = i.indkey[pos.ordinal_position - 1]
-
+    JOIN pg_class t ON t.oid = i.indrelid
+    JOIN pg_namespace s ON s.oid = t.relnamespace
+    JOIN pg_class idx_cls ON idx_cls.oid = i.indexrelid
+    JOIN pg_am am ON am.oid = idx_cls.relam
+    CROSS JOIN LATERAL generate_series(1, cardinality(i.indkey)) WITH ORDINALITY AS pos(attnum_val, ordinal_position)
+    JOIN pg_attribute c ON c.attrelid = t.oid AND c.attnum = i.indkey[pos.ordinal_position - 1]
 WHERE s.nspname NOT IN ('pg_catalog', 'information_schema')
   AND t.relkind IN ('r', 'p') -- Ordinary and partitioned tables
   AND c.attnum > 0;

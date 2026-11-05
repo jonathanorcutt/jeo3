@@ -1,8 +1,17 @@
+
+.monitor-grid-2x2,
+.monitor-grid {
+    margin-top: 15px;
+}
+
+
 .monitor-grid-2x2 {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
+    margin-top: 15px;
 }
+
 .dashboard-pane-body-container-scroll > .monitor-panel {
     margin-top: 12px;
 }
@@ -40,6 +49,7 @@
     justify-content: space-between;
     gap: 24px;
     margin-bottom: 3px;
+    padding: 4px 16px 0px 8px !important;
 }
 
     .monitor-header > div {
@@ -47,6 +57,14 @@
         flex-direction: column;
         gap: 4px;
     }
+
+
+.monitor-header-right {
+    margin-left: auto;
+    /*display: flex;*/
+    /*align-items: center;*/
+    gap: 8px;
+}
 
 .monitor-eyebrow {
     font-family: "JetBrains Mono", monospace;
@@ -65,10 +83,6 @@
 .monitor-metric {
     min-width: 100px;
 }
-
-
-
-
 .dashboard-pane-container {
     /*width: 100%;*/
     min-height: 100px;

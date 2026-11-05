@@ -128,7 +128,7 @@ namespace JEO3.Providers
         // Extensions
         internal static IConnectionDto ToConnectionDto(this ConnectionStringSettings connectionSetting)
             => GetConnectionDto(connectionSetting?.ConnectionString, connectionSetting?.ProviderName);
-        public static List<IConnectionDto> ToConnectionDtoList(this List<ConnectionStringSettings> connectionSettings)
+        internal static List<IConnectionDto> ToConnectionDtoList(this List<ConnectionStringSettings> connectionSettings)
             => connectionSettings.Select(v => v.ToConnectionDto()).ToList();
     }
 }

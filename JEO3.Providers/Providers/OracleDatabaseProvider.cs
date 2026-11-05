@@ -16,14 +16,13 @@ namespace JEO3.Providers
         #endregion
 
         #region Functions
-        public override async Task<DataSet> GetDataset(string query, CommandType commandType = CommandType.Text)
+        public override async Task<DataSet> GetDataset(string query)
         {
             DataSet dataSet = new DataSet();
             using (OracleConnection connection = new OracleConnection(this.Connection?.ConnectionString))
             {
                 using (OracleCommand command = new OracleCommand(query, connection))
                 {
-                    command.CommandType = commandType == CommandType.StoredProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text;
                     using (OracleDataAdapter adapter = new OracleDataAdapter(command))
                     {
                         adapter.Fill(dataSet);
@@ -32,7 +31,7 @@ namespace JEO3.Providers
             }
             return dataSet;
         }
-        public override async Task<DataTable> GetDataTable(string query, CommandType commandType = CommandType.Text)
+        public override async Task<DataTable> GetDataTable(string query)
         {
             try
             {

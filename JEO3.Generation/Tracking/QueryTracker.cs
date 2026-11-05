@@ -38,7 +38,7 @@ namespace JEO3.Generation
                 Depth = 0,
                 Direction = TraversalDirection.Root,
                 Table = rootTable,
-                Alias = _aliasGenerator.Next(rootTable.Name)
+                Alias = _aliasGenerator.Next(rootTable.SchemaName, rootTable.Name)
             };
 
             Root = root;
@@ -54,6 +54,9 @@ namespace JEO3.Generation
             var isSelfNullable = relation.IsNullable;
             var parentRequiresLeft = node.RequiresLeftJoin;
 
+            var schema = direction == TraversalDirection.Up ? relation.ParentTable.SchemaName : relation.ReferencedTable.SchemaName;
+            var name = direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name;
+
             var newNode = new QueryTable()
             {
                 Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencedTable) ?? new Table(),
@@ -62,7 +65,7 @@ namespace JEO3.Generation
                 Direction = direction,
                 Depth = node.Depth + 1,
                 RequiresLeftJoin = parentRequiresLeft || isSelfNullable,
-                Alias = _aliasGenerator.Next(direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name)
+                Alias = _aliasGenerator.Next(schema, name)
             };
 
             Nodes.Add(newNode);
@@ -143,6 +146,9 @@ namespace JEO3.Generation
         // into or joined in generated SQL text.
         internal QueryTable TryAddReferenceLeaf(QueryTable node, IRelation relation, TraversalDirection direction)
         {
+            var schema = direction == TraversalDirection.Up ? relation.ParentTable.SchemaName : relation.ReferencedTable.SchemaName;
+            var name = direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name;
+
             var newNode = new QueryTable()
             {
                 Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencedTable) ?? new Table(),
@@ -151,7 +157,7 @@ namespace JEO3.Generation
                 Direction = direction,
                 Depth = node.Depth + 1,
                 RequiresLeftJoin = node.RequiresLeftJoin || relation.IsNullable,
-                Alias = _aliasGenerator.Next(direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name),
+                Alias = _aliasGenerator.Next(schema, name),
                 IsReferenceLeaf = true
             };
 
@@ -226,47 +232,6 @@ namespace JEO3.Generation
 
             // Check IgnoreTablesWithZeroRows: If the target table has zero rows and the option is set, we should ignore this path.
             return (targetTable?.Rows) != 0 || !Options.Traversal.IgnoreTablesWithZeroRows;
-        }
-
-        #endregion
-
-        #region Post-Traversal Cleanup
-
-        public void ReclaimAliases()
-        {
-            if (!Nodes.Any()) return;
-
-            // Group the active nodes by their stripped, alphabetical base alias
-            var groups = Nodes
-                .Select(node => new
-                {
-                    Node = node,
-                    // Strips trailing digits: "SOH194" -> "SOH", "POL85" -> "POL"
-                    BaseAlias = System.Text.RegularExpressions.Regex.Replace(node.Alias, @"\d+$", "")
-                })
-                .GroupBy(x => x.BaseAlias)
-                .ToList();
-
-            foreach (var group in groups)
-            {
-                var groupList = group.ToList();
-
-                if (groupList.Count == 1)
-                {
-                    // Only one table of this type exists in the active query -> Clean reclaim!
-                    groupList[0].Node.Alias = group.Key;
-                }
-                else
-                {
-                    // Multiple instances exist -> Normalize to sequential, human-readable numbers
-                    for (int i = 0; i < groupList.Count; i++)
-                    {
-                        groupList[i].Node.Alias = i == 0
-                            ? group.Key              // First one gets the pristine base (e.g., "SOH")
-                            : $"{group.Key}{i + 1}"; // Subsequent ones get clean sequence numbers (e.g., "SOH2")
-                    }
-                }
-            }
         }
 
         #endregion

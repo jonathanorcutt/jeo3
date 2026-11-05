@@ -103,16 +103,16 @@ namespace JEO3.Monitor
                 // These four calls are independent of each other, so kick them all off before awaiting any of
                 // them. Each gets its own provider instance so concurrent calls don't share a connection.
                 var r1Task = provider
-                    .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureHighName, _schemaName) + " @IsInitialLoad = 0", JEO3.Providers.CommandType.Text);
+                    .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureHighName, _schemaName) + " @IsInitialLoad = 0");
 
                 Task<DataSet> r2Task = runExpensiveQueries
                     ? provider
-                        .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureMediumName, _schemaName) + " @IsInitialLoad = 0", JEO3.Providers.CommandType.Text)
+                        .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureMediumName, _schemaName) + " @IsInitialLoad = 0")
                     : null;
 
                 Task<DataSet> r3Task = runDeadlockQueries
                     ? provider
-                        .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureLowName, _schemaName) + " @IsInitialLoad = 0", JEO3.Providers.CommandType.Text)
+                        .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureLowName, _schemaName) + " @IsInitialLoad = 0")
                     : null;
 
                 Task updateTask = updateInstanceTimestamp
@@ -325,18 +325,15 @@ namespace JEO3.Monitor
                 // footprint, forcing SQL Server to process the tasks concurrently with zero contention.
                 var r1Task = provider.GetDataset(
                     "EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureHighName, _schemaName) +
-                    " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'",
-                    JEO3.Providers.CommandType.Text);
+                    " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'");
 
                 var r2Task = provider.GetDataset(
                     "EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureMediumName, _schemaName) +
-                    " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'",
-                    JEO3.Providers.CommandType.Text);
+                    " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'");
 
                 var r3Task = provider.GetDataset(
                     "EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureLowName, _schemaName) +
-                    " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'",
-                    JEO3.Providers.CommandType.Text);
+                    " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'");
 
                 // Await all tasks concurrently on the background thread pool
                 await Task.WhenAll(r1Task, r2Task, r3Task).ConfigureAwait(false);

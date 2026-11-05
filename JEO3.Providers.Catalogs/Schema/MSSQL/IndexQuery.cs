@@ -3,8 +3,6 @@
     internal static partial class MSSQLQueries
     {
         internal const string IndexQuery = @"
-
-
 SET DEADLOCK_PRIORITY LOW;
 SET XACT_ABORT OFF; -- errors caught per-table must not abort the whole batch
 

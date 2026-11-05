@@ -8,9 +8,9 @@ namespace JEO3.Providers
         IConnectionDto Connection { get; }
         ISchemaQueryCatalog SchemaCatalog { get; }
 
-        Task<DataSet> GetDataset(string query, CommandType commandType = CommandType.Text);
-        Task<DataTable> GetDataTable(string query, CommandType commandType = CommandType.Text);
-        Task<IReadOnlyList<T>> GetInstances<T>(string query, CommandType commandType = CommandType.Text) where T : class, new();
-        Task<IReadOnlyList<T>> GetInstances<T>(SchemaQueryType type, CommandType commandType = CommandType.Text) where T : class, new();
+        Task<DataSet> GetDataset(string query);
+        Task<DataTable> GetDataTable(string query);
+        Task<IReadOnlyList<T>> GetInstances<T>(string query) where T : class, new();
+        Task<IReadOnlyList<T>> GetInstances<T>(SchemaQueryType type) where T : class, new();
     }
 }

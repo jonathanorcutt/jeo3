@@ -4,8 +4,8 @@ namespace JEO3.Providers.Catalogs
 {
     public sealed class OracleSchemaQueryCatalog : BaseSchemaQueryCatalog
     {
-        public override string DatabaseQuery => MSSQLQueries.DatabaseQuery;
-        public override string SchemaQuery => MSSQLQueries.SchemaQuery;
+        public override string DatabaseQuery => OracleQueries.DatabaseQuery;
+        public override string SchemaQuery => OracleQueries.SchemaQuery;
         public override string TableQuery => OracleQueries.TableQuery;
         public override string ColumnQuery => OracleQueries.ColumnQuery;
         public override string RelationQuery => OracleQueries.RelationQuery;

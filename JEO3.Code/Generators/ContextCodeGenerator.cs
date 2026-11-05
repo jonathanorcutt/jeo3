@@ -69,8 +69,7 @@ namespace " + Output.Namespace + @"
     }
     public async Task LoadContext()
     {
-        var rawData = await StagingContextFactory.GetFlatContext(provider, false);
-        context = DatabaseContextFactory.GetContext(rawData, provider);
+        context = await DatabaseContextFactory.GetContext(provider);
     }
     #endregion
 

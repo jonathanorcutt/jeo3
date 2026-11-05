@@ -18,8 +18,6 @@ SELECT
 FROM sys.procedures p WITH (NOLOCK)
     INNER JOIN sys.schemas s WITH (NOLOCK) ON p.schema_id = s.schema_id
     LEFT JOIN sys.sql_modules m WITH (NOLOCK) ON p.object_id = m.object_id
---ORDER BY
---    s.name,
---    p.name;";
+";
     }
 }

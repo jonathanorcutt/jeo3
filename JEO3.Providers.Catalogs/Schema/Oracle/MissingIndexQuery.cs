@@ -49,6 +49,7 @@ WHERE fk.TABLE_NAME NOT LIKE 'BIN$%'
                 INNER JOIN all_cons_columns fc ON fc.OWNER = fk.OWNER AND fc.CONSTRAINT_NAME = fk.CONSTRAINT_NAME AND fc.COLUMN_NAME = ic.COLUMN_NAME
                 WHERE ic.INDEX_OWNER = i.OWNER AND ic.INDEX_NAME = i.INDEX_NAME AND ic.COLUMN_POSITION <= fk.ColCount))
     --AND fk.OWNER = sys_context('USERENV', 'CURRENT_SCHEMA') -- SPEED FIX HERE
-ORDER BY ImprovementMeasure DESC, fk.OWNER, fk.TABLE_NAME";
+ORDER BY ImprovementMeasure DESC, fk.OWNER, fk.TABLE_NAME
+";
     }
 }

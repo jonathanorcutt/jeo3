@@ -7,14 +7,12 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Folder Include="Monitor\DMV\Postgres\" />
-		<Folder Include="Monitor\DMV\Oracle\" />
-		<Folder Include="Monitor\Store\Oracle\" />
-		<Folder Include="Monitor\Store\Postgres\" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\JEO3.Core\JEO3.Core.csproj" />
+	  <Compile Remove="Extensions\**" />
+	  <Compile Remove="Monitor\**" />
+	  <EmbeddedResource Remove="Extensions\**" />
+	  <EmbeddedResource Remove="Monitor\**" />
+	  <None Remove="Extensions\**" />
+	  <None Remove="Monitor\**" />
 	</ItemGroup>
 
 </Project>

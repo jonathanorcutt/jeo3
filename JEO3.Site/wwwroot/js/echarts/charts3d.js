@@ -744,11 +744,11 @@ export function renderPanoramicEntityHeatmap3D(
                 type: 'bar3D',
                 data: chartData,
                 shading: 'lambert',
-                barSize: 0.8,
+                barSize: 3.2,
                 bevelSize: 0.15,
                 minHeight: 0.2,
                 itemStyle: {
-                    opacity: 0.95
+                    opacity: 0.90
                 },
                 emphasis: {
                     itemStyle: {

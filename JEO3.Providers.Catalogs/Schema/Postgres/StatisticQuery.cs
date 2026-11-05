@@ -17,9 +17,9 @@ SELECT
     GREATEST(stat.last_analyze, stat.last_autoanalyze) AS ModifyDate,
     NULL::varchar(128) AS CreatedBy
 FROM pg_statistic_ext st
-JOIN pg_class t ON t.oid = st.stxrelid
-JOIN pg_namespace ns ON ns.oid = t.relnamespace
-LEFT JOIN pg_stat_user_tables stat ON stat.relid = t.oid
+    JOIN pg_class t ON t.oid = st.stxrelid
+    JOIN pg_namespace ns ON ns.oid = t.relnamespace
+    LEFT JOIN pg_stat_user_tables stat ON stat.relid = t.oid
 WHERE ns.nspname NOT IN ('pg_catalog', 'information_schema')
   AND t.relkind IN ('r', 'p');
 ";

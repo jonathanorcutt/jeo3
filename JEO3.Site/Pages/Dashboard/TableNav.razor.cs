@@ -176,7 +176,6 @@ namespace JEO3.Site.Dashboard
             W.NotifyMainLayoutStateChanged();
             StateHasChanged();
         }
-
         private async Task OnColumnSelected(IColumn column)
         {
             W.UI.Grids.Selected.Columns = [column];
@@ -194,8 +193,6 @@ namespace JEO3.Site.Dashboard
             //W.NotifyMainLayoutStateChanged();
             StateHasChanged();
         }
-
-
         private async Task OnColumnSearchFilterChange(object value)
         {
             _filterCts?.Cancel();
@@ -212,6 +209,19 @@ namespace JEO3.Site.Dashboard
 
             W.UI.Grids.SearchColumnName = value?.ToString();
             await InvokeAsync(StateHasChanged);
+        }
+        private async Task AutoFilterAllObjectsChanged(bool value)
+        {
+            if (W.UI.Grids.AutoFilterAllObjects == false)
+            {
+                W.UI.Grids.SearchColumnName = string.Empty;
+                W.UI.Grids.Core.AllObjects = W.Context.Columns.ToList();
+                await gridAllObjects?.Reload();
+            }
+            else if (W.UI.Grids.Selected.Columns.Any())
+            {
+                W.UI.Grids.SearchColumnName = W.UI.Grids.Selected.Columns.First().Name;
+            }
         }
 
         #endregion

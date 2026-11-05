@@ -1,29 +1,31 @@
 
-/* Recursive Layout Structure */
+/* Parent operator on the left; input branches extend to the right. */
 .plan-node-container {
     display: flex;
-    align-items: center;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: flex-start;
     position: relative;
+    width: max-content;
 }
 
+/* Stack sibling branches vertically, with consistent spacing. */
 .plan-children {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding-left: 40px;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 8px;
+    padding-left: 20px;
     position: relative;
+    width: max-content;
 }
 
-/* Plan Display Leaf Cards */
+/* Keep operator cards at their natural size. */
 .plan-card {
-    background: #1e293b;
-    border-radius: 6px;
-    padding: 12px;
-    width: 220px;
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
-    border: 1px solid #334155;
     flex-shrink: 0;
-    margin: 10px 0;
+    box-sizing: border-box;
+    padding: 4px 0px 0px 7px;
 }
 
 .node-header {

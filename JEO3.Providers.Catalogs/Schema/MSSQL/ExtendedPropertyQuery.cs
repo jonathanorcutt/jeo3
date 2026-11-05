@@ -2,9 +2,6 @@
 {
     internal static partial class MSSQLQueries
     {
-        // [FIX] Was an empty string. Now queries sys.extended_properties
-        // and matches FlatExtendedProperty 1:1 (MajorId, MinorId, Class,
-        // ClassDescription, Name, Value).
         internal const string ExtendedPropertyQuery = @"
 SELECT
     ep.major_id AS MajorId,

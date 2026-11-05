@@ -107,7 +107,7 @@
 	private IReadOnlyList<ITopExpensiveQueryRow> Queries { get; set; } = Array.Empty<ITopExpensiveQueryRow>();
 	private ITopExpensiveQueryRow selectedQueryRow { get; set; }
 	private DataTable queriesTable;
-	private int currentQueryRetentionCounter = 0;
+	private bool hasSetDefault = false;
 
 	protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
 	{
@@ -117,8 +117,12 @@
 
 			await PopulateTable();
 
-			selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
-			await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
+			if (hasSetDefault == false)
+			{
+				hasSetDefault = true;
+				selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
+				await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
+			}
 
 			_ = InvokeAsync(StateHasChanged);
 		}
@@ -133,15 +137,11 @@
 
 			await PopulateTable();
 
-			if (selectedQueryRow == null || (selectedQueryRow != null && currentQueryRetentionCounter + 1 >= 1))
+			if (hasSetDefault == false)
 			{
-				currentQueryRetentionCounter = 0;
+				hasSetDefault = true;
 				selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
 				await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
-			}
-			else if (selectedQueryRow != null)
-			{
-				currentQueryRetentionCounter++;
 			}
 			_ = InvokeAsync(StateHasChanged);
 		}
@@ -152,8 +152,8 @@
 		const int substrLength = 50;
 		queriesTable = Queries.Select((v, i) => new
 		{
-			PrimaryKeyColumn = v.PlanHandleHex,
-			Name = v.PlanHandleHex,
+			PrimaryKeyColumn = i,
+			Name = "Top Query #" + (i + 1),
 			LastExecution = v.LastExecutionTime,
 			Database = v.DatabaseName,
 			Query = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
@@ -183,11 +183,16 @@
 	private async Task HandleTableGridDrillDown((object? id, string? Name) args)
 	{
 		if (args.Name == null || typeof(string).IsAssignableFrom(args.Name.GetType()) == false) { return; }
-		var obj = Queries.FirstOrDefault(v => v.PlanHandleHex.ToString() == args.Name.ToString());
 
-		if (obj != null)
+		int id = args.id != null && int.TryParse(args.id.ToString(), out int tmp) ? int.Parse(args.id.ToString()) : -1;
+		if (id != -1 && Queries.Count > id)
 		{
-			await OnSelectionChanged.InvokeAsync((ITopExpensiveQueryRow)obj);
+			var obj = Queries[id];
+
+			if (obj != null)
+			{
+				await OnSelectionChanged.InvokeAsync((ITopExpensiveQueryRow)obj);
+			}
 		}
 	}
 }

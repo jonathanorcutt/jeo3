@@ -36,6 +36,7 @@
 								TabPosition="TabPosition.Left" @bind-SelectedIndex="@this.W.UI.Nav.SelectedTabIndex" @bind-SelectedIndex:after="OnNavTabIndexChanged"
 								class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
 						<Tabs>
+
 							<RadzenTabsItem>
 								<Template>
 									<VSIcon Width="22" Height="22" Name="file_type_opencl" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Live
@@ -46,21 +47,6 @@
 							</RadzenTabsItem>
 							<RadzenTabsItem>
 								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_liara" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" />
-									Builder
-								</Template>
-								<ChildContent>
-									@if (W.UI.Appearance.IsSchemaLoaded)
-									{
-										<TileLayoutDashboard />
-									}
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									@* <VSIcon Width="22" Height="22" Name="file_type_cabal" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" />Diagram *@
-									@* <ImageIcon Width="22" Height="22" Category="ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif.gif" Class="fa-mr7 fa-ml2" />Diagram *@
-
 									<ImageIcon Width="34" Height="28" Category="ImageIcon.CategoryType.pacman" FileName="pacmanbob113.gif" Class="fa-mr2" Style="margin-left:-5px" />Diagram
 								</Template>
 								<ChildContent>
@@ -100,6 +86,18 @@
 									<div class="diagram-pane-wrapper">
 										<DiagramViewerJarvis @ref="diagramViewer2" OnDiagramSettingChanged="GenerationSettingChanged" />
 									</div>
+								</ChildContent>
+							</RadzenTabsItem>
+							<RadzenTabsItem>
+								<Template>
+									<VSIcon Width="22" Height="22" Name="file_type_liara" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" />
+									Builder
+								</Template>
+								<ChildContent>
+									@if (W.UI.Appearance.IsSchemaLoaded)
+									{
+										<TileLayoutDashboard />
+									}
 								</ChildContent>
 							</RadzenTabsItem>
 							<RadzenTabsItem>
@@ -251,14 +249,6 @@
 							</RadzenTabsItem>
 							<RadzenTabsItem>
 								<Template>
-									<span class="fa-mr5" style="font-size:14pt">⭐</span> Stars
-								</Template>
-								<ChildContent>
-									<PanoramicRelations2D Tables="W.Context.Tables" />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
 									<VSIcon Width="22" Height="22" Name="file_type_cabal" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Density
 								</Template>
 								<ChildContent>
@@ -332,6 +322,14 @@
 								</ChildContent>
 							</RadzenTabsItem>
 
+							<RadzenTabsItem>
+								<Template>
+									<span class="fa-mr5" style="font-size:14pt">⭐</span> Stars
+								</Template>
+								<ChildContent>
+									<PanoramicRelations2D Tables="W.Context.Tables" />
+								</ChildContent>
+							</RadzenTabsItem>
 							<RadzenTabsItem>
 								<Template>
 									<VSIcon Width="22" Height="22" Name="file_type_coverage" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Treemaps
@@ -455,7 +453,7 @@
 									<VoxChart3D Title="Voxel Asset Blueprint" ImageUrl="../../img/branding/vox.jpg" />
 								</ChildContent>
 							</RadzenTabsItem>
-							
+
 							<RadzenTabsItem>
 								<Template>
 									<span class="fa-mr5" style="font-size:17pt">🕹️</span>Play

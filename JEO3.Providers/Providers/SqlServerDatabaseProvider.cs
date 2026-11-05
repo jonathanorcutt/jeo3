@@ -17,7 +17,7 @@ namespace JEO3.Providers
         #endregion
 
         #region Functions
-        public override async Task<DataSet> GetDataset(string query, CommandType commandType = CommandType.Text)
+        public override async Task<DataSet> GetDataset(string query)
         {
             try
             {
@@ -26,8 +26,6 @@ namespace JEO3.Providers
                 await using var connection = new SqlConnection(Connection?.ConnectionString);
                 using (var command = new SqlCommand(query, connection))
                 {
-                    command.CommandType = commandType == CommandType.StoredProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text;
-
                     await connection.OpenAsync();
                     await using var reader = await command.ExecuteReaderAsync();
 
@@ -108,7 +106,7 @@ namespace JEO3.Providers
                 throw;
             }
         }
-        public override async Task<DataTable> GetDataTable(string query, CommandType commandType = CommandType.Text)
+        public override async Task<DataTable> GetDataTable(string query)
         {
             try
             {
@@ -117,7 +115,6 @@ namespace JEO3.Providers
                     await conn.OpenAsync();
                     using (SqlCommand cmd = new SqlCommand(query, conn))
                     {
-                        cmd.CommandType = commandType == CommandType.StoredProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text;
                         using (SqlDataReader reader = await cmd.ExecuteReaderAsync())
                         {
                             DataTable dt = new DataTable();

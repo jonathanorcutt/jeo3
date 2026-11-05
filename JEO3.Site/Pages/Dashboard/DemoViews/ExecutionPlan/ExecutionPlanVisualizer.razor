@@ -1,58 +1,74 @@
-﻿@using System.IO
-@using System.Xml.Serialization
-@using JEO3.Monitor
+﻿@namespace JEO3.Site.Dashboard
 
-@namespace JEO3.Site.Dashboard
+@using System.Globalization
+@using JEO3.Monitor
+@using JEO3.Site.Dashboard
 
 <div class="plan-node-container">
-    <div class="plan-card @GetNodeClass(Node.PhysicalOp)">
+    <div class="plan-card @GetNodeClass(Node.PhysicalOp) @(Pct >= 20 ? "card-hot" : "")" title="@Tooltip">
         <div class="node-header">
             <span class="op-icon">@GetOperatorIcon(Node.PhysicalOp)</span>
             <span class="op-title">@Node.PhysicalOp</span>
+            @if (Node.HasWarnings)
+            {
+                <span class="warn-badge" title="This operator has plan warnings">⚠</span>
+            }
         </div>
-        
-        @if (Node.TargetObjects?.Any() == true)
+
+        @if (!string.IsNullOrEmpty(Node.Target))
         {
             <div class="node-target">
-                @Node.TargetObjects.First().TableName
-                <span class="idx-name">@Node.TargetObjects.First().IndexName</span>
+                @Node.Target
+                @if (!string.IsNullOrEmpty(Node.IndexName))
+                {
+                    <span class="idx-name">@Node.IndexName</span>
+                }
             </div>
         }
 
         <div class="node-metrics">
-            <div class="metric">Cost: <strong>@Node.SubtreeCost.ToString("F4")</strong></div>
-            <div class="metric">Rows: <strong>@Node.EstimateRows.ToString("N0")</strong></div>
+            <div class="metric">Cost: <strong>@Pct.ToString("F1", CultureInfo.InvariantCulture)%</strong></div>
+            <div class="metric">Rows: <strong>@Node.EstimateRows.ToString("N0", CultureInfo.InvariantCulture)</strong></div>
         </div>
+        <div class="cost-bar"><div class="cost-fill" style="width:@(Math.Min(Pct, 100).ToString("F1", CultureInfo.InvariantCulture))%"></div></div>
     </div>
 
-    @if (Node.ChildNodes?.Any() == true)
+    @if (Node.Children.Count > 0)
     {
         <div class="plan-children">
-            @foreach (var child in Node.ChildNodes)
+            @foreach (var child in Node.Children)
             {
-                <ExecutionPlanVisualizer Node="child" />
+                <ExecutionPlanVisualizer Node="child" TotalCost="TotalCost" />
             }
         </div>
     }
 </div>
 
 @code {
-    [Parameter] public RelOpNode Node { get; set; } = null!;
+    [Parameter] public PlanNode Node { get; set; } = null!;
+    [Parameter] public double TotalCost { get; set; }
 
-    private string GetNodeClass(string op) => op.ToLower() switch
+    private double Pct => TotalCost > 0 ? Node.OperatorCost / TotalCost * 100 : 0;
+
+    private string Tooltip => $"{Node.LogicalOp} | node {Node.NodeId} | subtree cost {Node.SubtreeCost.ToString("F4", CultureInfo.InvariantCulture)}";
+
+    private string GetNodeClass(string op) => op.ToLowerInvariant() switch
     {
-        var x when x.Contains("seek") || x.Contains("scan") => "card-data-access",
-        var x when x.Contains("join") => "card-join",
-        var x when x.Contains("sort") || x.Contains("aggregate") => "card-compute",
+        var x when x.Contains("seek") || x.Contains("scan") || x.Contains("lookup") => "card-data-access",
+        var x when x.Contains("join") || x.Contains("loops") => "card-join",
+        var x when x.Contains("sort") || x.Contains("aggregate") || x.Contains("compute") => "card-compute",
         _ => "card-generic"
     };
 
-    private string GetOperatorIcon(string op) => op.ToLower() switch
+    private string GetOperatorIcon(string op) => op.ToLowerInvariant() switch
     {
+        var x when x.Contains("lookup") => "🔑",
         var x when x.Contains("seek") => "🔍",
         var x when x.Contains("scan") => "📋",
-        var x when x.Contains("join") => "🤝",
+        var x when x.Contains("join") || x.Contains("loops") => "🤝",
         var x when x.Contains("sort") => "↕️",
+        var x when x.Contains("aggregate") => "Σ",
+        var x when x.Contains("top") => "⬆️",
         _ => "⚡"
     };
 }

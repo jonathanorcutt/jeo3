@@ -28,7 +28,7 @@ namespace JEO3.Schema
         /// <summary>
         /// Fully qualified object name.
         /// </summary>
-        string? FullName { get; }
+        string? FullName {get; }
         /// <summary>
         /// Type of database object.
         /// </summary>

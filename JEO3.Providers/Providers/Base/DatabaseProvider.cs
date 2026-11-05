@@ -20,17 +20,17 @@ namespace JEO3.Providers
         #endregion
 
         #region Functions
-        public abstract Task<DataSet> GetDataset(string query, CommandType commandType = CommandType.Text);
-        public abstract Task<DataTable> GetDataTable(string query, CommandType commandType = CommandType.Text);
-        public Task<DataTable> GetDataTable(SchemaQueryType type, CommandType commandType = CommandType.Text) => GetDataTable(SchemaCatalog.GetQuery(type));
-        public async Task<IReadOnlyList<T>> GetInstances<T>(SchemaQueryType type, CommandType commandType = CommandType.Text) where T : class, new()
+        public abstract Task<DataSet> GetDataset(string query);
+        public abstract Task<DataTable> GetDataTable(string query);
+        public Task<DataTable> GetDataTable(SchemaQueryType type) => GetDataTable(SchemaCatalog.GetQuery(type));
+        public async Task<IReadOnlyList<T>> GetInstances<T>(SchemaQueryType type) where T : class, new()
             => await GetInstances<T>(SchemaCatalog.GetQuery(type));
-        public async Task<IReadOnlyList<T>> GetInstances<T>(string query, CommandType commandType = CommandType.Text) where T : class, new()
+        public async Task<IReadOnlyList<T>> GetInstances<T>(string query) where T : class, new()
         {
             var startTime = DateTime.Now;
 
             // Fetch the DataTable
-            var table = await this.GetDataTable(query, commandType);
+            var table = await this.GetDataTable(query);
 
             // Convert DataTable to List of Type T
             List<T> list = table.ToList<T>();

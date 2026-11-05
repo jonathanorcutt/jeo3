@@ -51,6 +51,9 @@ namespace JEO3.Monitor.ECharts
                     case nameof(TaskRateChart):
                         this.Options = ChartOptionsLibrary.BuildTaskRateChartOptions(chartTheme);
                         break;
+                    case nameof(TopExpensiveQueriesChart):
+                        this.Options = ChartOptionsLibrary.BuildTopExpensiveQueriesChartOptions(chartTheme);
+                        break;
                     case nameof(TopWaitsChart):
                         this.Options = ChartOptionsLibrary.BuildTopWaitsChartOptions(chartTheme);
                         break;

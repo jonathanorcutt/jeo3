@@ -2,7 +2,6 @@
 {
     internal static partial class MSSQLQueries
     {
-
         internal const string FunctionParameterQuery = @"
 SELECT 
     p.object_id AS ObjectId,

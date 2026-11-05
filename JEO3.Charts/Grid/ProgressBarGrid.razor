@@ -38,7 +38,7 @@
                                           Title="@colName"
                                           Type="@radzenSortType"
                                           Property="@($"it[\"{colName}\"]")"
-                                          Visible="@(!isPrimaryKey)" MinWidth="@(i == 0 ? "200px" : "100px")">
+                                          Visible="@(!isPrimaryKey)" MinWidth="@(colName == PrimaryKeyColumn ? $"{PrimaryColumnWidth}px" : "100px")" Width="@(colName == PrimaryKeyColumn ? $"{PrimaryColumnWidth}px" : "100px")">
                         @* <-- Hides the ID column visually *@
                         <Template Context="row">
                             @{

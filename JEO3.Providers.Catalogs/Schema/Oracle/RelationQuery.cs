@@ -32,6 +32,7 @@ SELECT
 FROM all_constraints fc
 INNER JOIN all_users u ON u.USERNAME = fc.OWNER AND u.ORACLE_MAINTAINED = 'N'
 INNER JOIN all_cons_columns fcl ON fcl.OWNER = fc.OWNER AND fcl.CONSTRAINT_NAME = fc.CONSTRAINT_NAME
-INNER JOIN all_constraints pc ON pc.OWNER = fc.R_OWNER";
+INNER JOIN all_constraints pc ON pc.OWNER = fc.R_OWNER
+";
     }
 }

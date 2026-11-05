@@ -168,6 +168,7 @@
 	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
 	private IReadOnlyList<IActiveRequestRow> OrderedRequests = Array.Empty<IActiveRequestRow>();
 	private IActiveRequestRow selectedQueryRow { get; set; }
+	private bool hasSetDefault = false;
 
 	private double MaxWait => OrderedRequests?.Max(x => x.WaitTimeSec) ?? 1.0;
 	private long MaxCpu => OrderedRequests?.Max(x => x.CpuTimeMs) ?? 1;
@@ -178,8 +179,13 @@
 		if (initial.ActiveRequests != null)
 		{
 			OrderedRequests = initial.ActiveRequests.OrderByDescending(v => v.StatementText != null && v.StatementText.Length > 0 ? 1 : 0).ThenByDescending(v => v.WaitTimeSec).ToList();
-			selectedQueryRow = OrderedRequests.Count > 0 ? OrderedRequests.First() : selectedQueryRow;
-			await OnSelectionChanged.InvokeAsync(OrderedRequests.FirstOrDefault());
+
+			if (hasSetDefault == false)
+			{
+				hasSetDefault = true;
+				selectedQueryRow = OrderedRequests.Count > 0 ? OrderedRequests.First() : selectedQueryRow;
+				await OnSelectionChanged.InvokeAsync(OrderedRequests.FirstOrDefault());
+			}
 
 			await InvokeAsync(StateHasChanged);
 		}

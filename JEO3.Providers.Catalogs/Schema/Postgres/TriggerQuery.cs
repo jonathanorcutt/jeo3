@@ -12,10 +12,11 @@ SELECT
     pg_get_triggerdef(trg.oid) AS Definition,
     digest(pg_get_triggerdef(trg.oid), 'sha256') AS DefinitionHash
 FROM pg_trigger trg
-JOIN pg_class c ON c.oid = trg.tgrelid
-JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
-  AND NOT trg.tgisinternal;
+    JOIN pg_class c ON c.oid = trg.tgrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE 
+    n.nspname NOT IN ('pg_catalog', 'information_schema')
+    AND NOT trg.tgisinternal;
 ";
     }
 }

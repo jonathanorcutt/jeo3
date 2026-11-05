@@ -14,7 +14,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\JEO3.Generation.Models\JEO3.Generation.Models.csproj" />
-		<ProjectReference Include="..\JEO3.Logging\JEO3.Logging.csproj" />
 		<ProjectReference Include="..\JEO3.Schema\JEO3.Schema.csproj" />
 		<ProjectReference Include="..\JEO3.Providers\JEO3.Providers.csproj" />
 	</ItemGroup>

@@ -1,5 +1,4 @@
 ﻿using JEO3.Engine.Entities;
-using JEO3.Engine.Entities.JEO3.Engine.Models;
 using JEO3.Engine.Models;
 using JEO3.Schema;
 

@@ -4,6 +4,5 @@
     {
         bool IsFixedRole { get; }
         IReadOnlyList<IDatabasePrincipal> Members { get; }
-        IReadOnlyList<IPrincipalPermission> Permissions { get; }
     }
 }

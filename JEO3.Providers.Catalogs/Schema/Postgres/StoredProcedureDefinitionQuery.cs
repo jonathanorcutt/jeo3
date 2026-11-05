@@ -15,7 +15,7 @@ SELECT
     FALSE AS IsExecutionReplicated,
     pg_get_functiondef(p.oid) AS Definition
 FROM pg_proc p
-JOIN pg_namespace s ON s.oid = p.pronamespace
+    JOIN pg_namespace s ON s.oid = p.pronamespace
 WHERE s.nspname NOT IN ('pg_catalog', 'information_schema')
   AND p.prokind = 'p';
 ";

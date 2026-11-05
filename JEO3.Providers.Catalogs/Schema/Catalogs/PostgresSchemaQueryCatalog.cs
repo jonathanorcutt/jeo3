@@ -4,8 +4,8 @@ namespace JEO3.Providers.Catalogs
 {
     public sealed class PostgresSchemaQueryCatalog : BaseSchemaQueryCatalog
     {
-        public override string DatabaseQuery => MSSQLQueries.DatabaseQuery;
-        public override string SchemaQuery => MSSQLQueries.SchemaQuery;
+        public override string DatabaseQuery => PostgresQueries.DatabaseQuery;
+        public override string SchemaQuery => PostgresQueries.SchemaQuery;
         public override string TableQuery => PostgresQueries.TableQuery;
         public override string ColumnQuery => PostgresQueries.ColumnQuery;
         public override string RelationQuery => PostgresQueries.RelationQuery;

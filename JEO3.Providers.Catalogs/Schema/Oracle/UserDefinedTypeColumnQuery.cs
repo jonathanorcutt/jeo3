@@ -36,6 +36,7 @@ FROM all_coll_types ct
 INNER JOIN all_users u ON u.USERNAME = ct.OWNER AND u.ORACLE_MAINTAINED = 'N'
 INNER JOIN all_objects o ON o.OWNER = ct.OWNER AND o.OBJECT_NAME = ct.TYPE_NAME AND o.OBJECT_TYPE = 'TYPE'
 WHERE ct.TYPE_NAME NOT LIKE 'BIN$%' AND ct.TYPE_NAME NOT LIKE 'SYS\_PLSQL\_%' ESCAPE '\'
-ORDER BY ObjectId, OrdinalPosition";
+ORDER BY ObjectId, OrdinalPosition
+";
     }
 }

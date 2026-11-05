@@ -11,6 +11,7 @@
         public bool IsQueryBusy { get; set; } = false;
         public bool IsMonacoEditorReady { get; set; } = false;
         public bool IsShowingPageLoadAsciiArt { get; set; } = true;
+        public bool AutoShowExecutionPlan { get; set; } = true;
         // Themes
         public SqlEditorTheme ERDiagramTheme { get; set; } = SqlEditorTheme.AS400;
         public SqlEditorTheme DiagramTheme { get; set; } = SqlEditorTheme.AS400;

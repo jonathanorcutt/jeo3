@@ -106,7 +106,7 @@ namespace JEO3.Site.Dashboard
                 options.Traversal.EnforceStrictness();
 
                 //var gen = new DiagramDrivenGraphGenerator();
-                //// Offload diagram generation to background thread to prevent UI blocking
+                //// Offload diagram generation to back to dashboard for global set as referenced in a few charts
                 //W.Result.DiagramResultDatabase = await Task.Run(() => gen.Generate(graphTable, options));
                 await DebouncedReRunLayout();
             }
@@ -194,7 +194,7 @@ namespace JEO3.Site.Dashboard
             switch (W.UI.ERDiagram.LayoutShape)
             {
                 case GraphLayoutShape.CircularStar:
-                    await DiagramBuilder.ApplyGraphShapeLayoutCircular(diagram);
+                    await DiagramBuilder.ApplyGraphShapeLayoutCircular(diagram, parameters);
                     break;
                 case GraphLayoutShape.FruchtermanReingold:
                     await DiagramBuilder.ApplyGraphShapeLayoutFruchtermanReingold(diagram, (FruchtermanReingoldParameters)parameters);

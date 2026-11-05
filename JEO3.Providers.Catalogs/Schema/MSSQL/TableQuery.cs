@@ -50,6 +50,6 @@ LEFT JOIN (
     GROUP BY p.object_id
 ) SU ON SU.object_id = T.object_id
 WHERE T.is_ms_shipped = 0
---ORDER BY S.name, T.name;";
+";
     }
 }

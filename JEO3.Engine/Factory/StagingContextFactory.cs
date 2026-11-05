@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using JEO3.Engine.Entities;
-using JEO3.Engine.Entities.JEO3.Engine.Models;
 using JEO3.Engine.Models;
 using JEO3.Providers;
 using JEO3.Providers.Catalogs;
@@ -46,11 +45,11 @@ namespace JEO3.Engine
                 var flatMissingIndexes = await prov.GetInstances<MissingIndex>(SchemaQueryType.MissingIndexQuery);
                 var flatStatistics = await prov.GetInstances<Statistic>(SchemaQueryType.StatisticQuery);
                 var flatTriggers = await prov.GetInstances<Trigger>(SchemaQueryType.TriggerQuery);
-                //var flatSynonyms = await prov.GetInstances<Synonym>(SchemaQueryType.SynonymQuery);
+                var flatSynonyms = await prov.GetInstances<Synonym>(SchemaQueryType.SynonymQuery);
 
-                //var flatPrincipals = await prov.GetInstances<FlatDatabasePrincipal>(SchemaQueryType.DatabasePrincipalQuery);
-                //var flatPermissions = await prov.GetInstances<FlatDatabasePermission>(SchemaQueryType.DatabasePermissionQuery);
-                //var flatRoleMemberships = await prov.GetInstances<FlatRoleMembership>(SchemaQueryType.DatabaseRoleMembershipQuery);
+                var flatPrincipals = await prov.GetInstances<FlatDatabasePrincipal>(SchemaQueryType.DatabasePrincipalQuery);
+                var flatPermissions = await prov.GetInstances<FlatDatabasePermission>(SchemaQueryType.DatabasePermissionQuery);
+                var flatRoleMemberships = await prov.GetInstances<FlatRoleMembership>(SchemaQueryType.DatabaseRoleMembershipQuery);
 
 
                 return new FlatDatabaseContext()
@@ -73,9 +72,9 @@ namespace JEO3.Engine
                     MissingIndexes = flatMissingIndexes.ToList() ?? [],
                     Triggers = flatTriggers.ToList() ?? [],
                     ExtendedProperties = flatUExtendedProperties.ToList() ?? [],
-                    //Principals = flatPrincipals,
-                    //Permissions = flatPermissions,
-                    //Synonyms = flatSynonyms
+                    Principals = flatPrincipals,
+                    Permissions = flatPermissions,
+                    Synonyms = flatSynonyms
                 };
             }
             else
@@ -115,9 +114,9 @@ namespace JEO3.Engine
                     flatRelationsTask, flatIndexesTask, flatProcedureDefinitionsTask, flatViewDefinitionsTask,
                     flatFunctionDefinitionsTask, flatUdtDefinitionsTask, flatProcedureParametersTask, flatFunctionParametersTask,
                     flatViewColumnsTask, flatUdColumnsTask, flatCheckConstraintsTask, flatUExtendedPropertiesTask,
-                    flatMissingIndexesTask, flatStatisticsTask, flatTriggersTask, 
-                    // flatSynonymsTask,
-                    // flatPrincipalsTask, flatPermissionsTask, flatRoleMembershipsTask
+                    flatMissingIndexesTask, flatStatisticsTask, flatTriggersTask,
+                     flatSynonymsTask,
+                     flatPrincipalsTask, flatPermissionsTask, flatRoleMembershipsTask
                 };
 
                 // 2. Await ALL tasks (added flatSynonymsTask here)
@@ -144,9 +143,9 @@ namespace JEO3.Engine
                     MissingIndexes = flatMissingIndexesTask.Result?.ToList() ?? [],
                     Triggers = flatTriggersTask.Result?.ToList() ?? [],
                     ExtendedProperties = flatUExtendedPropertiesTask.Result?.ToList() ?? [],
-                    //Principals = flatPrincipalsTask.Result?.ToList() ?? [],
-                    //Permissions = flatPermissionsTask.Result?.ToList() ?? [],
-                    //Synonyms = flatSynonymsTask.Result?.ToList() ?? [] // Safe to call .Result now
+                    Principals = flatPrincipalsTask.Result?.ToList() ?? [],
+                    Permissions = flatPermissionsTask.Result?.ToList() ?? [],
+                    Synonyms = flatSynonymsTask.Result?.ToList() ?? [] // Safe to call .Result now
                 };
                 var log = Math.Round((DateTime.Now - now).TotalSeconds, 2);
                 Trace.WriteLine($"JEO3.Site - GetFlatContext - Tables: {(newCtx?.Tables?.Count ?? 0)}. Elapsed {log}sec");

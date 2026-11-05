@@ -1,6 +1,5 @@
 ﻿namespace JEO3.Providers.Catalogs
 {
-
     internal static partial class MSSQLQueries
     {
         internal const string ViewDefinitionQuery = @"
@@ -18,8 +17,6 @@ SELECT
 FROM sys.views v WITH (NOLOCK)
     INNER JOIN sys.schemas s WITH (NOLOCK) ON v.schema_id = s.schema_id
     LEFT JOIN sys.sql_modules m WITH (NOLOCK) ON v.object_id = m.object_id
---ORDER BY
---    s.name,
---    v.name;";
+";
     }
 }

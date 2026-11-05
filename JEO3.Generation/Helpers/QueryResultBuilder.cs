@@ -1,8 +1,10 @@
 ﻿using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using JEO3.Core;
 using JEO3.Core.Extensions;
 using JEO3.Generation.Formatting;
+using JEO3.Generation.Helpers;
 using JEO3.Generation.Models;
 using JEO3.Generation.Models.Extensions;
 using JEO3.Schema;
@@ -63,6 +65,8 @@ namespace JEO3.Generation
             // Query
             var query = sb.ToString();
 
+            //query = tracker.ReclaimAliases(query);
+
             if (_options.IncludeCTEs)
             {
                 query += Environment.NewLine + Environment.NewLine + CompileCteQuery(tracker.Nodes, _options);
@@ -70,6 +74,9 @@ namespace JEO3.Generation
 
             // Smooth
             query = query.Replace(Environment.NewLine + Environment.NewLine, Environment.NewLine);
+
+            var fixResult = AliasFixer.Resolve(query);
+            if (fixResult != null && fixResult.Query != query) query = fixResult.Query;
 
             // 2. Instantiate with the fixed string token, the text query, and include the tracking flight recorder
             var result = new QueryGenerationResult(
@@ -83,6 +90,179 @@ namespace JEO3.Generation
             return result;
         }
 
+        private static string PostFixQuery(string query)
+        {
+            var lines = query.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).ToList();
+
+            var fromIndex = lines.FindIndex(v =>
+                v.TrimStart().StartsWith("FROM ", StringComparison.OrdinalIgnoreCase));
+
+            if (fromIndex < 0)
+                throw new InvalidOperationException("FROM clause not found.");
+
+            var fromLine = lines[fromIndex];
+
+            var fromMatch = Regex.Match(
+                fromLine,
+                @"^\s*FROM\s+.+?\s+(?<alias>\[?[A-Za-z_][A-Za-z0-9_]*\]?)\s*$",
+                RegexOptions.IgnoreCase);
+
+            if (!fromMatch.Success)
+                throw new InvalidOperationException($"Could not parse FROM clause: {fromLine}");
+
+            static string NormalizeAlias(string alias) =>
+                alias.Trim().Trim('[', ']');
+
+            var rootAlias = NormalizeAlias(fromMatch.Groups["alias"].Value);
+
+            // Parse JOIN definitions and their ON-clause references.
+            var joinRegex = new Regex(
+                @"^\s*(?:(?:LEFT|RIGHT|FULL|INNER|CROSS)\s+(?:OUTER\s+)?|OUTER\s+)?JOIN\s+" +
+                @"(?<table>.+?)\s+(?<alias>\[?[A-Za-z_][A-Za-z0-9_]*\]?)\s+ON\s+(?<on>.+?)\s*$",
+                RegexOptions.IgnoreCase);
+
+            var aliasReferenceRegex = new Regex(
+                @"(?<![\w])(?<alias>\[?[A-Za-z_][A-Za-z0-9_]*\]?)\s*\.");
+
+            var joins = lines
+                .Select((line, index) => new { Line = line, Index = index })
+                .Where(x => x.Index > fromIndex)
+                .Select(x =>
+                {
+                    var match = joinRegex.Match(x.Line);
+                    if (!match.Success)
+                        return null;
+
+                    var onClause = match.Groups["on"].Value;
+
+                    var references = aliasReferenceRegex
+                        .Matches(onClause)
+                        .Select(m => NormalizeAlias(m.Groups["alias"].Value))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+
+                    return new
+                    {
+                        LineNumber = x.Index + 1,
+                        OriginalLine = x.Line,
+                        Table = match.Groups["table"].Value.Trim(),
+                        Alias = NormalizeAlias(match.Groups["alias"].Value),
+                        References = references
+                    };
+                })
+                .Where(x => x != null)
+                .ToList();
+
+            var definedAliases = joins
+                .Select(x => x!.Alias)
+                .Append(rootAlias)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var unhappy = joins
+                .Where(x => x!.References.Any(alias => !definedAliases.Contains(alias)))
+                .Select(x => new
+                {
+                    x!.LineNumber,
+                    x.Table,
+                    x.Alias,
+                    MissingAliases = x.References
+                        .Where(alias => !definedAliases.Contains(alias))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList(),
+                    x.OriginalLine
+                })
+                .ToList();
+
+            foreach (var issue in unhappy)
+            {
+                Console.WriteLine(
+                    $"Line {issue.LineNumber}: JOIN {issue.Table} AS {issue.Alias}");
+
+                Console.WriteLine(
+                    $"  Undefined references: {string.Join(", ", issue.MissingAliases)}");
+
+                Console.WriteLine($"  {issue.OriginalLine}");
+            }
+            return string.Empty;
+        }
+        private sealed record AliasDeclaration(string Table, string Alias, int LineIndex);
+
+        private static string RepairDanglingAliases(string query)
+        {
+            var lines = query.Split('\n').ToList();
+
+            var fromIndex = lines.FindIndex(v =>
+                v.Trim().StartsWith("FROM ", StringComparison.OrdinalIgnoreCase));
+
+            if (fromIndex < 0)
+                throw new InvalidOperationException("FROM clause not found.");
+
+            var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            // Register FROM alias.
+            var from = lines[fromIndex].Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            aliases[from[^1].Trim('[', ']')] = from[^2];
+
+            // Walk JOINs; repair one dangling reference, then restart.
+            for (int i = -1; i < lines.Count;)
+            {
+                i++;
+
+                if (i <= fromIndex || !lines[i].Contains("JOIN ", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var parts = lines[i].Split("JOIN ", StringSplitOptions.RemoveEmptyEntries);
+                var joinParts = parts[^1].Split(" ON ", StringSplitOptions.RemoveEmptyEntries);
+
+                if (joinParts.Length < 2)
+                    continue;
+
+                var tableParts = joinParts[0].Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var table = tableParts[0];
+                var alias = tableParts[^1].Trim('[', ']');
+
+                var predicate = joinParts[1];
+                var refs = predicate.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .SelectMany(v => v.Split('='))
+                    .Select(v => v.Trim().Split('.'))
+                    .Where(v => v.Length > 1)
+                    .Select(v => v[0].Trim('[', ']'))
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+
+                var missing = refs.FirstOrDefault(v => !aliases.ContainsKey(v));
+
+                if (missing != null)
+                {
+                    var prefix = new string(
+                        tableParts[0].Split('.').Last().Where(char.IsUpper).ToArray());
+
+                    var candidates = aliases.Keys
+                        .Where(v => v.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    if (candidates.Count == 1)
+                    {
+                        lines[i] = lines[i].Replace(
+                            missing + ".", candidates[0] + ".",
+                            StringComparison.OrdinalIgnoreCase);
+
+                        i = -1;
+                        continue;
+                    }
+
+                    Console.WriteLine($"Unresolved alias: {missing} at line {i + 1}");
+                    continue;
+                }
+
+                aliases[alias] = table;
+            }
+
+            var repairedQuery = string.Join("\n", lines);
+
+            return repairedQuery;
+        }
         #endregion
 
         #region Metrics

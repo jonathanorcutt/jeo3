@@ -12,7 +12,6 @@ SELECT
     c.attname AS Name,
     c.attnum AS OrdinalPosition,
     NOT c.attnotnull AS IsNullable,
-
     (EXISTS (
         SELECT 1
         FROM pg_constraint con
@@ -23,17 +22,14 @@ SELECT
 
     (c.attidentity IN ('a', 'd') OR pg_get_serial_sequence(concat('""', s.nspname, '"".""', t.relname, '""'), c.attname) IS NOT NULL) AS IsIdentity,
     format_type(c.atttypid, NULL) AS DataType,
-
     CASE 
         WHEN isc.character_maximum_length IS NOT NULL THEN isc.character_maximum_length
         ELSE -1
     END AS MaximumLength,
-
     isc.numeric_precision AS Precision,
     isc.numeric_scale AS Scale,
     c.attgenerated <> '' AS IsComputed,
     COALESCE(pg_get_expr(def.adbin, def.adrelid), '') AS ColumnDefault,
-
     c.attnum AS ColumnId,
     c.atttypid AS UserTypeId,
     c.atttypid AS SystemTypeId,
@@ -76,11 +72,8 @@ SELECT
         WHERE idx.indrelid = c.attrelid
           AND c.attnum = ANY(idx.indkey)
     )) AS IsIndexedInDatabase,
-
     FALSE AS IsFileStream,
-
     format_type(c.atttypid, NULL) AS ProviderDataType,
-
     (EXISTS (
         SELECT 1
         FROM pg_constraint con
@@ -88,14 +81,12 @@ SELECT
           AND con.contype IN ('p', 'u')
           AND c.attnum = ANY(con.conkey)
     )) AS IsUnique,
-
     COALESCE(pg_get_expr(def.adbin, def.adrelid), '') AS DefaultValue,
     CASE 
         WHEN c.attgenerated <> '' THEN pg_get_expr(def.adbin, def.adrelid)
         ELSE NULL 
     END AS ComputedExpression,
     isc.character_set_name AS CharacterSetName
-
 FROM pg_attribute c
 INNER JOIN pg_class t ON t.oid = c.attrelid
 INNER JOIN pg_namespace s ON s.oid = t.relnamespace
@@ -111,7 +102,7 @@ LEFT JOIN information_schema.columns isc
 WHERE t.relkind IN ('r', 'p')               -- Ordinary and partitioned tables
   AND s.nspname NOT IN ('pg_catalog', 'information_schema') -- Exclude system schemas
   AND c.attnum > 0                          -- Exclude system columns (oid, tableoid, etc.)
-  AND NOT c.attisdropped;                  -- Exclude dropped columns
+  AND NOT c.attisdropped;                   -- Exclude dropped columns
 ";
     }
 }

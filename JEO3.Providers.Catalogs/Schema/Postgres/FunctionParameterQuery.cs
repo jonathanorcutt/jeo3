@@ -8,21 +8,17 @@ SELECT
     params.ordinal_position::integer AS OrdinalPosition,
     COALESCE(params.parameter_name, concat('$'$'', params.ordinal_position)) AS Name,
     format_type(params.type_oid, NULL) AS DataType,
-    format_type(params.type_oid, NULL) AS ProviderDataType,
-    
+    format_type(params.type_oid, NULL) AS ProviderDataType,    
     CASE 
         WHEN information_schema._pg_char_max_len(params.type_oid, -1) IS NOT NULL 
             THEN information_schema._pg_char_max_len(params.type_oid, -1)
         ELSE -1 
     END AS MaxLength,
-
     information_schema._pg_numeric_precision(params.type_oid, -1)::integer AS Precision,
     information_schema._pg_numeric_scale(params.type_oid, -1)::integer AS Scale,
-
     (params.parameter_mode IN ('o', 'b', 't')) AS IsOutput,
     TRUE AS IsNullable,
     (params.ordinal_position > (params.total_args - params.default_args)) AS HasDefaultValue
-
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
 CROSS JOIN LATERAL (

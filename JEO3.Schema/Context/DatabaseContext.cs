@@ -25,6 +25,7 @@ namespace JEO3.Schema
         public IReadOnlyList<ISynonym> Synonyms { get; internal init; } = Array.Empty<ISynonym>();
 
         // To Finish..
+        public IReadOnlyList<IPrincipalPermission> Permissions { get; internal init; } = Array.Empty<IPrincipalPermission>();
         public IReadOnlyList<IDatabasePrincipal> Principals { get; internal init; } = Array.Empty<IDatabasePrincipal>();
         public IReadOnlyList<DatabaseUser> Users { get; internal init; } = Array.Empty<DatabaseUser>();
         public IReadOnlyList<DatabaseRole> Roles { get; internal init; } = Array.Empty<DatabaseRole>();

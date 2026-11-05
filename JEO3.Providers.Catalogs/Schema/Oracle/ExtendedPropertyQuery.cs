@@ -44,6 +44,7 @@ INNER JOIN all_objects o ON o.OWNER = cc.OWNER AND o.OBJECT_NAME = cc.TABLE_NAME
 INNER JOIN all_tab_cols c ON c.OWNER = cc.OWNER AND c.TABLE_NAME = cc.TABLE_NAME AND c.COLUMN_NAME = cc.COLUMN_NAME AND c.HIDDEN_COLUMN = 'NO'
 WHERE cc.COMMENTS IS NOT NULL AND cc.TABLE_NAME NOT LIKE 'BIN$%'
     --AND cc.OWNER = sys_context('USERENV', 'CURRENT_SCHEMA') -- SPEED FIX HERE
-ORDER BY SchemaName, Name, MinorId";
+ORDER BY SchemaName, Name, MinorId
+";
     }
 }

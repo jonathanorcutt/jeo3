@@ -14,6 +14,7 @@ SELECT
 FROM pg_constraint c
 JOIN pg_namespace n ON n.oid = c.connamespace
 WHERE c.contype = 'c'
-  AND n.nspname NOT IN ('pg_catalog', 'information_schema');";
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema');
+";
     }
 }

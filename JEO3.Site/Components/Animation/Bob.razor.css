@@ -1,0 +1,11 @@
+.bob {
+    position: fixed;
+    width: 30px;
+    height: 30px;
+    right: 9px;
+    bottom: 19px;
+    z-index: 999999;
+    pointer-events: all;
+    user-select: none;
+    will-change: transform;
+}

@@ -2,9 +2,6 @@
 {
     internal static partial class MSSQLQueries
     {
-        // [FIX] Previously this const held a copy of the trigger query
-        // (queried sys.triggers / IsInsteadOfTrigger). It now queries
-        // sys.check_constraints and matches FlatCheckConstraint 1:1.
         internal const string CheckConstraintQuery = @"
 SELECT 
     DB_ID() AS DatabaseId,

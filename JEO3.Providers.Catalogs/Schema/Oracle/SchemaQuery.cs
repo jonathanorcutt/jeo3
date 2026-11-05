@@ -10,6 +10,7 @@ SELECT
     u.USERNAME AS PrincipalName
 FROM all_users u
 WHERE u.ORACLE_MAINTAINED = 'N'
-ORDER BY u.USERNAME";
+ORDER BY u.USERNAME
+";
     }
 }

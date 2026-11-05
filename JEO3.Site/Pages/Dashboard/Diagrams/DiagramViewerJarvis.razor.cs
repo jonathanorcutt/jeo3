@@ -204,7 +204,7 @@ namespace JEO3.Site.Dashboard
                     DiagramBuilder.ApplyForceDirectedLayout(diagram, new ERParameters() { CanvasHeight = height, CanvasWidth = width, IdealDistance = 20 });
                     break;
                 case GraphLayoutShape.CircularStar:
-                    await DiagramBuilder.ApplyGraphShapeLayoutCircular(diagram);
+                    await DiagramBuilder.ApplyGraphShapeLayoutCircular(diagram, parameters);
                     break;
                 case GraphLayoutShape.FruchtermanReingold:
                     await DiagramBuilder.ApplyGraphShapeLayoutFruchtermanReingold(diagram, (FruchtermanReingoldParameters)parameters);

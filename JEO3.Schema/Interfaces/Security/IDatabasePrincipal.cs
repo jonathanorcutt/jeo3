@@ -5,5 +5,7 @@
         int PrincipalId { get; }
         string? Name { get; }
         string? TypeDescription { get; }
+
+        IReadOnlyList<IPrincipalPermission> Permissions { get; }
     }
 }

@@ -1,5 +1,4 @@
 ﻿using JEO3.Engine.Entities;
-using JEO3.Engine.Entities.JEO3.Engine.Models;
 using JEO3.Engine.Models;
 using JEO3.Schema;
 
@@ -30,6 +29,9 @@ namespace JEO3.Engine
         public IReadOnlyList<Synonym> Synonyms { get; init; } = [];
         public IReadOnlyList<FlatDatabasePrincipal> Principals { get; init; } = [];
         public IReadOnlyList<FlatDatabasePermission> Permissions { get; init; } = [];
+        public IReadOnlyList<DatabaseUser> Users { get; internal init; } = Array.Empty<DatabaseUser>();
+        public IReadOnlyList<DatabaseRole> Roles { get; internal init; } = Array.Empty<DatabaseRole>();
+        public IReadOnlyList<ApplicationRole> ApplicationRoles { get; internal init; } = Array.Empty<ApplicationRole>();
 
         public FlatDatabaseContext() { }
     }

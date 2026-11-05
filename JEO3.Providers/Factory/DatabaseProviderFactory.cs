@@ -1,6 +1,4 @@
 ﻿using System.Configuration;
-using JEO3.Core;
-
 namespace JEO3.Providers
 {
     /// <summary>
@@ -8,11 +6,13 @@ namespace JEO3.Providers
     /// </summary>
     public static class DatabaseProviderFactory
     {
+        private const string DefaultSqlExpressConnection = "data source=.\\SQLEXPRESS;Integrated Security=SSPI;AttachDBFilename=|DataDirectory|aspnetdb.mdf;User Instance=true";
+
         public static IDatabaseProvider ToDatabaseProvider(this ConnectionStringSettings connSetting)
             => connSetting == null ? throw new ArgumentNullException(nameof(connSetting)) : ToDatabaseProvider(connSetting.ProviderName, connSetting.ConnectionString);
         public static List<IDatabaseProvider> ToDatabaseProviderList(this List<ConnectionStringSettings> connSettings)
             => connSettings == null ? throw new ArgumentNullException(nameof(connSettings))
-            : connSettings.Where(v => v.ConnectionString != null && v.ConnectionString != string.Empty && v.ConnectionString != "*" && v.ConnectionString != SQLConstants.DefaultSqlExpressConnection)
+            : connSettings.Where(v => v.ConnectionString != null && v.ConnectionString != string.Empty && v.ConnectionString != "*" && v.ConnectionString != DefaultSqlExpressConnection)
                 .Select(v => v.ToDatabaseProvider()).ToList();
         public static IList<IDatabaseProvider> ToDatabaseProviderList(this ConnectionStringSettingsCollection connSettingList)
         {

@@ -18,7 +18,7 @@
         ///  of how they navigate the relationships between tables in the schema.
         /// </summary>
         public GenerationMethod Strategy { get; set; } = GenerationMethod.PlanDrivenExecution;
-        public DiscoveryMode ExecutionPlan { get; set; } = DiscoveryMode.Jarvis;
+        public DiscoveryMode ExecutionPlan { get; set; } = DiscoveryMode.WideNetExtended;
         private ExecutionPlanStrategy _ExecutionPlanStrategy;
         public ExecutionPlanStrategy ExecutionPlanStrategy
         {

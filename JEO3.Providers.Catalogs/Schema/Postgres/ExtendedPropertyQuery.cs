@@ -28,24 +28,19 @@ SELECT
         WHEN 'i' THEN 'INDEX'
         WHEN 'p' THEN 'PARTITIONED_TABLE'
         ELSE 'OTHER'
-    END AS ObjectTypeDescription,
-    
-    -- Identify the Parent Object (Table holding Column, Index, or Constraint)
+    END AS ObjectTypeDescription,    
     CASE 
         WHEN d.objsubid > 0 THEN c.oid::integer          -- Parent table for column
         WHEN c.relkind = 'i' THEN i.indrelid::integer    -- Parent table for index
         ELSE c.oid::integer
-    END AS ParentObjectId,
-    
+    END AS ParentObjectId,    
     CASE 
         WHEN d.objsubid > 0 THEN c.relname
         WHEN c.relkind = 'i' THEN parent_tab.relname
         ELSE c.relname
-    END AS ParentObjectName,
-    
+    END AS ParentObjectName,    
     col.attname AS ColumnName,
     CASE WHEN c.relkind = 'i' THEN c.relname ELSE NULL END AS IndexName
-
 FROM pg_description d
 JOIN pg_class c ON c.oid = d.objoid
 JOIN pg_namespace s ON s.oid = c.relnamespace

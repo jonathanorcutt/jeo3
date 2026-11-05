@@ -31,6 +31,7 @@ WHERE o.OBJECT_TYPE = 'FUNCTION'
     AND o.OBJECT_NAME NOT LIKE 'BIN$%'
     AND u.ORACLE_MAINTAINED = 'N' -- drop this line to include system functions (IsSystemObject then flags them)
     --AND o.OWNER = sys_context('USERENV', 'CURRENT_SCHEMA') -- SPEED FIX HERE
-ORDER BY o.OWNER, o.OBJECT_NAME";
+ORDER BY o.OWNER, o.OBJECT_NAME
+";
     }
 }

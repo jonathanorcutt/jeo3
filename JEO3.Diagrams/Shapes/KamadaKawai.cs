@@ -12,6 +12,9 @@ namespace JEO3.Diagrams
         {
             if (!diagram.Nodes.Any()) return;
 
+            var w = parameters.UseEntityRelationMode ? 110 : 70;
+            var h = parameters.UseEntityRelationMode ? 50 : 30;
+
             if (parameters.UseEntityRelationMode)
             {
                 // Inflate canvas bounds based on table count so KK doesn't force 60+ cards into 800x400
@@ -51,7 +54,7 @@ namespace JEO3.Diagrams
             var context = new LayoutContext<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>(
                 quikGraph,
                 diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Point(n.Position.X, n.Position.Y)),
-                diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Size(n.Size?.Width ?? 70, n.Size?.Height ?? 30)),
+                diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Size(n.Size?.Width ?? w, n.Size?.Height ?? h)),
                 LayoutMode.Simple
             );
 
@@ -77,13 +80,13 @@ namespace JEO3.Diagrams
                 kvp => new GraphShape.Rect(
                     kvp.Value.X,
                     kvp.Value.Y,
-                    (int)(kvp.Key.Size?.Width ?? 70),
-                    (int)(kvp.Key.Size?.Height ?? 30)
+                    (int)(kvp.Key.Size?.Width ?? w),
+                    (int)(kvp.Key.Size?.Height ?? h)
                 )
             );
 
             // 2. Pass the rectangles directly into the FSAAlgorithm constructor
-            var overlapParameters = new OverlapRemovalParameters { HorizontalGap = 30, VerticalGap = 30 };
+            var overlapParameters = new OverlapRemovalParameters { HorizontalGap = h, VerticalGap = h };
             var overlapAlgorithm = new FSAAlgorithm<TableNodeModel>(rectangles, overlapParameters);
 
             // Run the heavy lifting on a background thread

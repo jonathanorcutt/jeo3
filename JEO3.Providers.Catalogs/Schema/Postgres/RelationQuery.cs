@@ -45,27 +45,17 @@ SELECT DISTINCT
     concat(sf.nspname, '.', tf.relname) AS ForeignTablePath
 
 FROM pg_constraint con
--- Foreign / Child table & schema
-JOIN pg_class tf ON tf.oid = con.conrelid
-JOIN pg_namespace sf ON sf.oid = tf.relnamespace
-
--- Primary / Referenced table & schema
-JOIN pg_class tp ON tp.oid = con.confrelid
-JOIN pg_namespace sp ON sp.oid = tp.relnamespace
-
--- Unnest foreign key column positions in parallel
-CROSS JOIN LATERAL generate_series(1, cardinality(con.conkey)) AS keys(idx)
-
--- Foreign column
-JOIN pg_attribute cf 
-    ON cf.attrelid = con.conrelid 
-   AND cf.attnum = con.conkey[keys.idx]
-
--- Primary column
-JOIN pg_attribute cp 
-    ON cp.attrelid = con.confrelid 
-   AND cp.attnum = con.confkey[keys.idx]
-
+    JOIN pg_class tf ON tf.oid = con.conrelid
+    JOIN pg_namespace sf ON sf.oid = tf.relnamespace
+    JOIN pg_class tp ON tp.oid = con.confrelid
+    JOIN pg_namespace sp ON sp.oid = tp.relnamespace
+    CROSS JOIN LATERAL generate_series(1, cardinality(con.conkey)) AS keys(idx)
+    JOIN pg_attribute cf 
+        ON cf.attrelid = con.conrelid 
+       AND cf.attnum = con.conkey[keys.idx]
+    JOIN pg_attribute cp 
+        ON cp.attrelid = con.confrelid 
+       AND cp.attnum = con.confkey[keys.idx]
 WHERE con.contype = 'f'
   AND sf.nspname NOT IN ('pg_catalog', 'information_schema')
   AND sp.nspname NOT IN ('pg_catalog', 'information_schema');

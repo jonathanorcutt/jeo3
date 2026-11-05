@@ -1,0 +1,28 @@
+.titlebar-flex-row {
+    display: flex;
+    align-items: center;
+}
+
+.titlebar-label-bold {
+    font-weight: bold;
+}
+
+.titlebar-right-gap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pointer-events-none {
+    pointer-events: none;
+}
+
+.titlebar-count-text {
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.splitter-full-hw {
+    height: 100%;
+    width: 100%;
+}

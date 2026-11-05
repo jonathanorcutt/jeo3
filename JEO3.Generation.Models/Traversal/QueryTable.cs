@@ -22,7 +22,7 @@ namespace JEO3.Generation.Models
         public TraversalDirection Direction { get; init; }
         public bool RequiresLeftJoin { get; init; }
 
-        public string Alias { get; set; }
+        public string Alias { get; internal set; }
 
         public int Depth { get; init; }
 

@@ -16,14 +16,13 @@ namespace JEO3.Providers
         #endregion
 
         #region Functions
-        public override async Task<DataSet> GetDataset(string query, CommandType commandType = CommandType.Text)
+        public override async Task<DataSet> GetDataset(string query)
         {
             DataSet dataSet = new DataSet();
             using (NpgsqlConnection connection = new NpgsqlConnection(this.Connection?.ConnectionString))
             {
                 using (NpgsqlCommand command = new NpgsqlCommand(query, connection))
                 {
-                    command.CommandType = commandType == CommandType.StoredProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text;
                     using (NpgsqlDataAdapter adapter = new NpgsqlDataAdapter(command))
                     {
                         adapter.Fill(dataSet);
@@ -32,7 +31,7 @@ namespace JEO3.Providers
             }
             return dataSet;
         }
-        public override async Task<DataTable> GetDataTable(string query, CommandType commandType = CommandType.Text)
+        public override async Task<DataTable> GetDataTable(string query)
         {
             try
             {
@@ -40,7 +39,6 @@ namespace JEO3.Providers
                 {
                     using (var cmd = new NpgsqlCommand(query, conn))
                     {
-                        cmd.CommandType = commandType == CommandType.StoredProcedure ? System.Data.CommandType.StoredProcedure : System.Data.CommandType.Text;
                         await conn.OpenAsync();
                         using (var reader = await cmd.ExecuteReaderAsync())
                         {

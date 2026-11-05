@@ -1,59 +1,55 @@
 ﻿@namespace JEO3.Site.Dashboard
 
-
-@using System.IO
-@using System.Text
-@using System.Xml.Serialization
+@using System.Globalization
+@using System.Xml
 @using JEO3.Monitor
 
 <div class="plan-viewer-wrapper">
-    <h3>Live Execution Plan Root</h3>
-    
-    @if (ParsedPlan?.QueryPlan?.RootRelOp != null)
+    @if (_error != null)
     {
+        <div class="plan-error">Could not read the plan XML: @_error</div>
+    }
+    else if (_plan?.Root != null)
+    {
+        <div class="plan-summary">
+            <span>Type: <strong>@(string.IsNullOrEmpty(_plan.StatementType) ? "Statement" : _plan.StatementType)</strong></span>
+            <span>Operators: <strong>@_plan.NodeCount</strong></span>
+            <span>Est. cost: <strong>@_plan.StatementCost.ToString("F4", CultureInfo.InvariantCulture)</strong></span>
+            @if (!string.IsNullOrEmpty(_plan.EarlyAbortReason))
+            {
+                <span class="plan-abort">Optimizer stopped early: <strong>@_plan.EarlyAbortReason</strong></span>
+            }
+        </div>
+
         <div class="statement-sql-box">
-            <code>@ParsedPlan.StatementText</code>
+            <code>@_plan.StatementText</code>
         </div>
 
         <div class="diagram-canvas">
-            <ExecutionPlanVisualizer Node="ParsedPlan.QueryPlan.RootRelOp" />
+            <ExecutionPlanVisualizer Node="_plan.Root" TotalCost="_plan.Root.SubtreeCost" />
         </div>
     }
     else
     {
-        <div class="loading-state">
-            <span>🔄 Shredding Plan Node XML Structures...</span>
-        </div>
+        <div class="plan-empty">No execution plan available for this statement.</div>
     }
 </div>
 
 @code {
-    [Parameter] public string RawPlanXml { get; set; } = string.Empty; // Pass the SpecificStatementPlanXml here
-    private PlanStatement? ParsedPlan { get; set; }
+    [Parameter] public string RawPlanXml { get; set; } = string.Empty;
+
+    private PlanStatementModel? _plan;
+    private string? _error;
+    private string? _lastXml;
 
     protected override void OnParametersSet()
     {
-        if (!string.IsNullOrWhiteSpace(RawPlanXml))
-        {
-            try
-            {
-                // Wrap block to ensure valid parsing container boundary constraints
-                var xmlText = RawPlanXml.Trim();
-                if (!xmlText.StartsWith("<ShowPlanXML"))
-                {
-                    xmlText = $"<ShowPlanXML xmlns=\"http://microsoft.com\"><BatchSequence><Batch><Statements><StmtSimple>{xmlText}</StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>";
-                }
+        if (RawPlanXml == _lastXml) return;
+        _lastXml = RawPlanXml;
+        _plan = null;
+        _error = null;
 
-                var serializer = new XmlSerializer(typeof(ShowPlanXmlContainer));
-                using var reader = new StringReader(xmlText);
-                var container = (ShowPlanXmlContainer?)serializer.Deserialize(reader);
-                
-                ParsedPlan = container?.Batches?.FirstOrDefault()?.Statements?.FirstOrDefault();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"XML Deserialization Failure: {ex.Message}");
-            }
-        }
+        try { _plan = PlanParser.Parse(RawPlanXml); }
+        catch (XmlException ex) { _error = ex.Message; }
     }
 }
