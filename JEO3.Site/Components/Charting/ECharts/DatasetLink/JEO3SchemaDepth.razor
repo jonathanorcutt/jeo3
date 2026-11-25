@@ -2,23 +2,25 @@
 @using JEO3.Generation.Models
 @inherits EChartBase
 
-<div id="@_containerId" class="schema-relations-3d" style="width: @(Width); height: @(Height); padding: @(PaddingStyle); position:absolute; background-color: #000">
+<div id="@_containerId" class="schema-relations-3d" style="width: @(Width); height: @(Height); position:absolute; background-color: #000">
 </div>
 
 @code {
     [Parameter] public string Title { get; set; } = "Schema Reach by Depth";
     private IQueryTracker Tracker { get { return W.Result.DiagramResultDatabase.Tracker; } }
-
     private readonly string _containerId = $"chart-jeo3-schemadepth-{Guid.NewGuid():N}";
-
     private IJSObjectReference? _module;
     private IQueryTracker? _renderedTracker;
     protected override string JavascriptFilePath { get; set; } = "./js/echarts/charts2d.js";
-
     protected override string? ContainerId => _containerId;
 
     // Constructor runs before parameters are applied, so this only changes the default; an explicit Height still wins.
-    public JEO3SchemaDepth() { Height = "100%"; }
+    public JEO3SchemaDepth()
+    {
+        Height = "100%";
+        Width = "100%";
+    }
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -30,10 +32,8 @@
         try
         {
             _module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", JavascriptFilePath);
-
             if (IsDisposed) return;
 
-            // Only (re)build when a different tracker arrives, not on every render.
             if (!ReferenceEquals(Tracker, _renderedTracker))
             {
                 _renderedTracker = Tracker;

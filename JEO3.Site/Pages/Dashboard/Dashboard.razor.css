@@ -1,18 +1,230 @@
 /* CSS for Dashboard component */
 
-/* moved from jeo3.css */
-.dashboard-layout-flex {
-    flex: 1 1 0%;
-    min-height: 0;
+/* Sidebar Container */
+/*#dashboard-nav-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 110px; 
     height: 100%;
+    min-height: 0;
+    background-color: #2b2927;
+    border-right: 1px solid #1a1918;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-family: "Open Sans", Arial, Helvetica, sans-serif;
+}*/
+
+.dashboard-nav {
+    width: 100%;
+}
+
+.dashboard-nav-menu,
+.dashboard-nav-menu ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dashboard-nav-menu {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    gap: 0; /* SmartAdmin tiles touch each other with borders */
+}
+
+    .dashboard-nav-menu > li {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        position: relative;
+    }
+
+        /* Main Tile Styling */
+        .dashboard-nav-menu > li > a {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0px;
+            width: 100%;
+            min-height: 78px;
+            padding: 0px 6px;
+            box-sizing: border-box;
+            /* SmartAdmin Dark Metro Gradient */
+            background: linear-gradient(to bottom, #45413e 0%, #363330 100%);
+            border-top: 1px solid #524d4a;
+            border-bottom: 1px solid #22201e;
+            color: #c9c9c9;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+            /* Hover State */
+            .dashboard-nav-menu > li > a:hover {
+                background: linear-gradient(to bottom, #524d4a 0%, #403c39 100%);
+                color: #ffffff;
+                text-decoration: none;
+            }
+
+        /* Active Tile State (White/Light Gray inversion from screenshot 1) */
+        .dashboard-nav-menu > li.active > a {
+            background: #f4f4f4;
+            border-top: 1px solid #ffffff;
+            border-bottom: 1px solid #cccccc;
+            color: #333333;
+            font-weight: 600;
+        }
+
+/* Optional small dropdown arrow indicator on items with submenus */
+/*.dashboard-nav-menu > li:has(ul) > a::after {
+            content: "▾";
+            font-size: 10px;
+            line-height: 1;
+            margin-top: -2px;
+            opacity: 0.7;
+        }*/
+
+/* Navigation Labels */
+.dashboard-nav-menu-item {
+    display: block;
+    width: 100%;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
     overflow: hidden;
-    padding: 0px !important;
-    margin: 0px !important;
+    text-overflow: ellipsis;
+    padding-top: 6px !important;
+}
+
+/* VSIcon container */
+.dashboard-nav-menu li > a .vs-icon-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dashboard-nav-menu img {
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.dashboard-nav-menu li > ul {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    background-color: #ffffff;
+    border-bottom: 2px solid #22201e;
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+.dashboard-nav-menu li.active > ul {
+    display: flex;
+}
+
+.dashboard-nav-menu li > ul > li {
+    width: 100%;
+}
+
+    .dashboard-nav-menu li > ul > li > a {
+        display: flex;
+        flex-direction: row; /* Horizontal icon + text inside dropdown */
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        min-height: 36px;
+        padding: 8px 10px;
+        box-sizing: border-box;
+        background-color: #ffffff;
+        border-bottom: 1px solid #eeeeee;
+        color: #333333;
+        font-size: 12px;
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        /* Shrink the 40x40 VSIcon inside the submenu so it fits cleanly */
+        .dashboard-nav-menu li > ul > li > a .vs-icon-container,
+        .dashboard-nav-menu li > ul > li > a img {
+            width: 18px !important;
+            height: 18px !important;
+        }
+
+        .dashboard-nav-menu li > ul > li > a .dashboard-nav-menu-item {
+            text-align: left;
+        }
+
+        .dashboard-nav-menu li > ul > li > a:hover {
+            background-color: #f0f0f0;
+            color: #000000;
+        }
+
+    .dashboard-nav-menu li > ul > li.active > a {
+        /*background-color: #e6e6e6;*/
+        font-weight: 700;
+        /*color: #111111;*/
+        background-color: #c5def7;
+        border: 1px solid #72acea;
+        color: #1c5ba9;
+/*        outline: 1px solid rgba(51, 153, 255, 0.45);
+        outline-offset: -1px;*/
+    }
+
+/* Sidebar Container */
+#dashboard-nav-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 120px;
+    width: 120px; /* Classic SmartAdmin metro tile width */
+    height: 100%;
+    min-height: 0;
+    background-color: #2b2927;
+    border-right: 1px solid #1a1918;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-family: "Open Sans", Arial, Helvetica, sans-serif;
+    z-index: 20;
+}
+
+.dashboard-full-absolute {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
 }
 
-/* moved from jeo3.css */
+/* Horizontal row: Fixed Nav Rail on left + RadzenSplitter filling the rest */
+.dashboard-layout-flex {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    padding: 0px !important;
+    margin: 0px !important;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.dashboard-view-host {
+    flex-direction: column;
+    flex: 1 1 0%;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+}
+
 .diagram-pane-wrapper {
     height: 100%;
     width: 100%;
@@ -22,14 +234,6 @@
     position: relative;
 }
 
-/* moved from jeo3.css */
-.main-content-pane-wrapper {
-    height: 100vh;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
 .main-content-pane-wrapper {
     position: absolute;
     top: 0;
@@ -42,8 +246,24 @@
     flex-direction: column;
 }
 
-/* moved from jeo3.css */
 .sidebar-pane-wrapper {
     height: 100%;
+    width: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.entity-tab-pane-wrapper,
+.tab-pane-wrapper {
+    height: calc(100% - 50px);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+}
+
+.entity-tab-pane-wrapper {
+    height: calc(100% - 10px);
+    padding-right: 15px;
 }

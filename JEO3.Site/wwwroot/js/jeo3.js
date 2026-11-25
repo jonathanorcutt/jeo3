@@ -40,9 +40,9 @@ async function toggleSiteFullscreen() {
         }
 
         // Fullscreen Hardcoded
-        var style = 'height:100vh; width:100%; border:1px solid rgba(0,0,0,.08);';
-        // document.querySelectorAll('.database-viewer-splitter').forEach((pane) => { pane.style = style + 'max-height: ' + ((!document.fullscreenElement) ? 785 : 930) + 'px'; });
-        document.querySelectorAll('.navbar-row div').forEach((pane) => { pane.style.display = ((!document.fullscreenElement) ? 'block' : 'none'); });
+        // var style = 'height:100vh; width:100%; border:1px solid rgba(0,0,0,.08);';
+        // // document.querySelectorAll('.database-viewer-splitter').forEach((pane) => { pane.style = style + 'max-height: ' + ((!document.fullscreenElement) ? 785 : 930) + 'px'; });
+        // document.querySelectorAll('.navbar-row div').forEach((pane) => { pane.style.display = ((!document.fullscreenElement) ? 'block' : 'none'); });
     } catch (err) {
         console.error(`Error attempting to toggle fullscreen: ${err.message}`);
     }
@@ -215,39 +215,73 @@ window.addEventListener('wheel', function (e) {
 
 
 // ---------------------------------------------------------------------------------
-
-// 3d ECharts Resize
-window.jeoResize = (() => {
-    // Looks directly at the container, or searches down into child elements to find the ECharts init block
-    const find = el => {
-        if (!el) return null;
-        if (echarts.getInstanceByDom(el)) return echarts.getInstanceByDom(el);
-        
-        // Scan for nested div elements that ECharts might have attached to
-        const children = el.getElementsByTagName('div');
-        for (const child of children) {
-            const inst = echarts.getInstanceByDom(child);
-            if (inst) return inst;
+window.jeoResize = {
+    _seen: new WeakSet(),
+    _ro: null,
+    _bound: false,
+    fit: w => {
+        const el = w.querySelector("[id^='chart']");
+        const chart = el && echarts.getInstanceByDom(el);
+        if (!chart) return;
+        if (!w.dataset.jeoH) {
+            const h = w.getBoundingClientRect().height;
+            if (h < 50) return;
+            w.dataset.jeoH = h;
+            w.style.height = h + "px";
+            w.style.width = "100%";
         }
-        return null;
-    };
+        const width = Math.floor(w.clientWidth);
+        const height = Math.floor(+w.dataset.jeoH);
+        if (width > 0 && height > 0) chart.resize({ width, height });
+    },
+    observe: () => {
+        const self = window.jeoResize;
+        self._ro ??= new ResizeObserver(entries => entries.forEach(e => self.fit(e.target)));
+        document.querySelectorAll(".echart-container-wrapper").forEach(w => {
+            if (!self._seen.has(w)) { self._seen.add(w); self._ro.observe(w); }
+            self.fit(w);
+        });
+        if (!self._bound) { self._bound = true; window.addEventListener("resize", () => self.observe()); }
+    },
+    unobserve: () => { }
+};
+// window.jeoResize = {
+//     observe: () => {
+//         if (window.jeoResize._on) return;
+//         window.jeoResize._on = true;
+//         const apply = () => {
+//             document.querySelectorAll(".echart-container-wrapper").forEach(w => {
+//                 const el = w.querySelector("[id^='chart']");
+//                 const chart = el && echarts.getInstanceByDom(el);
+//                 if (!chart) return;
+//                 var section = w.closest(".monitor-section-content");
+//                 if (w == null) {
+//                     console.log("No 'monitor-section-content' element found for " + el.id);
+//                     return;
+//                 }
+//                 if (section == null) {
+//                     section = w.closest(".monitor-grid");
+//                     if (section == null) {
+//                         console.log("No 'monitor-grid' element found for " + el.id);
+//                         return;
+//                     }
+//                 }
+//                 const top = w.getBoundingClientRect().top;
+//                 w.style.width = "0px";
+//                 w.style.height = "0px";
+//                 const width = section.getBoundingClientRect().width;
+//                 const height = Math.min(380, window.innerHeight - top - 16);
 
-    const ro = new ResizeObserver(entries => {
-        if (typeof echarts === 'undefined') return;
-        for (const e of entries) {
-            if (!e.contentRect.width || !e.contentRect.height) continue;
-            const inst = find(e.target);
-            if (inst && !inst.isDisposed()) {
-                inst.resize();
-            }
-        }
-    });
-
-    return {
-        observe: id => { const el = document.getElementById(id); if (el) ro.observe(el); },
-        unobserve: id => { const el = document.getElementById(id); if (el) ro.unobserve(el); }
-    };
-})();
+//                 w.style.width = `${width}px`;
+//                 w.style.height = `${height}px`;
+//                 chart.resize({ width, height });
+//             });
+//         };
+//         window.addEventListener("resize", apply);
+//         apply();
+//     },
+//     unobserve: () => { }
+// };
 
 // ---------------------------------------------------------------------------------
 
@@ -261,6 +295,31 @@ window.awesomeTreeView = {
     }
 };
 
+// ---------------------------------------------------------------------------------
+
+// Get ElementReference size
+window.getElementSize = (element) => {
+    if (!element) return { width: 0, height: 0 };
+    const rect = element.getBoundingClientRect();
+    return {
+        width: rect.width,
+        height: rect.height
+    };
+};
+
+window.scrollJeoTreeSelectedIntoView = function (treeElement) {
+    if (!treeElement) return;
+    const selected = treeElement.querySelector('.jeo-tree-item.selected');
+    if (selected) {
+        selected.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    }
+};
+
+// ---------------------------------------------------------------------------------
+
+function setElementDisplayType(cls, val) {
+    document.getElementsByClassName(cls)[0].style.display = val;
+}
 
 // ---------------------------------------------------------------------------------
 

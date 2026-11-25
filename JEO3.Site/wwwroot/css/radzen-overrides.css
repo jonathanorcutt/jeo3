@@ -1,55 +1,46 @@
 ﻿
-/* 
---------------------------------------------------------------------------------------------
--------------------------------         compact         ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-/* get this out of way never. anywhere */
-h1:focus {
-    outline: none;
-}
+/* -----------------------  Radzen Overrides   ----------------------- */
 
 :root {
-    /* Global Typography Shrink */
     --rz-font-size: 0.75rem !important; /* Drops the base application font size */
     --rz-body-font-size: 0.75rem !important;
     --rz-grid-cell-font-size: 0.7rem !important; /* Makes datagrid text hyper-compact */
-    /* 2. Global Padding & Spacing Compression */
     --rz-gap: 0.25rem !important; /* Shrinks RadzenRow/RadzenColumn gaps */
     --rz-padding: 0.35rem !important; /* Default padding for cards, panels, fields */
     --rz-cell-padding: 4px 6px !important; /* Crushes datagrid cell heights right down */
-    /* 3. Input & Component Height Limits */
     --rz-input-height: 1.75rem !important; /* Shrinks text inputs, dropdowns, buttons */
     --rz-button-height: 1.75rem !important;
     --rz-form-field-phone-padding: 0.25rem !important;
-    /* 4. Layout Framework Adjustments */
     --rz-splitter-bar-width: 6px !important; /* Thins out layout splitters */
     --rz-tree-node-padding: 0.15rem !important; /* Perfect for tight schema trees */
-    /* ----------------------*/
-    /* JEO Default Override */
-    /* ----------------------*/
-    --rz-primary: rgba(100, 124, 100, 1);
-    --rz-primary-light: var(--rz-primary);
-    --rz-splitter-bar-color: var(--rz-primary);
+    /* -------------------- JEO Default Override  ---------------------*/
+    --rz-primary: var(--jeo-primary); /*rgba(100, 124, 100, 1);*/
+    --rz-primary-light: oklch(from var(--rz-primary) calc(l + 0.25) c h);
+    --rz-splitter-bar-color: var(--jeo-gradient-black);
     --rz-header-background-color: var(--rz-primary);
     --rz-grid-selected-color: var(--rz-primary);
     --rz-grid-header-color: var(--rz-black);
-    /* ----------------------*/
-    /* Nav Menu Vertical Shadow */
-    /* ----------------------*/
+
+    .rz-header {
+        min-height: 35px;
+    }
+
+    h1:focus {
+        outline: none;
+    }
 
     .rz-button.rz-primary {
         background-color: var(--rz-primary);
     }
 
-    .rz-tabview-nav{
+    .rz-tabview-nav {
         background-color: var(--rz-black);
     }
-
         /* ----------  Query Result Tabs   ---------- */
         .rz-tabview-nav button[role="tab"] {
-            padding: 2px 5px 0px 5px;
-            font-size: 9pt;
+            padding: 0px 2px 0px 0px;
+            margin-left: 7px;
+            font-size: 8.5pt;
             font-weight: 500;
             /*border: 1px solid white;*/
             color: var(--rz-white);
@@ -78,8 +69,20 @@ h1:focus {
     border: 1px solid var(--rz-primary);
 }
 
+.rz-grid-table thead tr th div {
+    background: var(--jeo-gradient-black-darker) !important;
+    height: 20px;
+    padding-left: 3px !important;
+    border-right: 1px solid #404040;
+    border-top: 1px solid #404040;
+    border-bottom: 1px solid #404040;
+}
+
 .rz-column-title-content {
-    font-size: 8pt;
+    font-size: 10pt;
+    font-weight: 600;
+    color: white;
+    letter-spacing: .5px !important;
 }
 
 .rz-column-title {
@@ -99,36 +102,27 @@ h1:focus {
     margin-right: 8px;
 }
 
-/* 
---------------------------------------------------------------------------------------------
--------------------------------     theme-overrides     ------------------------------------
---------------------------------------------------------------------------------------------
-*/
 .rz-sidebar,
 .accordion-scroll-container,
 .accordion-group,
 .flyout-accordion-panel {
     z-index: 999999 !important;
 }
-/*.rz-sidebar,
-.rz-sidebar-responsive {
-    box-shadow: 5px 0 10px var(--rz-primary);
-    transition: none !important;
-}*/
 
 .rz-sidebar-toggle {
     margin-right: 0px;
-    padding: 0px 0px 0px 15px;
+    padding: 0px 0px 0px 12px;
 }
-    .rz-sidebar-toggle:hover{
-        background:transparent;
+
+    .rz-sidebar-toggle:hover {
+        background: transparent;
     }
 
-    .rz-sidebar-expanded {
-        width: 190px;
-        /*resize: horizontal;*/
-        transition: ease 1.5s;
-    }
+.rz-sidebar-expanded {
+    width: 190px;
+    /*resize: horizontal;*/
+    transition: ease 1.5s;
+}
 
 .rz-sidebar-toggle-right {
     margin-right: 15px !important;
@@ -156,8 +150,28 @@ h1:focus {
 }
 
     .rz-splitter-bar .rz-resize {
-        color: red !important;
         opacity: 1;
+        background-color: var(--jeo-accent-fk) !important;
+        margin: 0px 0px 0px 0px;
+    }
+
+    .rz-splitter-bar .rz-resize[aria-orientation="vertical"] {
+        width: 2px;
+        height: 35px;
+    }
+        .rz-splitter-bar .rz-resize[aria-orientation="horizontal"] {
+            height: 2px;
+            width: 35px;
+        }
+
+    .rz-splitter-bar .rz-expand[aria-orientation="vertical"],
+    .rz-splitter-bar .rz-collapse[aria-orientation="vertical"] {
+        height: 15px;
+    }
+
+    .rz-splitter-bar .rz-expand[aria-orientation="horizontal"],
+    .rz-splitter-bar .rz-collapse[aria-orientation="horizontal"] {
+        width: 15px;
     }
 
     .rz-splitter-bar .rz-collapse {
@@ -167,8 +181,6 @@ h1:focus {
     .rz-splitter-bar .rz-expand {
         color: green !important;
     }
-
-
 
 .rz-state-highlight.rz-data-row td {
     background-color: var(--jeo3-primary) !important;
@@ -183,9 +195,11 @@ h1:focus {
     padding-top: 0px !important;
     padding-bottom: 0px !important;
 }
-.rz-tabview-nav li > button > span::after{
-    letter-spacing:-2px;
+
+.rz-tabview-nav li > button > span::after {
+    letter-spacing: -2px;
 }
+
 .rz-tabview-nav li {
     padding-left: 0px;
     padding-right: 0px;
@@ -218,7 +232,7 @@ h1:focus {
 }
 
 .rz-splitter > .rz-splitter-bar {
-    background: none;
+    background: var(--jeo-gradient-darkgray);
 }
 
 /* Force dropdown popups to appear above the splitter containers */
@@ -236,7 +250,7 @@ h1:focus {
 }
 
 .rz-body {
-    box-shadow: 0 2px 9px 0px var(--jeo-primary);
+    box-shadow: 0 2px 9px 0px var(--rz-primary);
 }
 
 .rz-tabview-panel {
@@ -272,7 +286,7 @@ h1:focus {
 
         thead th[role="columnheader"] .rz-column-title,
         .rz-data-row td[role="gridcell"] .rz-cell-data {
-            font-size: 8pt !important;
+            font-size: 9pt !important;
             padding: 1px 1px 0px 3px !important;
         }
 
@@ -291,7 +305,7 @@ h1:focus {
         }
 
     .rz-state-highlight {
-        background-color: var(--jeo-primary) !important;
+        background-color: var(--rz-primary) !important;
 
         .rz-cell-data {
             color: var(--rz-white) !important;
@@ -320,7 +334,7 @@ h1:focus {
     stroke: lime !important;
     background-color: lime !important;
 }
-/*  ------------- RAZDEN OVERRIDES  -------------  */
+
 .rz-splitter {
     width: 100%;
     height: 100%;
@@ -336,10 +350,84 @@ h1:focus {
     padding: 8px 8px 8px 8px !important;
 }
 
-.rz-accordion-content{
+.rz-accordion-content {
     padding: 0px 0px 0px 0px;
 }
 
-.rz-checkbox-list .rz-checkbox{
-    padding-left:0px !important;
+.rz-checkbox-list .rz-checkbox {
+    padding-left: 0px !important;
+}
+
+.rz-slider-handle.rz-slider-handle-horizontal {
+    background: var(--jeo-gradient-silver) !important;
+}
+
+.rz-tile-layout-item-header {
+    padding: 1px 0px 0px 5px !important;
+    font-size: 10pt;
+    font-weight: 400;
+    letter-spacing: 1px;
+}
+
+.rz-tile-layout-item-content {
+    padding: 0px 0px 0px 0px !important;
+}
+
+.rz-sortable-column-icon {
+    display: none !important;
+}
+
+.rz-splitter-pane {
+    box-shadow: 3px 0 10px var(--rz-primary);
+}
+
+/* DataGrid Scroll */
+.rz-data-grid.grid-query-results .rz-data-grid-data {
+    overflow-y: hidden;
+    overflow-x: scroll;
+}
+
+.rz-tabview-nav, .main-nav-tabs li[role="presentation"]
+.rz-tabview-nav, .rz-tabview-left li[role="presentation"] {
+    color: var(--rz-white);
+}
+
+.rz-tabview-nav, .main-nav-tabs li[role="presentation"] {
+    background: var(--jeo-gradient-black);
+}
+
+.rz-tabview-nav, .rz-tabview-left li[role="presentation"] {
+    background: var(--jeo-gradient-black);
+}
+
+    .rz-tabview-nav li[role="presentation"] > span {
+        /*letter-spacing:0px;*/
+    }
+    /* ----------  Query Result Tabs   ---------- */
+    .rz-tabview-nav button[role="tab"] {
+        padding: 2px 5px 0px 5px;
+        font-size: 8pt;
+        font-weight: 500;
+        border: 1px solid white;
+        color: var(--rz-white);
+        /*background: var(--jeo-gradient-black) !important;*/
+        border: 0px;
+    }
+
+        .rz-tabview-nav button[role="tab"] p {
+            margin-bottom: 0px;
+        }
+
+.rz-col-icon .rz-column-title {
+    padding-left: 0px !important;
+}
+
+.rz-col-icon .rz-button {
+    padding: 0px 0px 0px 0px !important;
+    margin-right: 0px !important;
+}
+
+.rz-datatable,
+.rz-datatable .rz-group-header {
+    background-color: transparent;
 }

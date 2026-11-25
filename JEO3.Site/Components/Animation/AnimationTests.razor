@@ -1,0 +1,235 @@
+﻿@namespace JEO3.Site.Dashboard
+@inject IJSRuntime JS
+
+<div class="scaffold-layout-container" style="padding: 12px; height: 100%; overflow-y: auto;">
+
+	<!-- Header Component Section -->
+	<div class="scaffold-header" style="margin-bottom: 1.25rem; border-bottom: 1px solid var(--rz-border-color); padding-bottom: 0.75rem;">
+		<h3 style="color: var(--rz-text-color); margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.5px;">Bob Animation Catalog</h3>
+		<span style="font-size: 0.75rem; color: #888; font-family: var(--rz-font-family);">Interactive Web Animations API Test Harness</span>
+	</div>
+
+	<RadzenAccordion Multiple="true">
+		<Items>
+
+			<!-- SECTION: BACK TO EARTH -->
+			<RadzenAccordionItem Text="Back to Earth Landings" Icon="flight_land" Selected="true">
+				<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+					<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #134a1e; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Cliff Fall</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Tumbles straight down with accelerating gravity and compression bounce when elevated above baseline.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestFall" Style="background: var(--jeo-gradient-green); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #166325; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Parachute Drop</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Drifts down from elevated <code>y</code> in a damped sine-wave pendulum sway back to floor baseline.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestParachuteDrop" Style="background-color: #166325; min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #17802b; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Meteor Crash</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Plummets at high velocity with heavy impact squash before rebounding upright at baseline.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestMeteorCrash" Style="background-color: #17802b; min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #14b332; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Bungee Snap</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Overshoots the floor line and boings vertically twice before settling at <code>y = 0</code>.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestBungeeSnap" Style="background-color: #14b332; min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #0dd432; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Helicopter Land</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Tilts forward during descent, holds a brief mid-air hover check, and touches down cleanly.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestHelicopterLand" Style="background-color: #0dd432; min-width: 75px;" />
+					</div>
+
+				</RadzenStack>
+			</RadzenAccordionItem>
+
+			<!-- SECTION: ELEVATION & LAUNCHES -->
+			<RadzenAccordionItem Text="Elevation &amp; Launches" Icon="flight_takeoff" Selected="true">
+				<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+					<div class="gen-action-card" style="background: rgba(111, 66, 193, 0.05); border-left: 4px solid #6f42c1; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Jump Escalation</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Three escalating hops launching into a zero-gravity sinusoidal drift.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestJumpEscalation" Style="background: var(--jeo-gradient-violet); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(0, 123, 255, 0.05); border-left: 4px solid #007bff; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Jump Up</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Jump up 70px left.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestJumpUp" Style="background: var(--jeo-gradient-cornflowerblue); min-width: 75px;" />
+					</div>
+					<div class="gen-action-card" style="background: rgba(0, 123, 255, 0.05); border-left: 4px solid #007bff; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Glitch Left (-200, -50)</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Flatlines horizontally and materializes 200px left and 50px higher (great for testing landings).</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestGlitchLeft" Style="background: var(--jeo-gradient-cornflowerblue); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(0, 123, 255, 0.05); border-left: 4px solid #007bff; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Glitch Right (+200, -50)</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Flatlines horizontally and materializes 200px right and 50px higher.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestGlitchRight" Style="background: var(--jeo-gradient-cornflowerblue); min-width: 75px;" />
+					</div>
+
+				</RadzenStack>
+			</RadzenAccordionItem>
+
+			<!-- SECTION: PHYSICS & ACTIONS -->
+			<RadzenAccordionItem Text="Physics &amp; Actions" Icon="bolt" Selected="true">
+				<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Panic Left</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Rapid vibration followed by a high-speed 720-degree roll 200px left.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestPanicLeft" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Panic Right</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Rapid vibration followed by a high-speed 720-degree roll 200px right.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestPanicRight" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Heavy Lift</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Squishes down under imaginary payload strain before exploding upward.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestLift" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Radar Sweep</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Leans forward and pans across the DOM scanning for predicates.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestScan" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Floor It</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Revs engine in place and drifts smoothly back in from the right side.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestFloorIt" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Rock</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Oscillates 15 degrees clockwise and counterclockwise 10 times.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestRock" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Fall</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Falls to baseline</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestFall" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+					</div>
+
+				</RadzenStack>
+			</RadzenAccordionItem>
+
+			<!-- SECTION: ROUTINES & BOUNDARIES -->
+			<RadzenAccordionItem Text="Routines &amp; Boundaries" Icon="explore" Selected="true">
+				<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+					<div class="gen-action-card" style="background: rgba(220, 53, 197, 0.05); border-left: 4px solid #dc3545; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Navigator Climb</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Climbs the sidebar anchor, hops on top, and spins back down to origin <code>(0, 0)</code>.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestNavigatorClimb" Style="background: var(--jeo-gradient-red); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(220, 53, 197, 0.05); border-left: 4px solid #dc3545; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Bounce Left</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Flings Bob left until colliding 90 degrees against the viewport boundary.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestBounceLeft" Style="background: var(--jeo-gradient-red); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(220, 53, 197, 0.05); border-left: 4px solid #dc3545; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Bounce Right</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Flings Bob right until colliding 90 degrees against the viewport boundary.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestBounceRight" Style="background: var(--jeo-gradient-red); min-width: 75px;" />
+					</div>
+
+					<div class="gen-action-card" style="background: rgba(254, 251, 0, 0.05); border-left: 4px solid #FEFB00; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Chaos Routine (15 Moves)</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Queues 15 random sequential moves ending with <code>cliffFall()</code>.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@TestChaosRoutine" Style="background: var(--jeo-gradient-yellow); min-width: 75px;" />
+					</div>
+					<div class="gen-action-card" style="background: rgba(254, 251, 0, 0.05); border-left: 4px solid #FEFB00; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+						<div style="flex-grow: 1; padding-right: 12px;">
+							<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Reset Home</div>
+							<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Smoothly glides Bob back to <code>(0, 0)</code> and resets rotation and facing scale.</div>
+						</div>
+						<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="home" Text="Reset" Click="@TestResetHome" Style="background: var(--jeo-gradient-yellow); min-width: 75px;" />
+					</div>
+				</RadzenStack>
+			</RadzenAccordionItem>
+
+		</Items>
+	</RadzenAccordion>
+</div>
+
+@code {
+	private async Task TestFall() => await JS.InvokeVoidAsync("testFall");
+	private async Task TestParachuteDrop() => await JS.InvokeVoidAsync("testParachuteDrop");
+	private async Task TestMeteorCrash() => await JS.InvokeVoidAsync("testMeteorCrash");
+	private async Task TestBungeeSnap() => await JS.InvokeVoidAsync("testBungeeSnap");
+	private async Task TestHelicopterLand() => await JS.InvokeVoidAsync("testHelicopterLand");
+
+	private async Task TestJumpEscalation() => await JS.InvokeVoidAsync("testJumpEscalation");
+	private async Task TestJumpUp() => await JS.InvokeVoidAsync("testJumpUp");	
+	private async Task TestGlitchLeft() => await JS.InvokeVoidAsync("testGlitchLeft");
+	private async Task TestGlitchRight() => await JS.InvokeVoidAsync("testGlitchRight");
+
+	private async Task TestPanicLeft() => await JS.InvokeVoidAsync("testPanicLeft");
+	private async Task TestPanicRight() => await JS.InvokeVoidAsync("testPanicRight");
+	private async Task TestLift() => await JS.InvokeVoidAsync("testLift");
+	private async Task TestScan() => await JS.InvokeVoidAsync("testScan");
+	private async Task TestFloorIt() => await JS.InvokeVoidAsync("testFloorIt");
+	private async Task TestRock() => await JS.InvokeVoidAsync("testRock");
+
+	private async Task TestNavigatorClimb() => await JS.InvokeVoidAsync("testNavigatorClimb");
+	private async Task TestBounceLeft() => await JS.InvokeVoidAsync("testBounceLeft");
+	private async Task TestBounceRight() => await JS.InvokeVoidAsync("testBounceRight");
+	private async Task TestChaosRoutine() => await JS.InvokeVoidAsync("testChaosRoutine");
+	private async Task TestResetHome() => await JS.InvokeVoidAsync("testResetHome");
+}

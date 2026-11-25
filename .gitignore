@@ -67,3 +67,9 @@
 /JEO3.Contracts/obj
 /JEO3.Contracts/bin/Release/net10.0
 /JEO3.Site/.kiro/settings
+/JEO3.Compiler/obj
+/JEO3.Compiler/bin/Debug/net10.0
+/JEO3.CLR/obj
+/JEO3.CLR/bin/Debug/net10.0
+/JEO3.Wmi/obj
+/JEO3.Wmi/bin/Debug/net10.0

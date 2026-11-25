@@ -1,0 +1,349 @@
+﻿@using System.Data
+@using BlazorMonaco.Editor
+@using JEO3.Generation
+@using JEO3.Site.Components.Icons
+@using JEO3.Site.Components.Navigation
+@using Radzen
+@using Radzen.Blazor
+
+@namespace JEO3.Site.Dashboard
+
+<div class="dashboard-pane-container" @ref="queryQueryEditorPaneDiv">
+
+	<div class="dashboard-pane-titlebar-container">
+		<div class="dashboard-pane-titlebar diagram-titlebar">
+			<div class="titlebar-left-wrapper">
+				<span class="titlebar-text-bold">Query Editor</span>
+			</div>
+			<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
+
+				
+				<button type="button" @onclick="ShowJeo3MetricDialog" title="View JEO3 Metric Definition" class="info-icon-btn" style="margin: 0px 15px 0px 0px; display:">
+					<VSIcon Type="VSIconType.VSIcons" Name="StatusInformation_cyan_16x" Width="16" Height="16" Extension="ImageType.png" Class=""></VSIcon>
+				</button>
+				<RadzenCheckBox @bind-Value=@W.UI.Settings.FlagAutoGenerateQueries
+								TValue="bool"
+								Name="autoGenerateQueries"
+								Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+				<label for="autoGenerateQueries" class="titlebar-count-text">Auto-Generate</label>
+
+				@* 				<input type="checkbox" checked="@W.UI.Settings.FlagAutoGenerateQueries" @onchange="@(async (args) => { W.UI.Settings.FlagAutoGenerateQueries = (bool)args.Value!; await OnGenerationSettingChanged.InvokeAsync(); })" />
+				<span class="titlebar-count-text">Auto-Generate</span> *@
+				<RadzenDropDown TValue="SqlEditorTheme" Data="@Enum.GetValues(typeof(SqlEditorTheme))" @bind-Value="@W.UI.Appearance.EditorTheme"
+								Change="@(args => OnThemeChange((SqlEditorTheme)args))" class="theme-dropdown" />
+
+				<button type="button" class="dashboard-pane-titlebar-right-expand-button query-pane-toggle-btn"
+						@onclick="ToggleQueryPaneExpansionFullScreen">
+					@if (W.UI.Appearance.IsPaneFullScreenResults)
+					{
+						<IconMinimize />
+					}
+					else
+					{
+						<IconMaximize />
+					}
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="dashboard-query-editor-container">
+
+		<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }">
+			<StandaloneCodeEditor @key=@("query-editor-instance") CssClass="txtQueryEditor" ConstructionOptions="EditorOptions"
+								  @ref="queryEditor" OnDidInit="OnEditorInitialized" OnDidChangeModelContent="OnEditorContentChanged" />
+		</div>
+
+		<div class="query-editor-config-sidebar @(W.UI.Appearance.IsSidebarExpandedQueryEditor ? "query-editor-config-sidebar-open" : "query-editor-config-sidebar-closed")">
+			<div class="sidebar-header-row-inner">
+				<button type="button" @onclick="ToggleQueryEditorSidebar" title="Collapse Panel" class="sidebar-toggle-button-right expanded">
+					»
+				</button>
+				<VSIcon Type="VSIconType.VSCode" Name="file_type_bat" Extension="ImageType.svg" Width="22" Height="22" class="fa-ml10 fa-mr-7"></VSIcon>
+				<span class="sidebar-generation-options-label">
+					GENERATION OPTIONS
+				</span>
+			</div>
+
+			<div class="sidebar-right-body-content">
+
+				<label class="sidebar-right-section-titlebar">
+					<VSIcon Type="VSIconType.VSCode" Name="file_type_storybook" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml3 fa-pr7">
+					</VSIcon> SELECT CLAUSE
+				</label>
+
+				<div class="sidebar-config-block">
+					<div class="grid-two-col-gap-1">
+						<span>
+							<span class="sidebar-config-title">Root Select</span>
+							<RadzenDropDown TValue="TableSelectPolicy" @bind-Value="@W.UI.Settings.RootSelectPolicy" Data="@(Enum.GetValues<TableSelectPolicy>().Select(e => new { Text = e.ToString(), Value = e }))"
+											TextProperty="Text" ValueProperty="Value" class="select-policy-dropdown" Change="@(async (val) => { W.UI.Settings.RootSelectPolicy = (TableSelectPolicy)val; await OnRootSelectPolicyChanged(); })" />
+						</span>
+						<span>
+							<span class="sidebar-config-title">Join Select</span>
+							<RadzenDropDown TValue="TableSelectPolicy" @bind-Value="@W.UI.Settings.JoinSelectPolicy" Data="@(Enum.GetValues<TableSelectPolicy>().Select(e => new { Text = e.ToString(), Value = e }))"
+											TextProperty="Text" ValueProperty="Value" class="select-policy-dropdown" Change="@(async (val) => { W.UI.Settings.JoinSelectPolicy = (TableSelectPolicy)val; await OnJoinSelectPolicyChanged(); })" />
+						</span>
+					</div>
+				</div>
+
+				
+				<label class="sidebar-right-section-titlebar"><VSIcon Type="VSIconType.VSCodeGithub" Name="Collaborative_Service" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml3 fa-pr7"></VSIcon> TRAVERSAL</label>
+				<div class="sidebar-config-block">
+					<div class="grid-two-col-gap-3">
+						<span>
+							<span class="sidebar-config-title">Levels Up</span>
+							<RadzenNumeric TValue="int" Min="0" Max="15" @bind-Value="@W.UI.Settings.LevelsUp" Change="@(async (val) => await OnLevelsChanged(val))" class="levels-numeric-input" />
+						</span>
+						<span>
+							<span class="sidebar-config-title">Levels Down</span>
+							<RadzenNumeric TValue="int" Min="0" Max="15" @bind-Value="@W.UI.Settings.LevelsDown" Change="@(async (val) => await OnLevelsChanged(val))" class="levels-numeric-input" />
+						</span>
+					</div>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.IgnoreNullableForeignKeys
+										TValue="bool"
+										Name="ignoreNullableForeignKeys"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="ignoreNullableForeignKeys" class="sidebar-config-checkbox-label">Ignore Nullable FKs</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.IgnoreTablesWithZeroRows
+										TValue="bool"
+										Name="ignoreTablesWithZeroRows"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="ignoreTablesWithZeroRows" class="sidebar-config-checkbox-label">Ignore Tables with Zero Rows</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.PreventRootTypeRecursion
+										TValue="bool"
+										Name="preventRootTypeRecursion"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="preventRootTypeRecursion" class="sidebar-config-checkbox-label">Prevent Self-Joins</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.StrictIndexMatchingOnly
+										TValue="bool"
+										Name="strictIndexMatchingOnly"
+										Change="@(async (args) => await OnStrictToggleChanged(args))" />
+						<label for="strictIndexMatchingOnly" class="sidebar-config-checkbox-label">Strict Index Matching Only</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block display-none">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.BiasSmallerTableScans
+										TValue="bool"
+										Name="biasSmallerTableScans"
+										Disabled="@W.UI.Settings.StrictIndexMatchingOnly"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="biasSmallerTableScans" class="sidebar-config-label-sm">Bias Smaller Table Scans</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block display-none">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.EnforceStrictCyclePath
+										TValue="bool"
+										Name="strictCycle"
+										Disabled="@W.UI.Settings.StrictIndexMatchingOnly"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="strictCycle" class="sidebar-config-label-sm">Strict Cycle Pruning</label>
+					</span>
+				</div>
+
+				<div class="sidebar-config-block display-none">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.EnforceStrictLeafCollapse
+										TValue="bool"
+										Name="leafCollapse"
+										Disabled="@W.UI.Settings.StrictIndexMatchingOnly"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="leafCollapse" class="sidebar-config-label-sm">Collapse Terminal Leaves</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block display-none">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.EnforceStrictDepthLimit
+										TValue="bool"
+										Name="depthLimit"
+										Disabled="@W.UI.Settings.StrictIndexMatchingOnly"
+										Change="@(async () => await OnGenerationSettingChanged.InvokeAsync())" />
+						<label for="depthLimit" class="sidebar-config-label-sm">Depth Hard-Cap</label>
+					</span>
+				</div>
+
+				<label class="sidebar-right-section-titlebar">
+					<VSIcon Type="VSIconType.VSCode" Name="file_type_light_readthedocs" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml3 fa-pr7"></VSIcon>
+					FORMATTING
+				</label>
+				<div class="sidebar-config-block">
+					<div class="grid-two-col-gap-3">
+						<span>
+							<span class="sidebar-config-title">Max Col/Table</span>
+							<RadzenNumeric TValue="int" Min="0" Max="200" @bind-Value="@W.UI.Settings.ColumnsPerTableLimit" Change="@(async (val) => await OnGenerationSettingChanged.InvokeAsync())" class="levels-numeric-input" />
+						</span>
+						<span>
+							<span class="sidebar-config-title">Breadcrumb Pad</span>
+							<RadzenNumeric TValue="int" Min="0" Max="1000" @bind-Value="@W.UI.Settings.BreadcrumbPaddingRight" Change="@(async (val) => await OnGenerationSettingChanged.InvokeAsync())" class="levels-numeric-input" />
+						</span>
+					</div>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.PutTableSelectsSingleLinePerTable
+										TValue="bool"
+										Name="putTableSelectsSingleLinePerTable"
+										Change="@(async (args) => { await OnGenerationSettingChanged.InvokeAsync(); })" />
+
+						<label for="putTableSelectsSingleLinePerTable" class="sidebar-config-checkbox-label">SELECT's 1 Line Per Table'</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.LeftJoinsOnly
+										TValue="bool"
+										Name="leftJoinsOnly"
+										Change="@(async (args) => { await OnGenerationSettingChanged.InvokeAsync(); })" />
+
+						<label for="leftJoinsOnly" class="sidebar-config-checkbox-label">Use LEFT Joins Only</label>
+					</span>
+				</div>
+				<div class="sidebar-config-block">
+					<span>
+						<RadzenCheckBox @bind-Value=@W.UI.Settings.IncludeCTEs
+										TValue="bool"
+										Name="generateCTEs"
+										Change="@(async (args) => { await OnGenerationSettingChanged.InvokeAsync(); })" />
+
+						<label for="generateCTEs" class="sidebar-config-checkbox-label">Include CTE's</label>
+					</span>
+				</div>
+
+				<label class="sidebar-right-section-titlebar"><VSIcon Type="VSIconType.VSCode" Name="file_type_freemarker" Extension="ImageType.svg" Width="20" Height="20" class="fa-pr7"></VSIcon> ANNOTATION</label>
+				<div class="sidebar-config-block sidebar-config-block-no-border">
+					<RadzenCheckBoxList @bind-Value="@SelectedAnnotationFlags" TValue="AnnotationVerbosity" Change="@OnAnnotationSelectionChanged" class="annotation-checklist" Gap="6">
+						<Items>
+							<RadzenCheckBoxListItem Text="Generation Info" Value="AnnotationVerbosity.GenerationInfo" />
+							<RadzenCheckBoxListItem Text="Graph Summary" Value="AnnotationVerbosity.ExecutionSummary" />
+							<RadzenCheckBoxListItem Text="Traversal Summary" Value="AnnotationVerbosity.TraversalSummary" />
+							<RadzenCheckBoxListItem Text="Cardinality Estimates" Value="AnnotationVerbosity.CardinalityEstimation" />
+							<RadzenCheckBoxListItem Text="Table Footers" Value="AnnotationVerbosity.TableFooter" />
+							<RadzenCheckBoxListItem Text="Path Breadcrumbs" Value="AnnotationVerbosity.PathBreadcrumbs" />
+							<RadzenCheckBoxListItem Text="SELECT Warning" Value="AnnotationVerbosity.DoNotRemoveAscii" />
+						</Items>
+					</RadzenCheckBoxList>
+				</div>
+			</div>
+		</div>
+		@if (!W.UI.Appearance.IsSidebarExpandedQueryEditor)
+		{
+			<ToolRail Dock="ToolRail.RailDock.Right"
+						 Items="@_railItems"
+						 OnItemClick="HandleRailItemClick"
+						 Style="position: absolute; top: 5px; right: 5px;" />
+		}
+
+	</div>
+</div>
+
+@code {
+	#region Dialogs
+
+	private async Task ShowOmitSelectColumnsInlineDialog() =>
+	await DialogService.OpenAsync("QUERY GENERATION COLUMN OMMISSION:", ds =>
+			@<RadzenStack Gap="1.5rem">
+				<section>Enter the column names to omit from query generation.</section>
+				<section>One entry per line (E.g. PersonID)</section>
+				<div class="dialog-flex-column-minheight">
+					<RadzenTextArea @bind-Value="@W.UI.Settings.ColumnsToOmitFromSelectText" class="textarea-full-flex" />
+				</div>
+				<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween">
+					<RadzenStack Orientation="Orientation.Horizontal">
+						<RadzenButton Text="Ok" Click="async () => { ds.Close(true); await OnGenerationSettingChanged.InvokeAsync(); }" class="btn-width-80" />
+					</RadzenStack>
+					<RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" class="dialog-footer-action-row">
+						<RadzenButton Text="Refresh" Click="(async () => { await this.OnGenerationSettingChanged.InvokeAsync(); })" ButtonStyle="ButtonStyle.Info" />
+					</RadzenStack>
+				</RadzenStack>
+			</RadzenStack>
+	);
+
+	private static RenderFragment GetVSIcon(string name, int width, int height, string cls = "")
+	{
+		return @<VSIcon Width="@width" Height="@height" Name="@name" Type="VSIconType.VSCode" Class="@cls" />;
+	}
+
+	  private async Task ShowJeo3MetricDialog()
+    {
+        await DialogService.OpenAsync(" ", ds => @<RadzenStack Gap="0" Style="min-width: 400px; max-width: 600px;">
+
+        <div style="padding: 1.5rem 1.5rem 1rem; background: linear-gradient(135deg, #202938 0%, #151922 100%); border-bottom: 2px solid #e6b94a;">
+
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                <span style="width: 8px; height: 8px; border-radius: 50%; background: #e6b94a; box-shadow: 0 0 10px #e6b94a;"></span>
+                <span style="font-size: 0.7rem; letter-spacing: 2px; color: #aab5c5; font-weight: 600;">DATABASE INTELLIGENCE</span>
+            </div>
+
+            <div style="font-size: 1.8rem; font-weight: 700; color: #f4f6fa; letter-spacing: -0.5px;">
+                JEO3 <span style="color: #e6b94a;">Metric</span>
+            </div>
+
+            <div style="font-size: 0.85rem; color: #aab5c5; margin-top: 6px;">
+                Root-based relationship reachability
+            </div>
+        </div>
+
+        <div style="padding: 1.5rem; background: #191e28;">
+
+            <div style="border: 1px solid #353e4d; border-radius: 8px; padding: 1.1rem; background: #202735; margin-bottom: 1.25rem;">
+                <div style="font-size: 0.7rem; color: #e6b94a; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 10px;">
+                    DEFINITION
+                </div>
+                <div style="font-size: 0.95rem; line-height: 1.8; color: #e1e6ef;">
+                    The number of unique tables reachable from a root table before revisiting an already visited table becomes necessary to discover further relationships.
+                </div>
+            </div>
+
+            <div style="font-size: 0.85rem; font-weight: 700; color: #f4f6fa; letter-spacing: 1px; margin-bottom: 8px;">
+                WHY IT MATTERS
+            </div>
+
+            <div style="font-size: 0.9rem; line-height: 1.8; color: #b8c2d2; margin-bottom: 1.25rem;">
+                Beyond this boundary, overlapping paths and cycles can multiply join cardinality, putting SQL execution plans at risk of unpredictable complexity.
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: flex-start; border-left: 3px solid #e6b94a; background: #28271f; border-radius: 0 6px 6px 0; padding: 12px 14px;">
+                <span style="font-size: 1.1rem; color: #e6b94a;">&#9888;</span>
+                <div style="font-size: 0.82rem; line-height: 1.7; color: #d6cba9;">
+                    <strong style="color: #f0d98e;">Cardinality explosion</strong><br />
+                    More traversal is not always better. Revisitation can introduce additional joins, overlapping paths, and increasingly expensive query plans.
+                </div>
+            </div>
+
+        </div>
+
+        <div style="padding: 12px 1.5rem; background: #141820; border-top: 1px solid #303744; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.68rem; letter-spacing: 1.2px; color: #78869a;">JEO3 / GRAPH ANALYSIS</span>
+            <span style="font-size: 0.7rem; color: #e6b94a;">UNIQUE TABLES</span>
+        </div>
+
+    </RadzenStack>,
+    new DialogOptions()
+    {
+        CloseDialogOnOverlayClick = true,
+        ShowClose = true,
+        Width = "600px",
+        Style = "border-radius: 10px; overflow: hidden;"
+    });
+}
+
+	#endregion
+
+}

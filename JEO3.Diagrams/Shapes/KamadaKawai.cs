@@ -12,10 +12,13 @@ namespace JEO3.Diagrams
         {
             if (!diagram.Nodes.Any()) return;
 
-            var w = parameters.UseEntityRelationMode ? 110 : 70;
-            var h = parameters.UseEntityRelationMode ? 50 : 30;
+            //var w = Constants.GetDefaultWidth(parameters.UseEntityRelationMode);
+            //var h = Constants.GetDefaultHeight(parameters.UseEntityRelationMode);
 
-            if (parameters.UseEntityRelationMode)
+            var w = parameters.DiagramType == DiagramType.Er ? 110 : 70;
+            var h = parameters.DiagramType == DiagramType.Er ? 50 : 30;
+
+            if (parameters.DiagramType == DiagramType.Er)
             {
                 // Inflate canvas bounds based on table count so KK doesn't force 60+ cards into 800x400
                 double canvasScale = Math.Max(2.5, Math.Sqrt(diagram.Nodes.Count) * 0.4);
@@ -27,7 +30,7 @@ namespace JEO3.Diagrams
                 double centerY = parameters.CanvasHeight / 2.0;
                 double ringRadius = Math.Min(parameters.CanvasWidth, parameters.CanvasHeight) * 0.35;
 
-                // 3. Move every node out of the (30,30) top-left corner onto the ring
+                // Move every node out of the (30,30) top-left corner onto the ring
                 int index = 0;
                 foreach (var node in diagram.Nodes)
                 {
@@ -43,26 +46,29 @@ namespace JEO3.Diagrams
                 }
             }
 
-            var quikGraph = new BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>();
-            foreach (var node in diagram.Nodes) quikGraph.AddVertex((TableNodeModel)node);
+            var quikGraph = new BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>();
+            foreach (var node in diagram.Nodes) quikGraph.AddVertex((BaseNodeModel)node);
             foreach (var link in diagram.Links)
             {
-                if (link.Source?.Model is TableNodeModel src && link.Target?.Model is TableNodeModel tgt)
-                    quikGraph.AddEdge(new Edge<TableNodeModel>(src, tgt));
+                if (link.Source?.Model is BaseNodeModel src && link.Target?.Model is BaseNodeModel tgt)
+                    quikGraph.AddEdge(new Edge<BaseNodeModel>(src, tgt));
             }
 
-            var context = new LayoutContext<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>(
+            var context = new LayoutContext<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>>(
                 quikGraph,
-                diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Point(n.Position.X, n.Position.Y)),
-                diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Size(n.Size?.Width ?? w, n.Size?.Height ?? h)),
+                diagram.Nodes.ToDictionary(n => (BaseNodeModel)n, n => new GraphShape.Point(n.Position.X, n.Position.Y)),
+                diagram.Nodes.ToDictionary(n => (BaseNodeModel)n, n => new GraphShape.Size(n.Size?.Width ?? w, n.Size?.Height ?? h)),
                 LayoutMode.Simple
             );
+
+            var canvasW = parameters.DiagramType == DiagramType.Er ? parameters.CanvasWidth * 1.1 : parameters.CanvasWidth * 1.1;
+            var canvasH = parameters.DiagramType == DiagramType.Er ? parameters.CanvasHeight * 1.1 : parameters.CanvasHeight * 1.1;
 
             // KK requires explicit bounding space limits to distribute its spring formulas evenly
             var parametersNew = new KKLayoutParameters
             {
-                Width = parameters.CanvasWidth,
-                Height = parameters.CanvasHeight,
+                Width = canvasW,
+                Height = canvasH,
                 MaxIterations = parameters.MaxIterations,
                 DisconnectedMultiplier = parameters.DisconnectedMultiplier, // Controls how far completely independent table islands sit from each other
                 K = parameters.K,
@@ -70,13 +76,13 @@ namespace JEO3.Diagrams
                 ExchangeVertices = parameters.ExchangeVertices
             };
 
-            var factory = new StandardLayoutAlgorithmFactory<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>();
+            var factory = new StandardLayoutAlgorithmFactory<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>>();
             var algorithm = factory.CreateAlgorithm("KK", context, parametersNew);
             await ComputeQueryNodeAlgorithm(algorithm);
 
             // Map node coordinates and physical sizes into a GraphShape Rect layout dictionary
             var rectangles = algorithm.VerticesPositions.ToDictionary(
-                kvp => (TableNodeModel)kvp.Key,
+                kvp => (BaseNodeModel)kvp.Key,
                 kvp => new GraphShape.Rect(
                     kvp.Value.X,
                     kvp.Value.Y,
@@ -85,9 +91,9 @@ namespace JEO3.Diagrams
                 )
             );
 
-            // 2. Pass the rectangles directly into the FSAAlgorithm constructor
+            // Pass the rectangles directly into the FSAAlgorithm constructor
             var overlapParameters = new OverlapRemovalParameters { HorizontalGap = h, VerticalGap = h };
-            var overlapAlgorithm = new FSAAlgorithm<TableNodeModel>(rectangles, overlapParameters);
+            var overlapAlgorithm = new FSAAlgorithm<BaseNodeModel>(rectangles, overlapParameters);
 
             // Run the heavy lifting on a background thread
             await Task.Run(() =>
@@ -96,12 +102,12 @@ namespace JEO3.Diagrams
                 overlapAlgorithm.Compute();
             });
 
-            // 4. Update positions on the Blazor canvas using the adjusted layout results
+            // Update positions on the Blazor canvas using the adjusted layout results
             diagram.Batch(() =>
             {
                 foreach (var kvp in overlapAlgorithm.Rectangles)
                 {
-                    TableNodeModel uiComponentNode = kvp.Key;
+                    BaseNodeModel uiComponentNode = kvp.Key;
                     GraphShape.Rect safeBox = kvp.Value;
 
                     uiComponentNode.SetPosition(safeBox.X, safeBox.Y);

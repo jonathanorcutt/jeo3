@@ -1,0 +1,44 @@
+
+.link-bold-pointer {
+    font-weight: 700;
+    cursor: pointer;
+    /*color: var(--rz-text-color) !important;*/
+    min-width: 250px !important;
+    width: 250px !important;
+}
+
+
+/* Highlights the full cell when hovering over the link inside it */
+tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
+    background-color: rgba(0, 100, 255, 0.8) !important;
+}
+
+.full-height-width {
+    height: 100%;
+    width: 100%;
+}
+
+.cell-bar-container {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.cell-bar-track {
+    width: 100%;
+    background-color: var(--rz-base-300);
+    height: 13px;
+    border-radius: 5px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-right: 8px;
+}
+
+.cell-text-numeric {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.cell-text-standard {
+    font-size: 13px;
+}

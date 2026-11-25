@@ -25,7 +25,6 @@ namespace JEO3.Engine.Models
         [JsonInclude]
         public bool IsExecutionReplicated { get; private set; }
         [JsonInclude]
-        // You can join with sys.sql_modules to get the actual definition/text
         public string Definition { get; private set; }
         [JsonInclude]
         public byte[]? DefinitionHash { get; private set; }

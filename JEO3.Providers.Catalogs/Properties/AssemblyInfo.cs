@@ -17,4 +17,4 @@ using System.Runtime.InteropServices;
 
 [assembly: Guid("5f3216f0-04f2-4148-81f3-90a23de85cce")]
 
-[assembly: InternalsVisibleTo("JEO3.API.Providers")]
+[assembly: InternalsVisibleTo("JEO3.Api.Providers")]

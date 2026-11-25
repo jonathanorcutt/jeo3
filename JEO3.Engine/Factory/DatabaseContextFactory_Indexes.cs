@@ -26,7 +26,7 @@ namespace JEO3.Engine
                         SchemaName = first.SchemaName,
                         IndexId = first.IndexId,
                         Name = first.Name,
-                        IndexType = MapIndexType(first.IndexType),
+                        IndexType = MapIndexType(first.IndexType, first.XmlIndexType),
                         ProviderIndexType = first.IndexType,
                         IsUnique = first.IsUnique,
                         IsPrimaryKey = false,
@@ -36,6 +36,8 @@ namespace JEO3.Engine
                         IsCovering = group.Any(x => x.IsIncluded),
                         FragmentationPercentage = first.FragmentationPercentage,
                         PageCount = first.PageCount,
+                        XmlIndexType = first.XmlIndexType,
+                        XmlIndexTypeDesc = first.XmlIndexTypeDesc,
                         Columns = indexColumns,
                         KeyColumns = group.Where(x => !x.IsIncluded).OrderBy(x => x.IndexOrdinalPosition).Select(MapIndexColumnAsColumn).Cast<Schema.IColumn>().ToList(),
                         IncludedColumns = group.Where(x => x.IsIncluded).OrderBy(x => x.IndexOrdinalPosition).Select(MapIndexColumnAsColumn).Cast<Schema.IColumn>().ToList()
@@ -100,7 +102,7 @@ namespace JEO3.Engine
             };
         }
 
-        private static IndexType MapIndexType(string? value)
+        private static IndexType MapIndexType(string? value, bool xmlIndexType)
         {
             return string.IsNullOrWhiteSpace(value) ? IndexType.Unknown : value.Trim().ToLowerInvariant() switch
             {
@@ -110,6 +112,7 @@ namespace JEO3.Engine
                 "non-clustered" => IndexType.NonClustered,
                 "hash" => IndexType.Hash,
                 "columnstore" => IndexType.ColumnStore,
+                "xml" => xmlIndexType ? IndexType.XmlPrimary : IndexType.XmlSecondary,
                 _ => IndexType.Other
             };
         }

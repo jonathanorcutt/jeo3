@@ -8,7 +8,6 @@ namespace JEO3.Monitor
         public DateTime Timestamp { get; set; }
         public PerformanceMetricRow? Performance { get; set; }
         public IReadOnlyList<TopExpensiveQueryRow> TopExpensiveQueries { get; set; } = [];
-
         IPerformanceMetricRow? IMonitorHistorySample.Performance => Performance;
         IReadOnlyList<ITopExpensiveQueryRow> IMonitorHistorySample.TopExpensiveQueries => TopExpensiveQueries;
     }

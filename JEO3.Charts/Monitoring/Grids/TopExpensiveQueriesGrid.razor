@@ -2,9 +2,8 @@
 @using JEO3.Charts
 @using JEO3.Contracts
 @using JEO3.Extensions
-@using JEO3.Monitor
 @inherits MonitorBase
-@namespace JEO3.Monitor.ECharts
+@namespace JEO3.Charts.Monitoring
 
 <div class="monitor-panel">
 	@if (LabelText != string.Empty)
@@ -16,84 +15,12 @@
 			</label>
 		</div>
 	}
-	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
+	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
 		<div class="dashboard-pane-body-container-scroll">
 			<ProgressBarGrid DataTable="@queriesTable" PrimaryKeyColumn="PrimaryKeyColumn"
 							 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
-							 AllowVirtualization="true" />
-			@* <RadzenDataGrid Data="@Queries"
-							TItem="ITopExpensiveQueryRow"
-							AllowSorting="true"
-							AllowFiltering="false"
-							AllowColumnResize="true"
-							AllowColumnReorder="true"
-							Density="Density.Compact"
-							AllowAlternatingRows="true"
-							AllowVirtualization="true"
-							RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })"
-							Style="width: 100%;">
-
-				<Columns>
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.DatabaseName)"
-										  Title="Database"
-										  Width="100px" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="QueryText"
-										  Title="Query Text"
-										  Width="450px" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.AvgElapsedMs)"
-										  Title="Avg Elapsed (ms)"
-										  TextAlign="TextAlign.Right"
-										  Width="70px"
-										  FormatString="{0:N2}" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.ExecutionCount)"
-										  Title="Executions"
-										  TextAlign="TextAlign.Right"
-										  Width="70px"
-										  FormatString="{0:N0}" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.QueryImpact)"
-										  Title="Impact"
-										  TextAlign="TextAlign.Right"
-										  Width="100px"
-										  FormatString="{0:N0}" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.AvgCpuMs)"
-										  Title="Avg CPU (ms)"
-										  TextAlign="TextAlign.Right"
-										  Width="70px"
-										  FormatString="{0:N2}" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.MaxCpuMs)"
-										  Title="Max CPU (ms)"
-										  TextAlign="TextAlign.Right"
-										  Width="70px"
-										  FormatString="{0:N2}" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.AvgIo)"
-										  Title="Avg I/O"
-										  TextAlign="TextAlign.Right"
-										  Width="70px"
-										  FormatString="{0:N0}" />
-
-					<RadzenDataGridColumn TItem="ITopExpensiveQueryRow"
-										  Property="@nameof(ITopExpensiveQueryRow.LastExecutionTime)"
-										  Title="Last Executed"
-										  Width="100px"
-										  FormatString="{0:MM/dd HH:mm:ss}" />
-				</Columns>
-			</RadzenDataGrid> *@
+							 AllowVirtualization="true"
+							 DisplayNameColumnWidth="100" />
 		</div>
 	</div>
 </div>
@@ -104,6 +31,7 @@
 	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnSelectionChanged { get; set; }
 	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnDataChanged { get; set; }
 	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
+	[Parameter] public string MinHeight { get; set; } = "100%";
 	private IReadOnlyList<ITopExpensiveQueryRow> Queries { get; set; } = Array.Empty<ITopExpensiveQueryRow>();
 	private ITopExpensiveQueryRow selectedQueryRow { get; set; }
 	private DataTable queriesTable;
@@ -130,7 +58,6 @@
 
 	protected override async Task AppendDeltasAsync(IMonitorDeltaResponse delta)
 	{
-		// The API only returns this cache when it updates, so don't wipe it out if it's null
 		if (delta.TopExpensiveQueries != null && delta.TopExpensiveQueries.Count > 0)
 		{
 			Queries = delta.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
@@ -141,7 +68,6 @@
 			{
 				hasSetDefault = true;
 				selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
-				await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
 			}
 			_ = InvokeAsync(StateHasChanged);
 		}
@@ -161,22 +87,10 @@
 			MaxElapsedMs = Math.Round(v.MaxElapsedMs, 2),
 			TotalElapsedMs = Math.Round(v.TotalElapsedMs, 2),
 			v.ExecutionCount,
-			// AvgCpuMs = Math.Round(v.AvgCpuMs, 2),
-			// v.MaxCpuMs,
 			TotalCpuMs = Math.Round(v.TotalCpuMs, 2),
-			// v.MaxLogicalWrites,
-			// AvgLogWrites = Math.Round(v.AvgLogicalWrites, 0),
 			TotalLogWrites = Math.Round((decimal)v.TotalLogicalWrites, 0),
-			// AvgLogReads = Math.Round(v.AvgLogicalReads, 0),
-			// v.MaxLogicalReads,
 			TotalLogReads = Math.Round((decimal)v.TotalLogicalReads, 0),
 			Impact = Math.Round(v.QueryImpact, 2),
-			// v.AvgIo,
-			// v.MaxIo,
-			// v.TotalIo,
-			// v.PlanHandleHex,
-			// v.SqlHandleHex,
-			// v.Timestamp,
 		}).OrderByDescending(v => v.AvgElapsedMs).ToDataTable();
 	}
 

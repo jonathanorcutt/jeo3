@@ -3,7 +3,7 @@ using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class WaitRateSparklineChart : MonitorChartBase
     {
@@ -11,7 +11,6 @@ namespace JEO3.Monitor.ECharts
         [Parameter] public override string Width { get; set; } = "750px";
         [Parameter] public override string Height { get; set; } = "250px";
 
-        // Separate lists for each series
         private readonly List<object> _ioData = new(MaxRetention);
         private readonly List<object> _memoryData = new(MaxRetention);
         private readonly List<object> _cpuData = new(MaxRetention);
@@ -72,7 +71,7 @@ namespace JEO3.Monitor.ECharts
                 hasUpdates = true;
             }
 
-            // 2. Process new Performance
+            // Process new Performance
             if (delta.PerformanceHistory != null && delta.PerformanceHistory.Count > 0)
             {
                 foreach (var perf in delta.PerformanceHistory.OrderBy(h => h.Timestamp))
@@ -92,10 +91,6 @@ namespace JEO3.Monitor.ECharts
         private void AddWaitSample(IWaitRateSample sample)
         {
             double waitValue = sample.TotalWaitMsPerSec;
-
-            //_waitSmooth = _waitData.Count == 0
-            //    ? waitValue
-            //    : SmoothingAlpha * waitValue + (1 - SmoothingAlpha) * _waitSmooth;
 
             var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
             _waitData.Add(new object[] { timeStr, Math.Round(waitValue, 0) });
@@ -130,7 +125,6 @@ namespace JEO3.Monitor.ECharts
             {
                 if (Options.Series != null && Options.Series.Count >= 4)
                 {
-                    // Map each separate list to its specific line series
                     ((LineSeries)Options.Series[0]).Data = _ioData.ToList();
                     ((LineSeries)Options.Series[1]).Data = _memoryData.ToList();
                     ((LineSeries)Options.Series[2]).Data = _cpuData.ToList();

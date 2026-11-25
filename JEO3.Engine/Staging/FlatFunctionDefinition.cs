@@ -17,27 +17,27 @@ namespace JEO3.Engine.Models
         [JsonInclude]
         public DateTime ModifyDate { get; private set; }
         [JsonInclude]
-        public string DatabaseName { get; private set; } = string.Empty;
+        public string DatabaseName { get; private set; }
         [JsonInclude]
-        public string SchemaName { get; private set; } = string.Empty;
+        public string SchemaName { get; private set; }
         [JsonInclude]
         public bool IsReplicated { get; private set; }
         [JsonInclude]
         public bool WithCheckOption { get; private set; }
         [JsonInclude]
-        public string Definition { get; private set; } = string.Empty;
+        public string Definition { get; private set; }
         [JsonInclude]
         public byte[]? DefinitionHash { get; set; }
         [JsonInclude]
-        public string FunctionType { get; private set; } = string.Empty;
+        public string FunctionType { get; private set; }
         [JsonInclude]
-        public string ObjectType { get; private set; } = string.Empty;
+        public string ObjectType { get; private set; }
         [JsonInclude]
-        public string ReturnType { get; private set; } = string.Empty;
+        public string ReturnType { get; private set; }
         [JsonInclude]
-        public string ProviderReturnType { get; private set; } = string.Empty;
+        public string ProviderReturnType { get; private set; }
         [JsonInclude]
-        public string Identifier { get; private set; } = string.Empty;
+        public string Identifier { get; private set; }
         [JsonInclude]
         public bool IsSystemObject { get; private set; }
         [JsonInclude]

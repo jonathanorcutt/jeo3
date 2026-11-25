@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace JEO3.Schema
 {
-    public sealed class Column : ObjectBase, IColumn
+    public class Column : ObjectBase, IColumn
     {
         public override DatabaseObjectType ObjectType => DatabaseObjectType.Column;
         [JsonInclude]
@@ -43,7 +43,6 @@ namespace JEO3.Schema
         public string? CharacterSetName { get; internal init; }
         [JsonInclude]
         public string? TableName { get; internal init; }
-
 
         [JsonInclude]
         public string Path => $"{SchemaName}.{TableName}.{Name}";
@@ -98,11 +97,8 @@ namespace JEO3.Schema
         public bool IsColumnSet { get; internal init; }
         [JsonInclude]
         public bool IsRowGuid { get; internal init; }
-        // ============================================================
-        // NAVIGATION
-        // ============================================================
 
-        public ITable? Table { get; internal set; } // SCOPE CHANGED INIT
+        public ITable? Table { get; internal set; }
         public IUserDefinedType UDT { get; internal set; }
         public IReadOnlyList<IColumnIndexLink> IndexLinks
         {
@@ -139,10 +135,6 @@ namespace JEO3.Schema
             internal set;
         } = Array.Empty<IMissingIndex>();
 
-        // ============================================================
-        // DERIVED
-        // ============================================================
-
         [JsonInclude]
         public bool IsIndexedInDatabase { get; internal init; }
         public bool IsIndexed =>
@@ -173,9 +165,5 @@ namespace JEO3.Schema
         }
         public override IObject? Parent { get; internal set; }
         public override IEnumerable<IChildGrouping> Children => Array.Empty<IChildGrouping>();
-        //new IChildGrouping[]
-        //{
-        //    new ChildGrouping<Index> { Children = Indexes }
-        //};
     }
 }

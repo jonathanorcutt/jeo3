@@ -2,11 +2,11 @@
 
 @if (Click.HasDelegate == false)
 {
-	<img src="@FilePath" width="@Width" height="@Height" class="@Class" style="@(Style);cursor: pointer" />
+	<img src="@FilePath" width="@Width" height="@Height" class="@Class" style="@(Style);cursor: pointer" onclick="@Click" />
 }
 else
 {
-	<img src="@FilePath" width="@Width" height="@Height" class="@Class" style="@(Style);cursor: pointer" onclick="@Click" />
+	<img src="@FilePath" width="@Width" height="@Height" class="@Class" style="@(Style);cursor: pointer" onclick="@Click"/>
 }
 
 @code {

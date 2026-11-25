@@ -8,7 +8,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.12" />
     <!-- SQL Server / SqlClient -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
     <PackageVersion Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.0" />
     <!-- SQLite -->
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.12" />
@@ -35,14 +36,13 @@
     <PackageVersion Include="Z.Blazor.Diagrams.Core" Version="3.0.4.1" />
     <PackageVersion Include="BlazorMonaco" Version="3.5.0" />
     <PackageVersion Include="Radzen.Blazor" Version="11.5.1" />
-    <PackageVersion Include="PanoramicData.ECharts" Version="6.1.5" />
+    <PackageVersion Include="PanoramicData.ECharts" Version="6.1.37" />
     <!-- Graph libs -->
     <PackageVersion Include="GraphShape" Version="1.2.1" />
     <PackageVersion Include="QuikGraph" Version="2.5.0" />
     <!-- Misc -->
     <PackageVersion Include="Scalar.AspNetCore" Version="2.18.2" />
     <PackageVersion Include="FuzzySharp" Version="2.0.2" />
-	
-	<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
 </Project>

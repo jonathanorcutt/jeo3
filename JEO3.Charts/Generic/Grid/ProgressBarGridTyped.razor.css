@@ -1,0 +1,107 @@
+.jeo-grid {
+    width: 100% !important;
+    --jeo-font-size: 10pt;
+    --jeo-bar-height: 12px;
+    --jeo-bar-radius: 5px;
+    --jeo-track-bg: var(--rz-base-300);
+    --jeo-bar-shadow: 2px 2px 4px 0px rgba(100, 100, 100, 0.5);
+    --jeo-hover-bg: rgba(0, 100, 255, 0.8);
+}
+
+    .jeo-grid td span {
+        font-size: var(--jeo-font-size) !important;
+    }
+
+    .jeo-grid .rz-column-title-content {
+        font-size: 8pt;
+    }
+
+    .jeo-grid .rz-col-icon button {
+        padding: 0px !important;
+        min-height: 15px !important;
+        height: 20px !important;
+    }
+
+.link-bold-pointer {
+    display: inline-block;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--rz-text-color) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.full-height-width {
+    height: 100%;
+    width: 100%;
+}
+
+.cell-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+    .cell-bar-container.below {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+    }
+
+.cell-bar-track {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    background-color: var(--jeo-track-bg);
+    height: var(--jeo-bar-height);
+    border-radius: var(--jeo-bar-radius);
+    overflow: hidden;
+    box-shadow: var(--jeo-bar-shadow);
+}
+
+.cell-bar-fill {
+    height: 100%;
+    transition: width 0.2s ease;
+}
+
+.cell-bar-overlay-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+}
+
+.cell-text-numeric {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cell-bar-container.below .cell-text-numeric {
+    text-align: right;
+    font-size: 0.85em !important;
+}
+.jeo-grid.clickable-rows tr.rz-data-row {
+    cursor: pointer;
+}
+
+.jeo-grid tr.rz-data-row.selected > td {
+    outline: 1px solid rgba(51, 153, 255, 0.45);
+    outline-offset: -1px;
+    background: #264f78 !important;
+}
+
+.jeo-grid tr.rz-data-row.selected:hover > td {
+    background: #2d5f91 !important;
+}
+
+.jeo-grid tr.rz-data-row.selected .cell-text-standard,
+.jeo-grid tr.rz-data-row.selected .cell-text-numeric,
+.jeo-grid tr.rz-data-row.selected .link-bold-pointer {
+    color: white !important;
+}

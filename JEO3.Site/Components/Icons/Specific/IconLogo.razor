@@ -1,0 +1,54 @@
+﻿
+<svg xmlns="http://w3.org" viewBox="0 0 385 96" width="@(Width)" height="@(Height)" aria-label="JEO3" class="@(Class)" style="display: block" onclick="@Click">
+  <defs>
+    <style>
+      .jeo3-stroke {
+        fill: none;
+        stroke: #94f249;
+        stroke-width: 22;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .jeo3-fill {
+        fill: none;
+        stroke: #080a08;
+        stroke-width: 11;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    </style>
+  </defs>
+
+  <!-- Lime Outer Layer -->
+  <g class="jeo3-stroke">
+    <!-- J -->
+    <path d="M 68 14 L 68 66 Q 68 82 52 82 L 14 82" />
+    <!-- E -->
+    <path d="M 164 14 L 112 14 Q 100 14 100 26 L 100 70 Q 100 82 112 82 L 164 82 M 100 48 L 154 48" />
+    <!-- O -->
+    <rect x="194" y="14" width="76" height="68" rx="34" />
+    <!-- 3 -->
+    <path d="M 300 14 L 358 14 Q 370 14 370 26 L 370 36 Q 370 48 358 48 L 310 48 M 358 48 Q 370 48 370 60 L 370 70 Q 370 82 358 82 L 300 82" />
+  </g>
+
+  <!-- Black Inner Layer -->
+  <g class="jeo3-fill">
+    <!-- J -->
+    <path d="M 68 14 L 68 66 Q 68 82 52 82 L 14 82" />
+    <!-- E -->
+    <path d="M 164 14 L 112 14 Q 100 14 100 26 L 100 70 Q 100 82 112 82 L 164 82 M 100 48 L 154 48" />
+    <!-- O -->
+    <rect x="194" y="14" width="76" height="68" rx="34" />
+    <!-- 3 -->
+    <path d="M 300 14 L 358 14 Q 370 14 370 26 L 370 36 Q 370 48 358 48 L 310 48 M 358 48 Q 370 48 370 60 L 370 70 Q 370 82 358 82 L 300 82" />
+  </g>
+</svg>
+
+@code {
+
+    [Parameter] public int Width { get; set; } = 83;
+    [Parameter] public int Height { get; set; } = 21;
+    [Parameter] public string Style { get; set; } = string.Empty;
+    [Parameter] public string Class { get; set; } = string.Empty;
+    [Parameter] public EventCallback Click { get; set; }
+}

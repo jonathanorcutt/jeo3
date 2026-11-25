@@ -2,8 +2,9 @@
 {
     public enum DiagramType
     {
-        ERD,
-        Node
+        Er,
+        Node,
+        Clr
     }
 
     public enum LayoutPresetType

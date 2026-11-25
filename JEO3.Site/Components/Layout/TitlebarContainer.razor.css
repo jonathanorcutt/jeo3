@@ -1,0 +1,174 @@
+
+/* ==========================================
+   TITLEBAR CONTAINER
+   ========================================== */
+
+.titlebar-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--jeo-primary);
+    box-shadow: 5px 0 10px var(--jeo-gradient-rz-light);
+}
+
+/*.titlebar-container-normal-mode {
+    max-height: 780px !important;
+}
+*/
+.titlebar-container-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    background: var(--jeo-gradient-dark) !important;
+}
+
+/* Fullscreen presentation */
+
+.titlebar-container:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    max-height: none;
+    overflow: hidden;
+    border: none;
+}
+
+/* ==========================================
+   HEADER
+   ========================================== */
+
+.titlebar-container-header {
+    flex: 0 0 auto;
+    padding-top: 0;
+    padding-left: 6px;
+    background: var(--jeo-gradient-rz-light) !important;
+}
+
+    .titlebar-container-header p {
+        margin-bottom: 0;
+        text-shadow: 5px 5px 5px var(--jeo-gradient-rz-light) !important;
+    }
+
+.titlebar-container-titlebar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 12px;
+    border-bottom: var(--jeo-accent-fk) !important;
+}
+
+.titlebar-container-title {
+    color: var(--rz-white) !important;
+    font-weight: bold;
+    font-family: Roboto, sans-serif;
+    font-size: 11pt;
+    padding-left: 0;
+}
+
+.titlebar-container-title-text {
+    font-variant: small-caps;
+    font-size: 10pt;
+}
+
+.titlebar-container-header-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding-right: 5px;
+    padding-top: 0;
+    font-size: 8.5pt !important;
+}
+
+.titlebar-container-header-content-vertical {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 9.5pt;
+    font-family: monospace;
+    color: var(--rz-warning);
+}
+
+/* ==========================================
+   FULLSCREEN BUTTON
+   ========================================== */
+
+::deep .titlebar-container-fullscreen-button{
+    color:white;
+    background-color: transparent;
+    margin-top:-2px;
+    padding:0px 6px;
+    border:none !important;
+}
+
+.titlebar-container-fullscreen-button:hover {
+    cursor: pointer;
+}
+
+/* ==========================================
+   CONTENT
+   ========================================== */
+
+.titlebar-container-content {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* ==========================================
+   RADZEN COMPONENT INTEGRATION
+   ========================================== */
+
+.titlebar-container .rz-chkbox-box.rz-state-active {
+    background-color: var(--rz-primary);
+}
+
+.titlebar-container .rz-tabview {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0;
+}
+
+.titlebar-container .rz-tabview-panels {
+    flex: 1 1 0 !important;
+    height: 100% !important;
+    min-height: 0;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background-color: #14161a !important;
+}
+
+.titlebar-container .rz-tabview-panel {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0;
+    overflow: hidden !important;
+}
+
+/* ==========================================
+   CHECKBOXES
+   ========================================== */
+
+.titlebar-container .titlebar-container-header .rz-chkbox-box.rz-state-active {
+    border: 0.1px solid var(--rz-base-400);
+}
+
+/* ==========================================
+   FULL-STRETCH CONTENT
+   ========================================== */
+
+.titlebar-container-monaco-full-stretch,
+.titlebar-container-monaco-full-stretch > div {
+    width: 100% !important;
+    height: 100% !important;
+}

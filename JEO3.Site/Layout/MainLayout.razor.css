@@ -37,3 +37,18 @@
     color: #ff4444;
     margin-top: 0;
 }
+
+/* Sidebar Nav Collapse / Expand */
+.sidebar-left-container {
+    width: 190px !important;
+    display: flex;
+    flex-direction: column;
+    /*transition: width 0.3s ease;*/
+    font-size: 10pt;
+
+    .collapsed {
+        width: 0;
+        overflow: hidden;
+        transform: translateX(-100%);
+    }
+}

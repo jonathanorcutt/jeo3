@@ -1,13 +1,15 @@
 using System.Diagnostics;
+using JEO3.Charts.Monitoring;
 using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Monitor;
-using JEO3.Monitor.ECharts;
 using JEO3.Schema;
+using JEO3.Site.Components;
 using JEO3.Site.Dashboard;
 using JEO3.Site.Extensions;
 using JEO3.Site.Infrastructure;
 using JEO3.Site.Services;
+using JEO3.Wmi;
 using Microsoft.Extensions.Caching.Hybrid;
 using Radzen;
 
@@ -21,7 +23,11 @@ namespace JEO3.Site
 
             builder.Services
                 .AddRazorComponents()
-                .AddInteractiveServerComponents();
+                .AddInteractiveServerComponents()
+                .AddCircuitOptions(options =>
+                 {
+                     options.DetailedErrors = builder.Environment.IsDevelopment();
+                 });
 
             builder.Services.AddServerSideBlazor()
                 .AddHubOptions(options =>
@@ -64,6 +70,9 @@ namespace JEO3.Site
             builder.Services.AddScoped<IMonitorStateConsumer, WSWorkspace>();
             builder.Services.AddScoped<IServerMonitorService, SqlServerMonitorService>();
 
+            // Loading Screen Progress Service
+            builder.Services.AddScoped<LoadProgress>();
+
             // Rest
             builder.Services.AddScoped<DialogService>();
             builder.Services.AddScoped<NotificationService>();
@@ -78,65 +87,70 @@ namespace JEO3.Site
                 options.Load(builder.Configuration);
             });
 
-            // Register typed HttpClient pointing to JEO3.API
+            // Register typed HttpClient pointing to JEO3.Api
             var baseUrl = builder.Configuration.GetSection(MonitorSettings.MonitoringSectionName)[MonitorSettings.ApiBaseUrlName];
             var apiKey = builder.Configuration["JEO3_API_KEY"];
 
             if (string.IsNullOrWhiteSpace(apiKey))
             {
-                throw new InvalidOperationException(
-                    "JEO3_API_KEY must be configured.");
+                throw new InvalidOperationException("JEO3_API_KEY must be configured.");
             }
 
             builder.Services.AddHttpClient<IMonitorApiClient, MonitorApiClient>(
                 client =>
                 {
-                    var environmentType = baseUrl == "https://api.jeo3.com"
+                    var environmentType = baseUrl == "https://api.jeo3.com" 
                         ? EnvironmentType.Production
-                        : EnvironmentResolver.ResolveEnvironment(
-                            builder.Configuration);
+                        : EnvironmentResolver.ResolveEnvironment(builder.Configuration);
 
                     client.BaseAddress = new Uri(baseUrl);
-                    client.DefaultRequestHeaders.Add(
-                        "X-JEO3-Api-Key", apiKey);
+                    client.DefaultRequestHeaders.Add("X-JEO3-Api-Key", apiKey);
                 });
 
-            // WMI
-            //builder.Services.AddSingleton<WmiMonitorStore>();
-            //builder.Services.AddHostedService<WmiMonitorService>();
-
-            // App
-            var app = builder.Build();
-
-            // Configure the HTTP request pipeline.
-            if (!app.Environment.IsDevelopment())
+            try
             {
-                app.UseExceptionHandler("/Error");
+                // WMI
+                builder.Services.AddSingleton<WmiMonitorStore>();
+                builder.Services.AddSingleton<IWmiMonitorStore>(sp => sp.GetRequiredService<WmiMonitorStore>());
+                builder.Services.AddHostedService<WmiMonitorService>();
+
+                // App
+                var app = builder.Build();
+
+                // Configure the HTTP request pipeline.
+                if (!app.Environment.IsDevelopment())
+                {
+                    app.UseExceptionHandler("/Error");
+                }
+
+                app.RegisterExceptionHandling(connStr);
+                app.RegisterPersonalStuff();
+
+                app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+                app.UseAntiforgery();
+                app.UseStaticFiles();
+                app.MapStaticAssets();
+                app.MapRazorComponents<App>()
+                    .AddInteractiveServerRenderMode();
+
+                // Kick off the monitor poller after a delay
+                _ = Task.Run(async () =>
+                {
+                    Trace.WriteLine($"PROGRAM.CS WAITING... {DateTime.Now.ToShortTimeString()}");
+                    await Task.Delay(20000); // second warm-up
+                    using var scope = app.Services.CreateScope();
+                    var data = scope.ServiceProvider.GetRequiredService<IMonitorChartDataService>();
+                    Trace.WriteLine($"PROGRAM.CS - MonitorChartDataService.EnsureStartedAsync()... {DateTime.Now.ToShortTimeString()}");
+                    await data.EnsureStartedAsync();
+                    Trace.WriteLine($"PROGRAM.CS - MonitorChartDataService.EnsureStartedAsync DONE!... {DateTime.Now.ToShortTimeString()}");
+                });
+
+                app.Run();
             }
-
-            app.RegisterExceptionHandling(connStr);
-            app.RegisterPersonalStuff();
-
-            app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-            app.UseAntiforgery();
-            app.UseStaticFiles();
-            app.MapStaticAssets();
-            app.MapRazorComponents<App>()
-                .AddInteractiveServerRenderMode();
-
-            // Kick off the monitor poller after a delay
-            _ = Task.Run(async () =>
+            catch (Exception ex)
             {
-                Trace.WriteLine($"PROGRAM.CS WAITING... {DateTime.Now.ToShortTimeString()}");
-                await Task.Delay(20000); // second warm-up
-                using var scope = app.Services.CreateScope();
-                var data = scope.ServiceProvider.GetRequiredService<IMonitorChartDataService>();
-                Trace.WriteLine($"PROGRAM.CS - MonitorChartDataService.EnsureStartedAsync()... {DateTime.Now.ToShortTimeString()}");
-                await data.EnsureStartedAsync();
-                Trace.WriteLine($"PROGRAM.CS - MonitorChartDataService.EnsureStartedAsync DONE!... {DateTime.Now.ToShortTimeString()}");
-            });
 
-            app.Run();
+            }
         }
     }
 }

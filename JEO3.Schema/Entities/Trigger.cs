@@ -17,7 +17,6 @@ namespace JEO3.Schema
         [JsonInclude]
         public byte[]? DefinitionHash { get; internal init; }
 
-
         public override IObject? Parent { get; internal set; }
         public override IEnumerable<IChildGrouping> Children { get; } = Array.Empty<IChildGrouping>();
     }

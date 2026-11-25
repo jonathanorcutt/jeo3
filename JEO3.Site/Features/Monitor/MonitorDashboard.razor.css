@@ -1,0 +1,241 @@
+.monitor-grid-2x2,
+.monitor-grid {
+    width: 100%;
+    min-width: 0;
+    margin-top: 0;
+    box-sizing: border-box;
+}
+
+.monitor-grid-2x2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+    gap: clamp(12px, 1.5vw, 25px);
+}
+
+.dashboard-pane-body-container-scroll > .monitor-panel {
+    margin-top: 12px;
+}
+
+.monitor {
+    /* Layout tokens: tweak here. --monitor-sticky-top should equal the height of anything
+       fixed/sticky above the scrolling area (0-8px if the pane itself scrolls). */
+    --monitor-card-w: 245px;
+    --monitor-sticky-top: 8px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0px 0px 0px 10px;
+    box-sizing: border-box;
+    background: #0f1620;
+    /*border: 1px solid #1f2b38;*/
+    border-radius: 8px;
+}
+
+.monitor-grid-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 4px;
+    box-sizing: border-box;
+}
+
+.monitor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 3px;
+    padding: 4px 16px 0px 8px !important;
+}
+
+    .monitor-header > div {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+
+.monitor-header-right {
+    margin-left: auto;
+    /*display: flex;*/
+    /*align-items: center;*/
+    gap: 8px;
+}
+
+/* One row per section: [card | content]. The row is exactly as tall as its content, so the
+   card always starts next to the first chart of its own section. */
+.monitor-section-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start; /* was stretch: a stretched card is as tall as the row and can never stick */
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+    .monitor-section-row + .monitor-section-row {
+        padding-top: 20px;
+        border-top: 1px solid #1f2b38;
+    }
+
+    /* Single card rule (the duplicate .monitor-side-card block was removed). */
+    .monitor-section-row ::deep .monitor-side-card {
+        width: var(--monitor-card-w) !important;
+        min-width: var(--monitor-card-w) !important;
+        max-width: var(--monitor-card-w) !important;
+        flex: 0 0 var(--monitor-card-w) !important;
+        align-self: flex-start;
+        position: sticky; /* follows you down a tall section, so it stays beside what you're reading */
+        top: var(--monitor-sticky-top);
+        background: #131c28 !important;
+        border: 1px solid #263547 !important;
+        border-radius: 10px !important;
+        padding: 8px 14px 5px 14px !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden; /* no inner scrollbar, so wheel scrolling over the card always scrolls the page */
+    }
+
+.monitor-side-card-title {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: white;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #1f2b38;
+    margin-bottom: 5px;
+    text-align: center;
+}
+
+.monitor-side-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.doc-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0px;
+}
+
+.doc-heading {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #4cc9a0;
+    text-transform: uppercase;
+}
+
+.doc-text {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.doc-list {
+    margin: 0;
+    padding-left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+    .doc-list li {
+        color: #94a3b8;
+    }
+
+.doc-highlight {
+    color: #e2e8f0;
+    font-weight: 600;
+}
+
+
+/* The content column. The old max-height: 400px + min-height: 0 capped it at 400px while a section
+   stacks 800-1300px of charts: the extra spilled out of the row (below the card, over the next
+   section) and flex-shrink squashed the panels. Now it simply grows with its content. */
+.monitor-section-content {
+    flex: 1 1 0%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+    .monitor-section-content > * {
+        flex: 0 0 auto; /* children keep their own height, never shrink */
+    }
+
+.monitor-eyebrow {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 10px;
+    letter-spacing: .14em;
+    color: #4cc9a0;
+}
+
+.monitor-title {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.monitor-metric {
+    min-width: 100px;
+}
+
+.dashboard-pane-container {
+    min-height: 100px;
+    background: #0f1620 !important;
+}
+
+/* These elements live inside the chart/grid/editor components, so a scoped .razor.css
+   only reaches them through ::deep. */
+.monitor-section-row ::deep .monitor-panel {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.monitor-section-row ::deep .echart-container-wrapper {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.monitor-section-row ::deep .echart-container {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Narrow windows: card goes on top of its section instead of eating a quarter of the width. */
+@media (max-width: 1100px) {
+    .monitor-section-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+        .monitor-section-row ::deep .monitor-side-card {
+            position: static;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            flex: 0 0 auto !important;
+        }
+}

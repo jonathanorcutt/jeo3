@@ -58,13 +58,6 @@ namespace JEO3.Engine
                     db.Schemas = ctx.Schemas;
                 }
 
-                // Schemas Set
-                foreach (var schema in ctx.Schemas)
-                {
-                    schema.Database = ctx.Databases.FirstOrDefault();
-                    schema.Tables = tableList.Where(v => v.SchemaName == schema.Name).ToList();
-                }
-
                 // Tables Set
                 foreach (var table in tableList)
                 {
@@ -277,7 +270,28 @@ namespace JEO3.Engine
                 var finalColumns = tableList.SelectMany(v => v.Columns).Cast<Schema.IColumn>().ToList();
                 var userDefinedTypeModels = MapUserDefinedType(flatUserDefinedTypes, finalColumns).ToList();
 
+                // FINAL COLUMN PASS
+                foreach (var column in columns)
+                {
+                    if (column.SystemTypeId != column.UserTypeId && column.SystemTypeId != 240)
+                    {
+                        column.UDT = userDefinedTypeModels.FirstOrDefault(v =>
+                            string.Equals(v.Name, column.DataType, StringComparison.OrdinalIgnoreCase));
+                    }
+                }
+
+                // Schemas Set
+                foreach (var schema in ctx.Schemas)
+                {
+                    schema.Database = ctx.Databases.FirstOrDefault();
+                    schema.Tables = tableList.Where(v => v.SchemaName == schema.Name).ToList();
+                    schema.Views = viewModels.Where(v => v.SchemaName == schema.Name).ToList();
+                    schema.Functions = functionModels.Where(v => v.SchemaName == schema.Name).ToList();
+                    schema.Procedures = procedureModels.Where(v => v.SchemaName == schema.Name).ToList();
+                }
+
                 var database = ctx.Databases.First();
+                database.Schemas = ctx.Schemas;
 
                 // FINAL CONTEXT
                 // At this point every canonical object collection has been created and the graph
@@ -287,10 +301,10 @@ namespace JEO3.Engine
                     Provider = provider,
                     Database = database,
                     Schemas = ctx.Schemas.ToList(),
-                    Tables = tableList,
-                    Views = viewModels,
-                    Procedures = procedureModels,
-                    Functions = functionModels,
+                    //Tables = tableList,
+                    //Views = viewModels,
+                    //Procedures = procedureModels,
+                    //Functions = functionModels,
                     UserDefinedTypes = userDefinedTypeModels,
                     Relations = relationModels.Cast<Schema.IRelation>().ToList(),
                     ForeignKeys = relationModels.Cast<IForeignKey>().ToList(),

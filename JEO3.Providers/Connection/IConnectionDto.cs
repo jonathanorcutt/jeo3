@@ -8,7 +8,5 @@
         string Server { get; }
         string Database { get; }
         string UserId { get; }
-
-        // string Password { get; }
     }
 }

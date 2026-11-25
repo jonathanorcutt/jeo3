@@ -1,0 +1,75 @@
+﻿@using JEO3.Site.Components.Icons
+@namespace JEO3.Site.Components
+@using JEO3.Site.Dashboard
+@inject IJSRuntime JS
+@inject WSWorkspace W
+
+<div class="titlebar-container @(W.UI.Appearance.IsPaneFullScreenResults ? "" : "titlebar-container-normal-mode") @Class" @ref="containerDiv">
+    <div class="titlebar-container-header">
+        <div class="titlebar-container-titlebar">
+            <div class="titlebar-container-title">
+                <span class="titlebar-container-title-text">@Title</span>
+            </div>
+            <div class="titlebar-container-header-content">
+
+                @HeaderContent
+
+                @if (ShowFullScreenButton)
+                {
+                    <button type="button" class="titlebar-container-fullscreen-button" @onclick="ToggleQueryPaneExpansionFullScreen">
+                        @if (W.UI.Appearance.IsPaneFullScreenResults) { <IconMinimize /> }
+                        else { <IconMaximize /> }
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="titlebar-container-content" 
+        style="height: @(W.UI.Appearance.IsPaneFullScreenResults ? "100%" : MinHeight); 
+               min-height: @(W.UI.Appearance.IsPaneFullScreenResults ? "100%" : MinHeight); 
+               max-height: @(W.UI.Appearance.IsPaneFullScreenResults ? "100%" : MaxHeight);">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    #region Properties
+
+    [Parameter] public string Title { get; set; }
+    [Parameter] public bool ShowFullScreenButton { get; set; } = true;
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Class { get; set; }
+    [Parameter] public string MinHeight { get; set; } = "100px";
+    [Parameter] public string MaxHeight { get; set; } = "100%";
+    [Parameter] public EventCallback<bool> OnToggleFullscreen { get; set; }
+
+    private ElementReference containerDiv;
+
+    #endregion
+
+    #region Toggle Full Screen
+
+    private async Task ToggleQueryPaneExpansionFullScreen()
+    {
+        var isFullscreen = await JS.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
+
+        if (OnToggleFullscreen.HasDelegate)
+        {
+            await OnToggleFullscreen.InvokeAsync(!isFullscreen);
+        }
+
+        if (isFullscreen)
+        {
+            W.UI.Appearance.IsPaneFullScreenResults = false;
+			await JS.InvokeVoidAsync("toggleElementFullscreen", containerDiv, false);
+        }
+        else
+        {
+            W.UI.Appearance.IsPaneFullScreenResults = true;
+            await JS.InvokeVoidAsync("toggleElementFullscreen", containerDiv, true);
+        }
+    }
+
+    #endregion
+}

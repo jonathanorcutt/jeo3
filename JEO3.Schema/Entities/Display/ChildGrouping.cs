@@ -2,7 +2,6 @@
 
 namespace JEO3.Schema
 {
-    // ChildGrouping.cs — JEO3.Schema
     public interface IChildGrouping
     {
         string Name { get; }

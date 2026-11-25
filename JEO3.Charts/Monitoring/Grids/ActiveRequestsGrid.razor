@@ -1,7 +1,7 @@
 ﻿@using JEO3.Contracts
-@using JEO3.Monitor
+@using Radzen.Blazor
 @inherits MonitorBase
-@namespace JEO3.Monitor.ECharts
+@namespace JEO3.Charts.Monitoring
 
 @if (ActiveRequests is not null && ActiveRequests.Count > 0)
 {
@@ -10,25 +10,13 @@
 		<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
 			<div class="dashboard-pane-body-container-scroll">
 
-				<RadzenDataGrid Data="@OrderedRequests"
-								TItem="IActiveRequestRow"
-								AllowSorting="true"
-								AllowFiltering="true"
-								AllowColumnResize="true"
-								AllowColumnReorder="true"
-								Density="Density.Compact"
-								AllowAlternatingRows="true"
-								AllowVirtualization="true"
-								RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })"
-								Style="width: 100%; font-family:">
-
+				<RadzenDataGrid Data="@OrderedRequests" TItem="IActiveRequestRow" AllowSorting="true" AllowFiltering="false" AllowColumnResize="true" AllowColumnReorder="false" Density="Density.Compact"
+								AllowAlternatingRows="true" AllowVirtualization="true" AllowColumnPicking="true" RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })" Style="width: 100%;">
 					<Columns>
-						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.DatabaseName)" Title="Database" Width="70px" />
-						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.HostName)" Title="Host" Width="70px" />
-						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.LoginName)" Title="Login" Width="70px" />
-
-						<!-- Engine Status & Operations -->
-						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.Status)" Title="Status" TextAlign="TextAlign.Center" Width="75px">
+						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.DatabaseName)" Title="Database" Width="50px" />
+						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.HostName)" Title="Host" Width="50px" />
+						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.LoginName)" Title="Login" Width="35px" />
+						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.Status)" Title="Status" TextAlign="TextAlign.Center" Width="50px">
 							<Template Context="r">
 								<span style="color: @(r.Status == "running" ? "#4CAF50" : r.Status == "suspended" ? "#FF9800" : "#888"); font-weight: bold;">
 									@r.Status
@@ -37,8 +25,7 @@
 						</RadzenDataGridColumn>
 
 						
-						<!-- Code / Payload Statement -->
-						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.StatementText)" Title="Active Statement" Width="220px">
+						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.StatementText)" Title="Active Statement" Width="160px">
 							<Template Context="r">
 								<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #aaa;" title="@r.StatementText">
 									@r.StatementText
@@ -46,7 +33,6 @@
 							</Template>
 						</RadzenDataGridColumn>
 
-						<!-- Operational Metrics (With inline mini bar meters) -->
 						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.WaitTimeSec)" Title="Wait (sec)" Width="70px">
 							<Template Context="r">
 								@if (r.WaitTimeSec > 0)

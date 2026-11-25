@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Diagnostics;
+using System.Collections.Concurrent;
 using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Extensions;
@@ -24,13 +25,15 @@ namespace JEO3.Monitor
         private ILogger<SqlCollectionService> _logger;
         private readonly LinkedList<WaitRateSample> _history = new();
         private readonly List<DeadlockEvent> _deadlockHistory = [];
+        private readonly object _deadlockHistoryLock = new();
+        private readonly ConcurrentQueue<DeadlockEvent> _pendingDeadlocks = new();
         private readonly LinkedList<MonitorHistorySample> _performanceHistory = [];
         private Dictionary<string, IWaitStatRow> _prevWaits = new();
         private DateTime _prevSampleUtc;
         private int _cycleCount = 0;
         private string _schemaName = string.Empty;
-        private bool _hasLoadedInitial = false;
         private int _Last_X_Minutes_Initial = 5;
+        private bool _isInitialRun = true;
 
         #endregion
 
@@ -50,17 +53,26 @@ namespace JEO3.Monitor
         {
             _schemaName = EnvironmentResolver.ResolveTablePrefix(_options.EnvironmentType);
             var builder = new SqlInfrastructureBuilder(_options);
-            await builder.Scaffold();
 
-            //await PollInitial(stoppingToken);
+            await builder.Scaffold().ConfigureAwait(false);
 
+            await Task.WhenAll(
+                RunPollingLoopAsync(stoppingToken),
+                RunDeadlockCollectionLoopAsync(stoppingToken)).ConfigureAwait(false);
+        }
+
+        private async Task RunPollingLoopAsync(CancellationToken stoppingToken)
+        {
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
                     await PollOnce(stoppingToken).ConfigureAwait(false);
                 }
-                catch (OperationCanceledException) { break; }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
                 catch (Exception ex)
                 {
                     var isPermissionError = IsPermissionError(ex);
@@ -68,20 +80,68 @@ namespace JEO3.Monitor
                     var errorMsg = isPermissionError ? "VIEW SERVER STATE required to query SQL Server DMVs." : ex.Message;
                     _logger.LogWarning(ex, "Monitor poll failed: {Error}", errorMsg);
 
+                    List<DeadlockEvent> deadlockSnapshot;
+                    lock (_deadlockHistoryLock)
+                    {
+                        deadlockSnapshot = [.. _deadlockHistory];
+                    }
+
                     _store.Replace(new MonitorSnapshot
                     {
                         Status = status,
                         LastError = errorMsg,
                         History = _history.ToList(),
-                        RecentDeadlocks = [.. _deadlockHistory]
+                        RecentDeadlocks = deadlockSnapshot
                     });
 
-                    if (isPermissionError) await Task.Delay(30000, stoppingToken).ConfigureAwait(false);
+                    if (isPermissionError)
+                        await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken).ConfigureAwait(false);
                 }
 
                 var intervalSeconds = Math.Max(_options.PollIntervalSeconds, 1);
-                try { await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), stoppingToken).ConfigureAwait(false); }
-                catch (TaskCanceledException) { break; }
+                await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), stoppingToken).ConfigureAwait(false);
+            }
+        }
+
+        private async Task RunDeadlockCollectionLoopAsync(CancellationToken stoppingToken)
+        {
+            if (_isInitialRun)
+            {
+                await Task.Delay(30000);
+                _isInitialRun = false;
+            }
+
+            var procedure = "EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureLowName, _schemaName) + " @IsInitialLoad = 0";
+
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                try
+                {
+                    var provider = DatabaseProvider.From(_options.ProviderName, _options.ConnectionString);
+                    var result = await provider.GetDataset(procedure).ConfigureAwait(false);
+
+                    if (result.Tables.Count > 0)
+                    {
+                        foreach (var deadlock in result.Tables[0].ToList<DeadlockEvent>())
+                            _pendingDeadlocks.Enqueue(deadlock);
+                    }
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Deadlock collection failed; retrying.");
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                }
             }
         }
 
@@ -92,16 +152,13 @@ namespace JEO3.Monitor
                 DateTime now = DateTime.Now;
                 var sw = Stopwatch.StartNew();
                 const int expensiveCadence = 5;
-                const int deadlockCadence = 15;
 
                 var provider = DatabaseProvider.From(_options.ProviderName, _options.ConnectionString);
                 _cycleCount++;
                 bool runExpensiveQueries = _cycleCount % expensiveCadence == 0;
-                bool runDeadlockQueries = _cycleCount % deadlockCadence == 0;
-                bool updateInstanceTimestamp = _cycleCount % deadlockCadence == 0;
+                bool updateInstanceTimestamp = _cycleCount % expensiveCadence == 0;
 
-                // These four calls are independent of each other, so kick them all off before awaiting any of
-                // them. Each gets its own provider instance so concurrent calls don't share a connection.
+                // Wait/performance polling, optional expensive queries, and instance registration are independent.
                 var r1Task = provider
                     .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureHighName, _schemaName) + " @IsInitialLoad = 0");
 
@@ -110,26 +167,19 @@ namespace JEO3.Monitor
                         .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureMediumName, _schemaName) + " @IsInitialLoad = 0")
                     : null;
 
-                Task<DataSet> r3Task = runDeadlockQueries
-                    ? provider
-                        .GetDataset("EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureLowName, _schemaName) + " @IsInitialLoad = 0")
-                    : null;
-
                 Task updateTask = updateInstanceTimestamp
                     ? provider
                         .ExecuteNonQuery(string.Format(SqlScaffoldingQueries.InsertUpdateMonitorInstanceQuery, _options.UserName, _options.MachineName, _options.ApiBaseUrl, _options.TimestampLastRegistered, _options.TimestampLastActive))
                     : Task.CompletedTask;
 
-                var pending = new List<Task>(4) { r1Task, updateTask };
+                var pending = new List<Task>(3) { r1Task, updateTask };
                 if (r2Task != null) pending.Add(r2Task);
-                if (r3Task != null) pending.Add(r3Task);
                 await Task.WhenAll(pending).ConfigureAwait(false);
 
                 _logger?.LogInformation("PollOnce: DB fetch phase completed in {ElapsedMs}ms", sw.Elapsed.TotalMilliseconds);
 
                 DataSet r1 = await r1Task.ConfigureAwait(false);
                 DataSet r2 = r2Task != null ? await r2Task.ConfigureAwait(false) : null;
-                DataSet r3 = r3Task != null ? await r3Task.ConfigureAwait(false) : null;
 
                 var sampledAtUtc = DateTime.UtcNow;
                 var minTime = DateTime.UtcNow.AddHours(-8);
@@ -152,40 +202,15 @@ namespace JEO3.Monitor
                     ? r2.Tables[2].ToList<TopExpensiveQueryRow>()
                     : _store.Current.TopExpensiveQueries.ToList();
 
-                var newDeadlocks = runDeadlockQueries
-                    ? r3.Tables[0].ToList<DeadlockEvent>()
-                    : _store.Current.RecentDeadlocks.ToList();
-
-                // FIX: If the delta batch is empty, preserve the existing queries in the dashboard store
                 if (runExpensiveQueries && topQueries.Count == 0)
                 {
                     topQueries = _store.Current.TopExpensiveQueries.ToList();
                 }
 
-                // Safe in-place value normalization adjustments without rebuilding containers
-                foreach (var item in rawWaits)
-                {
-                    item.WaitTimeMs = (long)Math.Round((double)item.WaitTimeMs, 0);
-                    item.MaxWaitTimeMs = (long)Math.Round((double)item.MaxWaitTimeMs, 0);
-                    item.SignalWaitTimeMs = (long)Math.Round((double)item.SignalWaitTimeMs, 0);
-                }
-
-                foreach (var item in performanceMetrics)
-                {
-                    item.IoStallWriteMs = (long)Math.Round((double)item.IoStallWriteMs, 0);
-                    item.IoStallReadMs = (long)Math.Round((double)item.IoStallReadMs, 0);
-                    item.TotalServerMemoryMb = (long)Math.Round((double)item.TotalServerMemoryMb, 0);
-                    item.SqlMemoryUsageMb = (long)Math.Round((double)item.SqlMemoryUsageMb, 0);
-                    item.TargetServerMemoryMb = (long)Math.Round((double)item.TargetServerMemoryMb, 0);
-                    item.BatchRequestsPerSec = (long)Math.Round((double)item.BatchRequestsPerSec, 0);
-                    item.CpuPercent = (long)Math.Round((double)item.CpuPercent, 0);
-                    item.PageLifeExpectancy = (long)Math.Round((double)item.PageLifeExpectancy, 0);
-                    item.MemoryUsagePercent = (long)Math.Round((double)item.MemoryUsagePercent, 0);
-                }
+                NormalizeWaitStats(rawWaits);
+                NormalizePerformanceMetrics(performanceMetrics);
                 rawWaits = rawWaits.Where(v => v.Timestamp > prevTime).ToList();
 
-
-                // 3. Process Wait Rates and Hardware Snapshot Collections
                 var waitSample = ComputeRateSample(rawWaits);
                 if (waitSample != null && waitSample.Timestamp != default)
                 {
@@ -203,9 +228,6 @@ namespace JEO3.Monitor
                     });
                 }
 
-                // 🌟 STAGE A: PRUNE THE MASTER ROOTS (Solves the GC Heap & LOH Leak)
-                // Hard limits the in-memory master linked list boundaries back down to 
-                // configured appsettings parameters before any sorting allocations take place.
                 while (_history.Count > _options.HistoryCapacity)
                 {
                     _history.RemoveFirst();
@@ -215,28 +237,11 @@ namespace JEO3.Monitor
                     _performanceHistory.RemoveFirst();
                 }
 
-                // FIX: Only process deadlock history updates when the database procedure actually runs
-                if (runDeadlockQueries && newDeadlocks.Count > 0)
-                {
-                    // HydrateFromXml returns a new instance rather than mutating in place, so the result
-                    // has to be written back. Deadlock batches are small and infrequent (only every 10th
-                    // cycle), so a plain loop avoids Parallel's thread-pool scheduling overhead for no gain.
-                    for (int i = 0; i < newDeadlocks.Count; i++)
-                    {
-                        newDeadlocks[i] = HydrateFromXml(newDeadlocks[i]);
-                    }
-
-                    foreach (var dl in newDeadlocks.OrderBy(d => d.Timestamp))
-                    {
-                        if (!_deadlockHistory.Any(h => h.Timestamp == dl.Timestamp && h.VictimSessionId == dl.VictimSessionId))
-                            _deadlockHistory.Add(dl);
-                    }
-                    if (_deadlockHistory.Count > _options.DeadlockCapacity)
-                        _deadlockHistory.RemoveRange(0, _deadlockHistory.Count - _options.DeadlockCapacity);
-                }
+                await ProcessPendingDeadlocksAsync(
+                    participants => provider.UpsertRange<DeadlockParticipant>(participants)).ConfigureAwait(false);
                 var historyList = _history.OrderByDescending(v => v.Timestamp).Take(_history.Count > 10000 ? 10000 : _history.Count).ToList();
                 var performanceHistoryList = _performanceHistory.OrderByDescending(v => v.Timestamp).Take(_performanceHistory.Count > 10000 ? 10000 : _performanceHistory.Count).ToList();
-                // Construct Snapshot using optimized underlying cast definitions to avoid .ToList() allocation spikes
+
                 var snapshot = new MonitorSnapshot
                 {
                     ServerTimeUtc = DateTime.UtcNow,
@@ -245,56 +250,21 @@ namespace JEO3.Monitor
                     History = historyList,
                     ActiveRequests = activeRequests,
                     BlockingChain = blocking,
-                    RecentDeadlocks = [.. _deadlockHistory],
+                    RecentDeadlocks = GetDeadlockHistorySnapshot(),
                     TopExpensiveQueries = topQueries,
                     PerformanceMetrics = performanceMetrics,
                     PerformanceHistory = performanceHistoryList
                 };
-                // Commit the computed wait sample instantly to the persistent history table
+
                 if (waitSample != null && waitSample.TopWaits.Count > 0)
                 {
-                    // Use existing provider extension layer to run the batch engine asynchronously
                     await provider.UpsertRange<WaitRateSample>(new List<WaitRateSample> { waitSample });
                 }
 
-                // Commit hydrated deadlock participants if a deadlock query executed
-                if (runDeadlockQueries && newDeadlocks.Count > 0)
-                {
-                    var computedParticipants = new List<DeadlockParticipant>();
-
-                    foreach (var dl in newDeadlocks)
-                    {
-                        if (dl.Participants != null)
-                        {
-                            foreach (var p in dl.Participants)
-                            {
-                                computedParticipants.Add(new DeadlockParticipant
-                                {
-                                    Timestamp = dl.Timestamp, // Inherited from parent event timestamp context
-                                    SessionId = p.SessionId,
-                                    LoginName = p.LoginName,
-                                    HostName = p.HostName,
-                                    ProgramName = p.ProgramName,
-                                    LastStatement = p.LastStatement,
-                                    IsVictim = p.IsVictim
-                                });
-                            }
-                        }
-                    }
-
-                    if (computedParticipants.Count > 0)
-                    {
-                        await provider.UpsertRange<DeadlockParticipant>(computedParticipants);
-                    }
-                }
                 _store.Replace(snapshot);
 
-
-                // 🌟 EVICT OLD TIMELINES: Invalidate the cache key instantly so the next 
-                // frontend endpoint hit receives the fresh background updates down the wire
                 try
                 {
-                    // Resolve HybridCache context from Constructor DI container references
                     await _cache.RemoveAsync($"monitor:initial:{_schemaName}", ct);
                 }
                 catch { }
@@ -316,13 +286,9 @@ namespace JEO3.Monitor
                 var provider = DatabaseProvider.From(_options.ProviderName, _options.ConnectionString);
                 var initialLoadParam = 1;
 
-                // Establish the clean 1-hour initial startup window boundary
                 var initialWindowStartUtc = DateTime.UtcNow.AddMinutes(-_Last_X_Minutes_Initial);
                 string minTimeParamStr = initialWindowStartUtc.ToString("yyyy-MM-dd HH:mm:ss.fff");
 
-                // 🌟 FULL ASYNC PARALLEL EXECUTION: 
-                // Kick off all 3 procedures simultaneously. Each call grabs its own connection string 
-                // footprint, forcing SQL Server to process the tasks concurrently with zero contention.
                 var r1Task = provider.GetDataset(
                     "EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureHighName, _schemaName) +
                     " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'");
@@ -335,14 +301,12 @@ namespace JEO3.Monitor
                     "EXEC " + string.Format(SqlScaffoldingQueries.ProcessProcedureLowName, _schemaName) +
                     " @IsInitialLoad = " + initialLoadParam + ", @MinTimestamp = '" + minTimeParamStr + "'");
 
-                // Await all tasks concurrently on the background thread pool
                 await Task.WhenAll(r1Task, r2Task, r3Task).ConfigureAwait(false);
 
                 DataSet r1 = await r1Task.ConfigureAwait(false);
                 DataSet r2 = await r2Task.ConfigureAwait(false);
                 DataSet r3 = await r3Task.ConfigureAwait(false);
 
-                // Map structural database results to internal memory models (Verbatim Aliasing)
                 var rawWaits = r1.Tables[0].ToList<WaitStatRow>();
                 var performanceMetrics = r1.Tables[1].ToList<PerformanceMetricRow>();
                 var activeRequests = r2.Tables[0].ToList<ActiveRequestRow>();
@@ -350,111 +314,23 @@ namespace JEO3.Monitor
                 var topQueries = r2.Tables[2].ToList<TopExpensiveQueryRow>();
                 var newDeadlocks = r3.Tables[0].ToList<DeadlockEvent>();
 
-                // Safe in-place numeric rounding adjustments
-                foreach (var item in rawWaits)
-                {
-                    item.WaitTimeMs = (long)Math.Round((double)item.WaitTimeMs, 0);
-                    item.MaxWaitTimeMs = (long)Math.Round((double)item.MaxWaitTimeMs, 0);
-                    item.SignalWaitTimeMs = (long)Math.Round((double)item.SignalWaitTimeMs, 0);
-                }
+                NormalizeWaitStats(rawWaits);
+                NormalizePerformanceMetrics(performanceMetrics);
 
-                foreach (var item in performanceMetrics)
-                {
-                    item.IoStallWriteMs = (long)Math.Round((double)item.IoStallWriteMs, 0);
-                    item.IoStallReadMs = (long)Math.Round((double)item.IoStallReadMs, 0);
-                    item.TotalServerMemoryMb = (long)Math.Round((double)item.TotalServerMemoryMb, 0);
-                    item.SqlMemoryUsageMb = (long)Math.Round((double)item.SqlMemoryUsageMb, 0);
-                    item.TargetServerMemoryMb = (long)Math.Round((double)item.TargetServerMemoryMb, 0);
-                    item.BatchRequestsPerSec = (long)Math.Round((double)item.BatchRequestsPerSec, 0);
-                    item.CpuPercent = (long)Math.Round((double)item.CpuPercent, 0);
-                    item.PageLifeExpectancy = (long)Math.Round((double)item.PageLifeExpectancy, 0);
-                    item.MemoryUsagePercent = (long)Math.Round((double)item.MemoryUsagePercent, 0);
-                }
-
-                // Clip incoming boundaries to ensure absolute synchronization matches the initial start limit
                 rawWaits = rawWaits.Where(v => v.Timestamp >= initialWindowStartUtc).ToList();
                 performanceMetrics = performanceMetrics.Where(p => p.Timestamp >= initialWindowStartUtc).ToList();
 
-                // Flush active collection buffers before reconstruct sequence runs
                 _history.Clear();
                 _performanceHistory.Clear();
                 _prevWaits.Clear();
 
-                // 🌟 CHRONOLOGICAL TIMELINE RECONSTRUCTION LOOPS
-                // Group raw metrics into distinct slices sorted sequentially from oldest to newest
                 var sortedWaitIntervals = rawWaits
                     .GroupBy(w => w.Timestamp)
                     .OrderBy(g => g.Key)
                     .ToList();
 
-                DateTime? loopPrevSampleUtc = null;
+                DateTime? loopPrevSampleUtc = BuildInitialWaitHistory(sortedWaitIntervals);
 
-                foreach (var interval in sortedWaitIntervals)
-                {
-                    var currentTimestamp = interval.Key;
-
-                    // Handle step-by-step timeline delta calculation math mechanics
-                    if (loopPrevSampleUtc.HasValue)
-                    {
-                        double elapsed = Math.Max((currentTimestamp - loopPrevSampleUtc.Value).TotalSeconds, 0.001);
-                        var rates = new List<WaitTypeRate>();
-                        double totalWaitMs = 0;
-                        double totalTasks = 0;
-
-                        foreach (var c in interval)
-                        {
-                            // Check our persistent historical dictionary for matching metrics
-                            if (_prevWaits.TryGetValue(c.WaitType, out var prev))
-                            {
-                                // True baseline relative delta calculations
-                                var dWait = Math.Max(c.WaitTimeMs - prev.WaitTimeMs, 0);
-                                var dTasks = Math.Max(c.WaitingTasksCount - prev.WaitingTasksCount, 0);
-                                var dSignal = Math.Max(c.SignalWaitTimeMs - prev.SignalWaitTimeMs, 0);
-
-                                var waitPerSec = dWait / elapsed;
-                                var tasksPerSec = dTasks / elapsed;
-                                var signalPerSec = dSignal / elapsed;
-
-                                if (waitPerSec > 0 || tasksPerSec > 0)
-                                {
-                                    rates.Add(new WaitTypeRate
-                                    {
-                                        WaitType = c.WaitType,
-                                        WaitMsPerSec = Math.Round(waitPerSec, 1),
-                                        WaitingTasksPerSec = Math.Round(tasksPerSec, 1),
-                                        SignalWaitMsPerSec = Math.Round(signalPerSec, 1)
-                                    });
-                                }
-
-                                totalWaitMs += waitPerSec;
-                                totalTasks += tasksPerSec;
-                            }
-                        }
-
-                        // 🌟 HISTORICAL CREATESAMPLE: Append computed rate objects sequentially into 
-                        // historical trend cache to feed main line graph timeline immediately.
-                        if (rates.Count > 0)
-                        {
-                            _history.AddLast(new WaitRateSample
-                            {
-                                Timestamp = currentTimestamp,
-                                TotalWaitMsPerSec = Math.Round(totalWaitMs, 1),
-                                TotalWaitingTasksPerSec = Math.Round(totalTasks, 1),
-                                ElapsedSeconds = Math.Round(elapsed, 2),
-                                TopWaits = rates.OrderByDescending(r => r.WaitMsPerSec).Take(10).ToList()
-                            });
-                        }
-                    }
-
-                    // Keep a rolling tracking dictionary alive across all loop iterations.
-                    foreach (var r in interval)
-                    {
-                        _prevWaits[r.WaitType] = r;
-                    }
-                    loopPrevSampleUtc = currentTimestamp;
-                }
-
-                // 🌟 SEQUENTIAL HEALTH METRICS INGESTION
                 var sortedPerfMetrics = performanceMetrics.OrderBy(p => p.Timestamp).ToList();
                 foreach (var perf in sortedPerfMetrics)
                 {
@@ -462,33 +338,17 @@ namespace JEO3.Monitor
                     {
                         Timestamp = perf.Timestamp,
                         Performance = perf,
-                        // Top Expensive queries attach cleanly to their respective timeline anchor points
                         TopExpensiveQueries = topQueries
                     });
                 }
 
-                // Apply capacity thresholds to avoid memory leaks
                 while (_history.Count > _options.HistoryCapacity) _history.RemoveFirst();
                 while (_performanceHistory.Count > _options.HistoryCapacity) _performanceHistory.RemoveFirst();
 
-                // Hydrate Deadlock Events
-                for (int i = 0; i < newDeadlocks.Count; i++)
-                {
-                    newDeadlocks[i] = HydrateFromXml(newDeadlocks[i]);
-                }
+                MergeDeadlocks(newDeadlocks);
 
-                foreach (var dl in newDeadlocks.OrderBy(d => d.Timestamp))
-                {
-                    if (!_deadlockHistory.Any(h => h.Timestamp == dl.Timestamp && h.VictimSessionId == dl.VictimSessionId))
-                        _deadlockHistory.Add(dl);
-                }
-                if (_deadlockHistory.Count > _options.DeadlockCapacity)
-                    _deadlockHistory.RemoveRange(0, _deadlockHistory.Count - _options.DeadlockCapacity);
-
-                // Hand over the final chronological state cursor to subsequent PollOnce delta tracking cycles
                 _prevSampleUtc = loopPrevSampleUtc ?? DateTime.UtcNow;
 
-                // Push the finalized historical timeline to the frontend store
                 var snapshot = new MonitorSnapshot
                 {
                     ServerTimeUtc = DateTime.UtcNow,
@@ -497,16 +357,13 @@ namespace JEO3.Monitor
                     History = _history.ToList(),
                     ActiveRequests = activeRequests,
                     BlockingChain = blocking,
-                    RecentDeadlocks = [.. _deadlockHistory],
+                    RecentDeadlocks = GetDeadlockHistorySnapshot(),
                     TopExpensiveQueries = topQueries,
                     PerformanceMetrics = performanceMetrics,
                     PerformanceHistory = _performanceHistory.ToList()
                 };
 
-
                 _store.Replace(snapshot);
-                _hasLoadedInitial = true;
-
 
                 var log = Math.Round((DateTime.Now - now).TotalSeconds, 2);
                 Trace.WriteLine($"PollOnce - Elapsed {log}sec");
@@ -516,24 +373,216 @@ namespace JEO3.Monitor
                 await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
+
+        private static void NormalizeWaitStats(IEnumerable<WaitStatRow> rawWaits)
+        {
+            foreach (var item in rawWaits)
+            {
+                item.WaitTimeMs = (long)Math.Round((double)item.WaitTimeMs, 0);
+                item.MaxWaitTimeMs = (long)Math.Round((double)item.MaxWaitTimeMs, 0);
+                item.SignalWaitTimeMs = (long)Math.Round((double)item.SignalWaitTimeMs, 0);
+            }
+        }
+
+        private static void NormalizePerformanceMetrics(IEnumerable<PerformanceMetricRow> performanceMetrics)
+        {
+            foreach (var item in performanceMetrics)
+            {
+                item.IoStallWriteMs = (long)Math.Round((double)item.IoStallWriteMs, 0);
+                item.IoStallReadMs = (long)Math.Round((double)item.IoStallReadMs, 0);
+                item.TotalServerMemoryMb = (long)Math.Round((double)item.TotalServerMemoryMb, 0);
+                item.SqlMemoryUsageMb = (long)Math.Round((double)item.SqlMemoryUsageMb, 0);
+                item.TargetServerMemoryMb = (long)Math.Round((double)item.TargetServerMemoryMb, 0);
+                item.BatchRequestsPerSec = (long)Math.Round((double)item.BatchRequestsPerSec, 0);
+                item.CpuPercent = (long)Math.Round((double)item.CpuPercent, 0);
+                item.PageLifeExpectancy = (long)Math.Round((double)item.PageLifeExpectancy, 0);
+                item.MemoryUsagePercent = (long)Math.Round((double)item.MemoryUsagePercent, 0);
+            }
+        }
+
+        private DateTime? BuildInitialWaitHistory(IEnumerable<IGrouping<DateTime, WaitStatRow>> sortedWaitIntervals)
+        {
+            DateTime? loopPrevSampleUtc = null;
+
+            foreach (var interval in sortedWaitIntervals)
+            {
+                var currentTimestamp = interval.Key;
+
+                if (loopPrevSampleUtc.HasValue)
+                {
+                    double elapsed = Math.Max((currentTimestamp - loopPrevSampleUtc.Value).TotalSeconds, 0.001);
+                    var rates = new List<WaitTypeRate>();
+                    double totalWaitMs = 0;
+                    double totalTasks = 0;
+
+                    foreach (var c in interval)
+                    {
+                        if (_prevWaits.TryGetValue(c.WaitType, out var prev))
+                        {
+                            var dWait = Math.Max(c.WaitTimeMs - prev.WaitTimeMs, 0);
+                            var dTasks = Math.Max(c.WaitingTasksCount - prev.WaitingTasksCount, 0);
+                            var dSignal = Math.Max(c.SignalWaitTimeMs - prev.SignalWaitTimeMs, 0);
+
+                            var waitPerSec = dWait / elapsed;
+                            var tasksPerSec = dTasks / elapsed;
+                            var signalPerSec = dSignal / elapsed;
+
+                            if (waitPerSec > 0 || tasksPerSec > 0)
+                            {
+                                rates.Add(new WaitTypeRate
+                                {
+                                    WaitType = c.WaitType,
+                                    WaitMsPerSec = Math.Round(waitPerSec, 1),
+                                    WaitingTasksPerSec = Math.Round(tasksPerSec, 1),
+                                    SignalWaitMsPerSec = Math.Round(signalPerSec, 1)
+                                });
+                            }
+
+                            totalWaitMs += waitPerSec;
+                            totalTasks += tasksPerSec;
+                        }
+                    }
+
+                    if (rates.Count > 0)
+                    {
+                        _history.AddLast(new WaitRateSample
+                        {
+                            Timestamp = currentTimestamp,
+                            TotalWaitMsPerSec = Math.Round(totalWaitMs, 1),
+                            TotalWaitingTasksPerSec = Math.Round(totalTasks, 1),
+                            ElapsedSeconds = Math.Round(elapsed, 2),
+                            TopWaits = rates.OrderByDescending(r => r.WaitMsPerSec).Take(10).ToList()
+                        });
+                    }
+                }
+
+                foreach (var row in interval)
+                    _prevWaits[row.WaitType] = row;
+
+                loopPrevSampleUtc = currentTimestamp;
+            }
+
+            return loopPrevSampleUtc;
+        }
+
+        private List<DeadlockEvent> DrainPendingDeadlocks()
+        {
+            var deadlocks = new List<DeadlockEvent>();
+            while (_pendingDeadlocks.TryDequeue(out var deadlock))
+                deadlocks.Add(deadlock);
+            return deadlocks;
+        }
+
+        private List<DeadlockEvent> MergeDeadlocks(IEnumerable<DeadlockEvent> deadlocks)
+        {
+            var hydrated = deadlocks.Select(HydrateFromXml).OrderBy(deadlock => deadlock.Timestamp).ToList();
+            AddHydratedDeadlocksToHistory(hydrated);
+            return hydrated;
+        }
+
+        private async Task<List<DeadlockEvent>> ProcessPendingDeadlocksAsync(Func<List<DeadlockParticipant>, Task> upsertParticipants)
+        {
+            var pending = DrainPendingDeadlocks();
+            if (pending.Count == 0)
+                return [];
+
+            try
+            {
+                var hydrated = pending.Select(HydrateFromXml).OrderBy(deadlock => deadlock.Timestamp).ToList();
+                await PersistDeadlockParticipantsAsync(upsertParticipants, hydrated).ConfigureAwait(false);
+                AddHydratedDeadlocksToHistory(hydrated);
+                return hydrated;
+            }
+            catch
+            {
+                // Keep the events available for the next delta cycle if hydration or participant persistence fails.
+                foreach (var deadlock in pending)
+                    _pendingDeadlocks.Enqueue(deadlock);
+                throw;
+            }
+        }
+
+        private void AddHydratedDeadlocksToHistory(IEnumerable<DeadlockEvent> deadlocks)
+        {
+            lock (_deadlockHistoryLock)
+            {
+                foreach (var deadlock in deadlocks)
+                {
+                    if (!_deadlockHistory.Any(existing =>
+                        existing.Timestamp == deadlock.Timestamp &&
+                        existing.VictimSessionId == deadlock.VictimSessionId))
+                    {
+                        _deadlockHistory.Add(deadlock);
+                    }
+                }
+
+                if (_deadlockHistory.Count > _options.DeadlockCapacity)
+                    _deadlockHistory.RemoveRange(0, _deadlockHistory.Count - _options.DeadlockCapacity);
+            }
+        }
+
+        private List<DeadlockEvent> GetDeadlockHistorySnapshot()
+        {
+            lock (_deadlockHistoryLock)
+                return [.. _deadlockHistory];
+        }
+
+        private async Task PersistDeadlockParticipantsAsync(Func<List<DeadlockParticipant>, Task> upsertParticipants, IEnumerable<DeadlockEvent> deadlocks)
+        {
+            var computedParticipants = deadlocks
+                .Where(deadlock => deadlock.Participants != null)
+                .SelectMany(deadlock => deadlock.Participants!.Select(participant => new DeadlockParticipant
+                {
+                    DeadlockEventId = deadlock.DeadlockEventId,
+                    Timestamp = deadlock.Timestamp,
+                    SessionId = participant.SessionId,
+                    LoginName = participant.LoginName,
+                    HostName = participant.HostName,
+                    ProgramName = participant.ProgramName,
+                    LastStatement = participant.LastStatement,
+                    IsVictim = participant.IsVictim
+                }))
+                .ToList();
+
+            var dedupedParticipants = computedParticipants
+                .GroupBy(participant => (
+                    Timestamp: new DateTime(participant.Timestamp.Ticks - (participant.Timestamp.Ticks % TimeSpan.TicksPerMillisecond), participant.Timestamp.Kind),
+                    participant.SessionId))
+                .Select(group =>
+                {
+                    var primary = group.FirstOrDefault(participant => participant.IsVictim) ?? group.First();
+                    return new DeadlockParticipant
+                    {
+                        DeadlockEventId = primary.DeadlockEventId,
+                        Timestamp = group.Key.Timestamp,
+                        SessionId = primary.SessionId,
+                        LoginName = primary.LoginName,
+                        HostName = primary.HostName,
+                        ProgramName = primary.ProgramName,
+                        LastStatement = group.Select(participant => participant.LastStatement)
+                            .FirstOrDefault(statement => !string.IsNullOrWhiteSpace(statement)) ?? primary.LastStatement,
+                        IsVictim = group.Any(participant => participant.IsVictim)
+                    };
+                })
+                .ToList();
+
+            if (dedupedParticipants.Count > 0)
+                await upsertParticipants(dedupedParticipants).ConfigureAwait(false);
+        }
+
         private WaitRateSample ComputeRateSample(IReadOnlyList<WaitStatRow> raw)
         {
             DateTime now = DateTime.Now;
             var lastRaw = raw.GroupBy(v => v.Timestamp).OrderByDescending(v => v.Key).FirstOrDefault();
             if (lastRaw == null) { return new(); }
 
-            // 🌟 THE CORRECTION: Extract the actual database row recording time
             var currentRecordTime = lastRaw.Key;
-
             var isFirstSample = _prevSampleUtc == default;
-
-            // 🌟 Calculate the true time delta between database snapshot points
-            var elapsed = isFirstSample ? 0d : Math.Max((currentRecordTime - _prevSampleUtc).TotalSeconds, 0.001);
-
+            var elapsed = isFirstSample ? 0d : (currentRecordTime - _prevSampleUtc).TotalSeconds;
             var rates = new List<WaitTypeRate>();
             double totalWaitMs = 0, totalTasks = 0;
 
-            if (!isFirstSample && elapsed > 0)
+            if (!isFirstSample && elapsed > 0.001)
             {
                 foreach (var c in lastRaw)
                 {
@@ -559,13 +608,26 @@ namespace JEO3.Monitor
                 }
             }
 
-            _prevWaits = lastRaw.ToDictionary(r => r.WaitType, r => (IWaitStatRow)r);
+            Trace.WriteLine("ComputeRateSample - " +
+                $"WaitRate: Timestamp={currentRecordTime:HH:mm:ss.fff}, " +
+                $"Previous={_prevSampleUtc:HH:mm:ss.fff}, " +
+                $"Elapsed={elapsed:F3}s, " +
+                $"TotalWaitDelta={totalWaitMs * elapsed:F0}ms");
+            Trace.WriteLine(
+                $"WAIT TIMING: Current={currentRecordTime:O} | " +
+                $"Previous={_prevSampleUtc:O} | " +
+                $"DifferenceTicks={(currentRecordTime - _prevSampleUtc).Ticks} | " +
+                $"ElapsedSeconds={(currentRecordTime - _prevSampleUtc).TotalSeconds:F6}");
 
-            // 🌟 Sync the cursor tracker using the real record time context
-            _prevSampleUtc = currentRecordTime;
+            if (isFirstSample || elapsed > 0.001)
+            {
+                _prevWaits = lastRaw.ToDictionary(r => r.WaitType, r => (IWaitStatRow)r);
+                _prevSampleUtc = currentRecordTime;
+            }
 
             var log = Math.Round((DateTime.Now - now).TotalSeconds, 2);
-            Trace.WriteLine($"ComputeRateSample - Elapsed {log}sec");
+            //Trace.WriteLine($"ComputeRateSample - Elapsed {log}sec");
+
 
             return new WaitRateSample
             {
@@ -585,30 +647,39 @@ namespace JEO3.Monitor
         {
             if (string.IsNullOrWhiteSpace(evt.RawXml)) return evt;
 
-            var doc = System.Xml.Linq.XElement.Parse(evt.RawXml);
-            var deadlock = doc.Descendants("deadlock").FirstOrDefault();
+            var root = System.Xml.Linq.XElement.Parse(evt.RawXml);
+            var deadlock = root.Name.LocalName == "deadlock"
+                ? root
+                : root.Descendants("deadlock").FirstOrDefault();
+
             if (deadlock is null) return evt;
 
-            var victimId = deadlock.Element("victim-list")?
-                .Element("victimProcess")?.Attribute("id")?.Value ?? "";
+            var victimIds = deadlock.Element("victim-list")?
+                .Elements("victimProcess")
+                .Select(v => v.Attribute("id")?.Value)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .ToHashSet() ?? [];
 
             var participants = deadlock.Element("process-list")?
                 .Elements("process")
                 .Select(p => new DeadlockParticipant
                 {
-                    SessionId = int.TryParse(p.Attribute("id")?.Value, out var id) ? id : -1,
+                    DeadlockEventId = evt.DeadlockEventId,
+                    Timestamp = evt.Timestamp,
+                    SessionId = int.TryParse(p.Attribute("spid")?.Value, out var spid) ? spid : -1,
                     LoginName = p.Attribute("loginname")?.Value ?? "",
                     HostName = p.Attribute("hostname")?.Value ?? "",
                     ProgramName = p.Attribute("clientapp")?.Value ?? "",
                     LastStatement = p.Element("inputbuf")?.Value?.Trim() ?? "",
-                    IsVictim = p.Attribute("id")?.Value == victimId,
+                    IsVictim = victimIds.Contains(p.Attribute("id")?.Value ?? ""),
                 })
                 .ToList() ?? [];
 
             return new DeadlockEvent
             {
+                DeadlockEventId = evt.DeadlockEventId,
                 Timestamp = evt.Timestamp,
-                VictimSessionId = victimId,
+                VictimSessionId = evt.VictimSessionId,
                 RawXml = evt.RawXml,
                 Participants = participants,
             };

@@ -12,26 +12,26 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Compile Remove="Pages\Dashboard\Archive\Monitoring\**" />
-		<Content Remove="Pages\Dashboard\Archive\Monitoring\**" />
-		<EmbeddedResource Remove="Pages\Dashboard\Archive\Monitoring\**" />
-		<None Remove="Pages\Dashboard\Archive\Monitoring\**" />
+		<Compile Remove="Components\Charting\Radzen\**" />
+		<Compile Remove="Archive\Monitoring\**" />
+		<Content Remove="Components\Charting\Radzen\**" />
+		<Content Remove="Archive\Monitoring\**" />
+		<EmbeddedResource Remove="Components\Charting\Radzen\**" />
+		<EmbeddedResource Remove="Archive\Monitoring\**" />
+		<None Remove="Components\Charting\Radzen\**" />
+		<None Remove="Archive\Monitoring\**" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Compile Remove="Pages\Dashboard\Archive\Landing.razor.cs" />
+		<Compile Remove="Archive\Landing.razor.cs" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Remove="Pages\Dashboard\Archive\Landing.razor" />
+		<Content Remove="Archive\Landing.razor" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Remove="Pages\Dashboard\Archive\Landing.razor.css" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Content Include="Archive\landing-layout.css" />
+		<None Remove="Archive\Landing.razor.css" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -48,10 +48,13 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\JEO3.Charts\JEO3.Charts.csproj" />
+		<ProjectReference Include="..\JEO3.CLR\JEO3.Clr.csproj" />
 		<ProjectReference Include="..\JEO3.Code\JEO3.Code.csproj" />
+		<ProjectReference Include="..\JEO3.Compiler\JEO3.Compiler.csproj" />
 		<ProjectReference Include="..\JEO3.Diagrams\JEO3.Diagrams.csproj" />
 		<ProjectReference Include="..\JEO3.Engine\JEO3.Engine.csproj" />
 		<ProjectReference Include="..\JEO3.Monitor\JEO3.Monitor.csproj" />
+		<ProjectReference Include="..\JEO3.Wmi\JEO3.Wmi.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

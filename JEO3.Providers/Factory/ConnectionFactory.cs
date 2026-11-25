@@ -10,7 +10,6 @@ namespace JEO3.Providers
 {
     public static class ConnectionFactory
     {
-        // Root
         internal static DatabaseProviderType GetDatabaseProviderType(this IDatabaseProvider provider)
             => GetDatabaseProviderType(provider.Connection.ProviderName);
         internal static DatabaseProviderType GetDatabaseProviderType(string providerName)
@@ -18,9 +17,7 @@ namespace JEO3.Providers
             if (string.IsNullOrWhiteSpace(providerName))
                 throw new ArgumentException("Provider Name cannot be null or empty.", nameof(providerName));
 
-            // Normalize provider name for clean evaluation
             string normalizedProvider = providerName.ToLowerInvariant();
-
             string[] mssqlNames = new string[3] { "sqlclient", "microsoft", "mssql" };
             string[] oracleNames = new string[1] { "oracle" };
             string[] postgresNames = new string[2] { "npgsql", "postgresql" };
@@ -58,7 +55,6 @@ namespace JEO3.Providers
                 case DatabaseProviderType.Postgres:
                     return GetConnectionDtoPostgres(connectionString, providerName);
                 default:
-                    // Fallback (Generic key-value grabber)
                     return GetConnectionDtoDb(connectionString, providerName);
             }
 
@@ -75,8 +71,6 @@ namespace JEO3.Providers
         {
             var builder = new OracleConnectionStringBuilder(connectionString);
 
-            // Oracle utilizes Service Names or SIDs to specify the database instance.
-            // Look for inline patterns like (SERVICE_NAME=MyDb) or (SID=MyDb)
             var serviceNameMatch = Regex.Match(builder.DataSource, @"SERVICE_NAME\s*=\s*([a-zA-Z0-9_\-\.]+)", RegexOptions.IgnoreCase);
             var sidMatch = Regex.Match(builder.DataSource, @"SID\s*=\s*([a-zA-Z0-9_\-\.]+)", RegexOptions.IgnoreCase);
             var database = string.Empty;
@@ -91,7 +85,6 @@ namespace JEO3.Providers
             }
             else
             {
-                // If it is just a plain TNS network alias (e.g., DataSource=PROD_DB), use the alias name
                 database = builder.DataSource;
             }
 

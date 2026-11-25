@@ -1,0 +1,425 @@
+﻿
+@inherits WmiMonitorComponentBase
+@implements IAsyncDisposable
+@namespace JEO3.Charts.Wmi
+
+@using System.Collections
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
+
+<div class="process-monitor-charts"
+     style="display:flex; flex-direction:column; width:100%; height:100%; min-height:0; gap:0px;">
+
+    <div id="@_barContainerId" style="position:relative; width:100%; height:40%; min-height:370px;">
+    </div>
+
+    <div id="@_cpuContainerId" style="position:relative; width:100%; height:60%; min-height:500px;">
+    </div>
+
+</div>
+
+@code {
+    [Parameter] public int HistoryIntervals { get; set; } = 25;
+    [Parameter] public int HistoricalTopN { get; set; } = 10;
+    [Parameter] public int CurrentProcessLimit { get; set; } = 15;
+
+    private readonly string _barContainerId = $"process-bar3d-{Guid.NewGuid():N}";
+    private readonly string _cpuContainerId = $"process-cpu-history-{Guid.NewGuid():N}";
+
+    private const string JavascriptFilePath = "./js/echarts/charts3d.js";
+
+    private IJSObjectReference? _module;
+    private bool _jsAvailable;
+    private bool _disposed;
+
+    private readonly object _sync = new();
+
+    private readonly Queue<ProcessFrame> _history = new();
+
+    private readonly Dictionary<uint, ProcessTracker> _trackers = [];
+    private Dictionary<string, RawProcess> _previousProcesses = [];
+
+    private long _nextInstanceId;
+    private DateTime _lastSampledAtUtc = DateTime.MinValue;
+
+    private sealed class ProcessTracker
+    {
+        public required string InstanceKey { get; init; }
+        public double LastElapsedTime { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+
+    private sealed class RawProcess
+    {
+        public required string InstanceKey { get; init; }
+        public required string Label { get; init; }
+
+        public double PercentProcessorTime { get; init; }
+        public double TimestampSys100NS { get; init; }
+        public double ElapsedTime { get; init; }
+
+        public double WorkingSetMB { get; init; }
+        public double PrivateMB { get; init; }
+        public double PageFileMB { get; init; }
+
+        public double ThreadCount { get; init; }
+        public double HandleCount { get; init; }
+
+        public double? CpuPercent { get; set; }
+    }
+
+    private sealed class ProcessFrame
+    {
+        public required DateTime SampledAtUtc { get; init; }
+
+        public required Dictionary<string, RawProcess> Processes { get; init; }
+    }
+
+    protected override Task NotifyRefreshed()
+    {
+        CaptureSnapshot();
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_disposed)
+            return;
+
+        if (firstRender)
+        {
+            try
+            {
+                _module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", JavascriptFilePath);
+
+                _jsAvailable = true;
+
+                // Capture the current snapshot in case the component was
+                // rendered after the store had already received its first update.
+                CaptureSnapshot();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Process monitor chart initialization failed: {ex}");
+                return;
+            }
+        }
+
+        if (_jsAvailable && _module != null)
+            await RenderChartsAsync();
+    }
+
+    private void CaptureSnapshot()
+    {
+        if (_disposed)
+            return;
+
+        lock (_sync)
+        {
+            var sampledAtUtc = Wmi.SampledAtUtc;
+
+            // Avoid adding the same store snapshot twice.
+            if (sampledAtUtc <= _lastSampledAtUtc)
+                return;
+
+            _lastSampledAtUtc = sampledAtUtc;
+
+            if (Wmi.Process is not IDictionary columns)
+                return;
+
+            var rowCount = GetRowCount(columns);
+            var currentProcesses = new Dictionary<string, RawProcess>();
+
+            for (var row = 0; row < rowCount; row++)
+            {
+                var pidValue = ReadNumber(columns, "IDProcess", row);
+                var pid = (uint)Math.Max(0, pidValue);
+
+                if (pid == 0)
+                    continue;
+
+                var name = ReadString(columns, "Name", row);
+                var elapsedTime = ReadNumber(columns, "ElapsedTime", row);
+
+                var tracker = GetOrCreateTracker(pid, name, elapsedTime);
+
+                var label = $"{name} ({pid})";
+
+                var process = new RawProcess
+                {
+                    InstanceKey = tracker.InstanceKey,
+                    Label = label,
+
+                    PercentProcessorTime = ReadNumber(columns, "PercentProcessorTime", row),
+                    TimestampSys100NS = ReadNumber(columns, "Timestamp_Sys100NS", row),
+                    ElapsedTime = elapsedTime,
+
+                    WorkingSetMB = BytesToMB(ReadNumber(columns, "WorkingSet", row)),
+                    PrivateMB = BytesToMB(ReadNumber(columns, "PrivateBytes", row)),
+                    PageFileMB = BytesToMB(ReadNumber(columns, "PageFileBytes", row)),
+
+                    // ThreadCount = ReadNumber(columns, "ThreadCount", row),
+                    // HandleCount = ReadNumber(columns, "HandleCount", row)
+                };
+
+                if (_previousProcesses.TryGetValue(process.InstanceKey, out var previous))
+                {
+                    var counterDelta =
+                        process.PercentProcessorTime - previous.PercentProcessorTime;
+
+                    var timestampDelta =
+                        process.TimestampSys100NS - previous.TimestampSys100NS;
+
+                    if (counterDelta >= 0 && timestampDelta > 0)
+                    {
+                        process.CpuPercent = (counterDelta / timestampDelta) * 100d / Math.Max(1, Environment.ProcessorCount);
+                        process.CpuPercent = Math.Round(Math.Clamp(process.CpuPercent.Value, 0, 100), 1);
+                    }
+                }
+
+                currentProcesses[process.InstanceKey] = process;
+            }
+
+            _previousProcesses = currentProcesses;
+
+            _history.Enqueue(new ProcessFrame
+            {
+                SampledAtUtc = sampledAtUtc,
+                Processes = currentProcesses
+            });
+
+            while (_history.Count > Math.Max(2, HistoryIntervals))
+                _history.Dequeue();
+        }
+    }
+
+    private ProcessTracker GetOrCreateTracker(uint pid, string name, double elapsedTime)
+    {
+        if (_trackers.TryGetValue(pid, out var existing))
+        {
+            // ElapsedTime is expected to increase during a process lifetime.
+            // A decrease indicates that Windows has reused the PID.
+            var elapsedReset =
+                elapsedTime > 0 &&
+                existing.LastElapsedTime > 0 &&
+                elapsedTime < existing.LastElapsedTime;
+
+            var nameChanged =
+                !string.Equals(existing.Name, name, StringComparison.Ordinal);
+
+            if (!elapsedReset && !nameChanged)
+            {
+                if (elapsedTime > 0)
+                    existing.LastElapsedTime = elapsedTime;
+
+                return existing;
+            }
+        }
+
+        var tracker = new ProcessTracker
+        {
+            InstanceKey = $"{pid}:{++_nextInstanceId}",
+            Name = name,
+            LastElapsedTime = elapsedTime
+        };
+
+        _trackers[pid] = tracker;
+
+        return tracker;
+    }
+
+    private static int GetRowCount(IDictionary columns)
+    {
+        var max = 0;
+
+        foreach (DictionaryEntry entry in columns)
+        {
+            if (entry.Value is IList values)
+                max = Math.Max(max, values.Count);
+        }
+
+        return max;
+    }
+
+    private static object? ReadValue(IDictionary columns, string column, int row)
+    {
+        if (!columns.Contains(column))
+            return null;
+
+        if (columns[column] is not IList values || row >= values.Count)
+            return null;
+
+        return values[row];
+    }
+
+    private static double ReadNumber(IDictionary columns, string column, int row)
+    {
+        var value = ReadValue(columns, column, row);
+
+        if (value == null || value == DBNull.Value)
+            return 0;
+
+        try
+        {
+            return Convert.ToDouble(value, CultureInfo.InvariantCulture);
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static string ReadString(IDictionary columns, string column, int row)
+    {
+        var value = ReadValue(columns, column, row);
+        return Convert.ToString(value, CultureInfo.InvariantCulture) ?? "Unknown";
+    }
+
+    private static double BytesToMB(double bytes)
+    {
+        return Math.Round(bytes / 1024d / 1024d, 1);
+    }
+
+    private async Task RenderChartsAsync()
+    {
+        if (_disposed || _module == null)
+            return;
+
+        ProcessFrame[] frames;
+
+        lock (_sync)
+            frames = _history.ToArray();
+
+        if (frames.Length == 0)
+            return;
+
+        await RenderBarChartAsync(frames[^1]);
+        await RenderCpuHistoryAsync(frames);
+    }
+
+    private async Task RenderBarChartAsync(ProcessFrame current)
+    {
+        if (_module == null)
+            return;
+
+        var processes = current.Processes.Values
+            .OrderByDescending(p => p.WorkingSetMB)
+            .Take(Math.Max(1, CurrentProcessLimit))
+            .ToArray();
+
+        var metrics = new[]
+		{
+			"Page File MB",
+			"Private MB",
+			"Working Set MB",
+            // "Threads",
+            // "Handles"
+        };
+
+        var chartData = new List<double[]>();
+
+        for (var y = 0; y < processes.Length; y++)
+        {
+            var p = processes[y];
+
+			chartData.Add([0, y, p.PageFileMB]);
+			chartData.Add([1, y, p.PrivateMB]);
+            chartData.Add([2, y, p.WorkingSetMB]);
+            // chartData.Add([3, y, p.ThreadCount]);
+            // chartData.Add([4, y, p.HandleCount]);
+        }
+
+        var processLabels = processes.Select(p => p.Label).ToArray();
+
+        await _module.InvokeVoidAsync(
+            "renderWmiBar3DChart",
+            _barContainerId,
+            new
+            {
+                title = "Windows Processes — Current",
+                xAxisTitle = "Metric",
+                yAxisTitle = "Process",
+                valueTitle = "Value",
+                xCategories = metrics,
+                yCategories = processLabels,
+                data = chartData
+            });
+    }
+
+    private async Task RenderCpuHistoryAsync(ProcessFrame[] frames)
+    {
+        if (_module == null)
+            return;
+
+        var ranking = frames
+            .SelectMany(f => f.Processes.Values)
+            .GroupBy(p => p.InstanceKey)
+            .Select(group => new
+            {
+                Key = group.Key,
+                Label = group.Last().Label,
+                AverageCpu = group
+                    .Where(p => p.CpuPercent.HasValue)
+                    .Select(p => p.CpuPercent!.Value)
+                    .DefaultIfEmpty(0)
+                    .Average()
+            })
+            .OrderByDescending(p => p.AverageCpu)
+            .Take(Math.Max(1, HistoricalTopN))
+            .ToArray();
+
+        var timestamps = frames
+            .Select(f => f.SampledAtUtc.ToLocalTime().ToString("hh:mm:ss"))
+            .ToArray();
+
+        var series = ranking.Select(process => new
+        {
+            name = process.Label,
+            data = frames.Select(frame =>
+                frame.Processes.TryGetValue(process.Key, out var observation)
+                    ? observation.CpuPercent
+                    : null
+            ).ToArray()
+        }).ToArray();
+
+        await _module.InvokeVoidAsync(
+            "renderWmiLineChart",
+            _cpuContainerId,
+            new
+            {
+                title = $"Top {ranking.Length} Processes — CPU History",
+                xAxisTitle = "Time",
+                yAxisTitle = "CPU %",
+                xCategories = timestamps,
+                series
+            });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+
+        // Unsubscribe from the WMI store event.
+        base.Dispose();
+
+        if (_module == null)
+            return;
+
+        try
+        {
+            await _module.InvokeVoidAsync("disposeWmiChart", _barContainerId);
+            await _module.InvokeVoidAsync("disposeWmiChart", _cpuContainerId);
+            await _module.DisposeAsync();
+        }
+        catch
+        {
+            // The JS runtime may already be unavailable during circuit shutdown.
+        }
+
+        _module = null;
+    }
+}

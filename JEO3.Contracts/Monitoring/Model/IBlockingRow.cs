@@ -20,12 +20,9 @@
         bool IsVictim { get; }
         string? WaitResource { get; }
         string? IsolationLevel { get; }
-        double? MemoryGrantMb { get; } // Changed to double? because FLOAT maps to double in C#
-
+        double? MemoryGrantMb { get; }
         string? SqlHandle { get; }
         string? PlanHandle { get; }
-
-        // Allow nulls for safe fallback when processing idle sessions
         int? StatementStartOffset { get; }
         int? StatementEndOffset { get; }
     }

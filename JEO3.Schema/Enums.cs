@@ -36,6 +36,8 @@ namespace JEO3.Schema
         NonClustered,
         Hash,
         ColumnStore,
+        XmlPrimary,
+        XmlSecondary,
         Other
     }
     public enum IndexColumnSortDirection

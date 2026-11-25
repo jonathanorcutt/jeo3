@@ -5,7 +5,6 @@ using QuikGraph.Algorithms;
 
 namespace JEO3.Diagrams
 {
-    // Revisit In Future - Deprecated
     public sealed class ERLayoutAlgorithm : ILayoutAlgorithm<NodeModel, Edge<NodeModel>, BidirectionalGraph<NodeModel, Edge<NodeModel>>>
     {
         #region Properties

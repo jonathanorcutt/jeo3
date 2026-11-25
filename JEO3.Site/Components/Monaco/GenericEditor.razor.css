@@ -1,0 +1,40 @@
+.dashboard-pane-container{
+    max-height:100vh;
+}
+
+.diagram-titlebar {
+    border-bottom: 1px solid black;
+}
+
+.titlebar-left-wrapper {
+    display: flex;
+    align-items: center;
+    font-size: 8.5pt !important;
+}
+
+.titlebar-right-wrapper-gap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.theme-dropdown {
+    background-color: var(--rz-primary);
+    color: white;
+    width: 90px;
+    height: 30px;
+    margin-top: -3px;
+}
+
+.query-pane-toggle-btn {
+    height: 22px;
+    width: 22px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--rz-white);
+    background-color: var(--jeo-gradient-rz);
+    padding: 0;
+}

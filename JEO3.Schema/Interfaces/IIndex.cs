@@ -15,6 +15,9 @@
         bool IsCovering { get; }
         double? FragmentationPercentage { get; }
         long? PageCount { get; }
+        bool XmlIndexType { get; }
+        string XmlIndexTypeDesc { get; }
+        string XmlUsingIndexName { get; }
         ITable? Table { get; }
 
         IReadOnlyList<IIndexColumn> Columns { get; }

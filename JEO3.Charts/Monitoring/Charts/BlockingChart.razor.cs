@@ -3,7 +3,7 @@ using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class BlockingChart : MonitorChartBase
     {
@@ -51,7 +51,7 @@ namespace JEO3.Monitor.ECharts
 
                 if (Options.Series?.FirstOrDefault() is BarSeries bar)
                 {
-                    bar.Data = topActive.Select(r => (object)r.WaitTimeSec).ToList();
+                    bar.Data = topActive.Select(r => (object)Math.Round(r.WaitTimeSec, 1)).ToList();
                 }
                 if (Chart != null) await Chart.UpdateAsync();
             }

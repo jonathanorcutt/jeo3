@@ -1,0 +1,32 @@
+﻿@using JEO3.Charts
+@using JEO3.Site.Components
+@using JEO3.Site.Dashboard
+@inject WSWorkspace W
+@inject IJSRuntime JS
+
+@namespace JEO3.Site.Dashboard
+
+
+<ProgressBarGrid DataTable="@W.Result.Databars?.Functions" PrimaryKeyColumn="PrimaryKeyColumn"
+				 OnRowClick="@(async ((object? a, string? b) row) => {  await updateFunctionsQuery((row.a, row.b)); })"
+				 AllowVirtualization="true" />
+
+<div class="dashboard-query-editor-container" style="min-height:300px">
+
+	<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }">
+		<GenericEditor @ref="@queryEditorFunctions" Title="Function SQL Text" DefaultText="Select a function" DefaultLanguage="MonacoLanguageType.SQL"></GenericEditor>
+	</div>
+
+</div>
+
+
+@code {
+	private GenericEditor queryEditorFunctions;
+
+	async Task updateFunctionsQuery((object? a, object? b) x)
+	{
+		if (queryEditorFunctions == null) { return; }
+		var func = W.Context.Functions.FirstOrDefault(v => x.b.ToString().EndsWith(v.Name));
+		await queryEditorFunctions.UpdateEditorQuery(func?.Definition ?? string.Empty);
+	}
+}

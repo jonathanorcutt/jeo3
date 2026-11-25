@@ -1,0 +1,118 @@
+﻿@using JEO3.Contracts
+@using Radzen.Blazor
+@inherits MonitorBase
+@namespace JEO3.Charts.Monitoring
+
+@if (OrderedVictims is not null && OrderedVictims.Count > 0)
+{
+	<div class="monitor-panel">
+
+		<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
+			<div class="dashboard-pane-body-container-scroll">
+
+				<RadzenDataGrid Data="@OrderedVictims" TItem="IDeadlockParticipant" AllowSorting="true" AllowFiltering="false" AllowColumnResize="true" AllowColumnReorder="false" Density="Density.Compact" 
+					AllowAlternatingRows="true" AllowVirtualization="true" AllowColumnPicking="true" RowSelect="@HandleRowSelect" Style="width: 100%;">
+					<Columns>
+						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.Timestamp)" Title="Time (UTC)" Width="75px">
+							<Template Context="p">
+								<span style="font-size: 11px; color: #ccc;">@p.Timestamp.ToString("HH:mm:ss.fff")</span>
+							</Template>
+						</RadzenDataGridColumn>
+						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.SessionId)" Title="Victim SPID" TextAlign="TextAlign.Center" Width="50px">
+							<Template Context="p">
+								<span style="font-weight: bold; color: #FF4D4D;">@p.SessionId</span>
+							</Template>
+						</RadzenDataGridColumn>
+						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.HostName)" Title="Host" Width="75px" />
+						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.LoginName)" Title="Login" Width="75px" />
+						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.ProgramName)" Title="Client App" Width="120px" />
+						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.LastStatement)" Title="Victim Statement" Width="300px">
+							<Template Context="p">
+								<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #aaa;" title="@p.LastStatement">
+									@p.LastStatement
+								</div>
+							</Template>
+						</RadzenDataGridColumn>
+					</Columns>
+				</RadzenDataGrid>
+
+			</div>
+		</div>
+	</div>
+}
+
+@code {
+	[Parameter] public EventCallback<IDeadlockEvent> OnSelectionChanged { get; set; }
+	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
+
+	private readonly Dictionary<long, IDeadlockEvent> _deadlocksById = new();
+	private IReadOnlyList<IDeadlockParticipant> OrderedVictims = Array.Empty<IDeadlockParticipant>();
+	private bool hasSetDefault = false;
+
+	protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
+	{
+		if (initial.RecentDeadlocks != null)
+		{
+			_deadlocksById.Clear();
+			foreach (var dl in initial.RecentDeadlocks)
+			{
+				_deadlocksById[dl.DeadlockEventId] = dl;
+			}
+
+			RebuildOrderedVictims();
+
+			if (!hasSetDefault && OrderedVictims.Count > 0)
+			{
+				hasSetDefault = true;
+				var firstEvent = ResolveParentEvent(OrderedVictims[0]);
+				if (firstEvent != null)
+				{
+					await OnSelectionChanged.InvokeAsync(firstEvent);
+				}
+			}
+
+			await InvokeAsync(StateHasChanged);
+		}
+	}
+
+	protected override async Task AppendDeltasAsync(IMonitorDeltaResponse delta)
+	{
+		if (delta.RecentDeadlocks != null && delta.RecentDeadlocks.Count > 0)
+		{
+			foreach (var dl in delta.RecentDeadlocks)
+			{
+				_deadlocksById[dl.DeadlockEventId] = dl;
+			}
+
+			RebuildOrderedVictims();
+			await InvokeAsync(StateHasChanged);
+		}
+	}
+
+	private void RebuildOrderedVictims()
+	{
+		OrderedVictims = _deadlocksById.Values
+			.SelectMany(dl => dl.Participants ?? Array.Empty<IDeadlockParticipant>())
+			.Where(p => p.IsVictim)
+			.OrderByDescending(p => p.Timestamp)
+			.ToList();
+	}
+
+	private IDeadlockEvent? ResolveParentEvent(IDeadlockParticipant participant)
+	{
+		if (_deadlocksById.TryGetValue(participant.DeadlockEventId, out var byId))
+			return byId;
+
+		return _deadlocksById.Values.FirstOrDefault(e => e.Timestamp == participant.Timestamp);
+	}
+
+	private async Task HandleRowSelect(IDeadlockParticipant participant)
+	{
+		var parentEvent = ResolveParentEvent(participant);
+		if (parentEvent != null)
+		{
+			await OnSelectionChanged.InvokeAsync(parentEvent);
+			await OnRowClick.InvokeAsync((parentEvent.DeadlockEventId, parentEvent.VictimSessionId));
+		}
+	}
+}

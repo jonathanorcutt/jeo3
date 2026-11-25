@@ -3,7 +3,7 @@ using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class DeadlockChart : MonitorChartBase
     {

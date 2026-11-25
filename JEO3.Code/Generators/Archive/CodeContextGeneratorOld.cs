@@ -11,24 +11,24 @@ namespace JEO3.Code
         #endregion
 
         #region Generate
-        public static List<GeneratedFile> GenerateAllTableFiles(DatabaseContext ctx, string nameSpace, QueryGenerationResult result, bool useAttributes = false)
+        public static List<GeneratedFile> GenerateAllTableFiles(DatabaseContext ctx, CodeGenerationSettings settings, QueryGenerationResult result)
         {
             var tableAliases = BuildTableAliases(ctx.Tables);
-            return GenerateAllTableFiles(ctx, ctx.Tables, nameSpace, result, tableAliases, useAttributes);
+            return GenerateAllTableFiles(ctx, settings, ctx.Tables, result, tableAliases);
         }
-        public static List<GeneratedFile> GenerateAllTableFiles(DatabaseContext ctx, IEnumerable<ITable> tables, string nameSpace, QueryGenerationResult result, bool useAttributes = false)
+        public static List<GeneratedFile> GenerateAllTableFiles(DatabaseContext ctx, CodeGenerationSettings settings, IEnumerable<ITable> tables, QueryGenerationResult result)
         {
             var tableAliases = BuildTableAliases(tables);
-            return GenerateAllTableFiles(ctx, tables, nameSpace, result, tableAliases, useAttributes);
+            return GenerateAllTableFiles(ctx, settings, tables, result, tableAliases);
         }
-        public static List<GeneratedFile> GenerateAllTableFiles(DatabaseContext ctx, IEnumerable<ITable> tables, string nameSpace, QueryGenerationResult result, Dictionary<(string Schema, string Name), string> tableAliases, bool useAttributes = false)
+        public static List<GeneratedFile> GenerateAllTableFiles(DatabaseContext ctx, CodeGenerationSettings settings,IEnumerable<ITable> tables,  QueryGenerationResult result, Dictionary<(string Schema, string Name), string> tableAliases)
         {
             var files = new List<GeneratedFile>();
             var dbSetEntries = new List<(string PropertyName, string TypeName, string SchemaName)>();
 
             foreach (var table in tables)
             {
-                var generator = new TableCodeGenerator(ctx, table, nameSpace, useAttributes);
+                var generator = new TableCodeGenerator(ctx, table, settings);
                 var classCode = generator.GenerateTableCode(result);
                 var typeName = tableAliases[(table.SchemaName, table.Name)];
 
@@ -36,7 +36,7 @@ namespace JEO3.Code
                 dbSetEntries.Add((Pluralize(typeName), typeName, table.SchemaName));
             }
 
-            files.Insert(0, new GeneratedFile("GeneratedDbContext", nameSpace, GenerateContextClass(nameSpace, dbSetEntries)));
+            files.Insert(0, new GeneratedFile("GeneratedDbContext", settings.Namespace, GenerateContextClass(settings.Namespace, dbSetEntries)));
 
             return files;
         }

@@ -13,6 +13,9 @@ namespace JEO3.Diagrams
         {
             var quikGraph = new BidirectionalGraph<NodeModel, Edge<NodeModel>>();
 
+            var w = Constants.GetDefaultWidth(parameters.DiagramType);
+            var h = Constants.GetDefaultHeight(parameters.DiagramType);
+
             foreach (var node in diagram.Nodes)
             {
                 quikGraph.AddVertex(node);
@@ -37,7 +40,7 @@ namespace JEO3.Diagrams
 
             var sizes = diagram.Nodes.ToDictionary(
                 node => node,
-                node => new GraphShape.Size(node.Size?.Width ?? 100, node.Size?.Height ?? 40)
+                node => new GraphShape.Size(node.Size?.Width ?? w, node.Size?.Height ?? h)
             );
 
             var context = new LayoutContext<NodeModel, Edge<NodeModel>, BidirectionalGraph<NodeModel, Edge<NodeModel>>>(
@@ -61,18 +64,18 @@ namespace JEO3.Diagrams
 
             // Map node coordinates and physical sizes into a GraphShape Rect layout dictionary
             var rectangles = algorithm.VerticesPositions.ToDictionary(
-                kvp => (TableNodeModel)kvp.Key,
+                kvp => (BaseNodeModel)kvp.Key,
                 kvp => new GraphShape.Rect(
                     kvp.Value.X,
                     kvp.Value.Y,
-                    (int)(kvp.Key.Size?.Width ?? 100),
-                    (int)(kvp.Key.Size?.Height ?? 40)
+                    (int)(kvp.Key.Size?.Width ?? w),
+                    (int)(kvp.Key.Size?.Height ?? h)
                 )
             );
 
             //// 2. Pass the rectangles directly into the FSAAlgorithm constructor
             //var overlapParameters = new OverlapRemovalParameters { HorizontalGap = 30, VerticalGap = 30 };
-            //var overlapAlgorithm = new FSAAlgorithm<QueryTableNodeModel>(rectangles, overlapParameters);
+            //var overlapAlgorithm = new FSAAlgorithm<QueryBaseNodeModel>(rectangles, overlapParameters);
 
             //// 3. Execute the Force-directed Semantic Adjustment (FSA) pipeline
             //overlapAlgorithm.Compute();
@@ -82,7 +85,7 @@ namespace JEO3.Diagrams
             //{
             //    foreach (var kvp in overlapAlgorithm.Rectangles)
             //    {
-            //        QueryTableNodeModel uiComponentNode = kvp.Key;
+            //        QueryBaseNodeModel uiComponentNode = kvp.Key;
             //        GraphShape.Rect safeBox = kvp.Value;
 
             //        uiComponentNode.SetPosition(safeBox.X, safeBox.Y);

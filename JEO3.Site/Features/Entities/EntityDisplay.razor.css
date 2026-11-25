@@ -1,0 +1,15 @@
+
+.entity-tab-pane-wrapper,
+.tab-pane-wrapper {
+    height: calc(100% - 50px);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+}
+
+.entity-tab-pane-wrapper {
+    height: calc(100% - 10px);
+    padding-right: 15px;
+}

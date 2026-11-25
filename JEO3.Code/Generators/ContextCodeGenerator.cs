@@ -17,32 +17,6 @@ public sealed class ContextCodeGenerator
 {
     #region Properties
 
-    #region Attibutes
-    private string TABLE_ATTR => @"
-namespace " + Output.Namespace + @"
-{
-    [AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
-    public class JeoTable : Attribute
-    {
-        public string Name { get; }
-        public string Schema { get; set; } = ""dbo"";
-        public JeoTable(string name) => this.Name = name;
-    }
-}";
-    private string KEY_ATTR => @"
-namespace " + Output.Namespace + @"
-{
-    [AttributeUsage(AttributeTargets.Property, AllowMultiple = false)]
-    public class JeoKey : Attribute
-    {
-        public string Name { get; set; } = string.Empty;
-        public bool IsPrimaryKey { get; set; }
-        public bool IsForeignKey { get; set; }
-        public bool IsDbGenerated { get; set; } // e.g., IDENTITY or Default values
-    }
-}";
-    #endregion
-
     #region Generation Constants
     private const string NewLine = "\r\n";
     private const string Using = "using";
@@ -50,39 +24,45 @@ namespace " + Output.Namespace + @"
     private const string PublicClass = "public class ";
     private const string Navigation = "public virtual";
     private const string PropertyAccessor = "{ get; set; }";
+    private const string ParentAttribute = "[JeoParent]";
     #endregion
 
     #region State
-    private readonly IDatabaseProvider provider;
-    private readonly CodeGenOutputMapping Output;
-    private DatabaseContext context { get; set; } = null!;
-    private Dictionary<(string Schema, string Name), string> tableAliases { get; set; } = [];
+    private DatabaseContext _context { get; set; } = null!;
+    private CodeGenerationSettings _settings;
+    private readonly CodeOutputMapping _output;
+    private Dictionary<(string Schema, string Name), string> _tableAliases { get; set; } = [];
     #endregion
 
     #endregion
 
     #region Initialization
-    public ContextCodeGenerator(IDatabaseProvider provider, string outputPath)
+    public ContextCodeGenerator(IDatabaseProvider provider)
     {
-        this.provider = provider;
-        Output = new CodeGenOutputMapping(outputPath);
+        this._settings = new CodeGenerationSettings();
+        _output = new CodeOutputMapping(_settings.OutputDataFilepath);
     }
-    public async Task LoadContext()
+    public ContextCodeGenerator(IDatabaseProvider provider, CodeGenerationSettings settings)
     {
-        context = await DatabaseContextFactory.GetContext(provider);
+        this._settings = settings;
+        _output = new CodeOutputMapping(_settings.OutputDataFilepath);
     }
     #endregion
 
     #region Entry Point
     public async Task GenerateCode()
     {
-        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(_context);
 
-        CreateDirectories();
         BuildTableAliases();
-        ExportMetadata();
 
-        foreach (var table in context.Tables.OrderBy(t => t.SchemaName).ThenBy(t => t.Name))
+        if (this._settings.OutputDataToFilesystem)
+        {
+            CreateDirectories();
+            ExportMetadata();
+        }
+
+        foreach (var table in _context.Tables.OrderBy(t => t.SchemaName).ThenBy(t => t.Name))
         {
             GenerateQuery(table);
             {
@@ -94,54 +74,18 @@ namespace " + Output.Namespace + @"
     }
     private void BuildTableAliases()
     {
-        tableAliases = context.Tables.ToDictionary(
+        _tableAliases = _context.Tables.ToDictionary(
             table => (table.SchemaName, table.Name),
-            table => table.Columns.Any(column => column.Name == table.Name)
-                ? $"{SanitizeIdentifier(table.Name)}Entity"
-                : SanitizeIdentifier(table.Name));
+            table => table.Columns.Any(column => column.Name == table.Name) ? $"{SanitizeIdentifier(table.Name)}Entity" : SanitizeIdentifier(table.Name));
     }
     private void ExportMetadata()
     {
-        WriteCsv(
-            Output.IndexesFolderPath,
-            "Indexes.csv",
-            context.Indexes
-                .OrderBy(index => index.SchemaName)
-                .ThenBy(index => index.Name)
-                .ThenBy(index => index.IndexId));
-
-        WriteCsv(
-            Output.MissingIndexesFolderPath,
-            "MissingIndexes.csv",
-            context.MissingIndexes
-                .OrderBy(index => index.SchemaName)
-                .ThenBy(index => index.TableName));
-
-        WriteCsv(
-            Output.TriggersFolderPath,
-            "Triggers.csv",
-            context.Triggers.OrderBy(trigger => trigger.Name));
-
-        WriteCsv(
-            Output.ViewsFolderPath,
-            "Views.csv",
-            context.Views
-                .OrderBy(view => view.SchemaName)
-                .ThenBy(view => view.Name));
-
-        WriteCsv(
-            Output.ProceduresFolderPath,
-            "Procedures.csv",
-            context.Procedures
-                .OrderBy(procedure => procedure.SchemaName)
-                .ThenBy(procedure => procedure.Name));
-
-        WriteCsv(
-            Output.UDTFolderPath,
-            "UserDefinedTypes.csv",
-            context.UserDefinedTypes
-                .OrderBy(type => type.SchemaName)
-                .ThenBy(type => type.Name));
+        WriteCsv(_output.IndexesFolderPath, "Indexes.csv", _context.Indexes.OrderBy(index => index.SchemaName).ThenBy(index => index.Name).ThenBy(index => index.IndexId));
+        WriteCsv(_output.MissingIndexesFolderPath, "MissingIndexes.csv", _context.MissingIndexes.OrderBy(index => index.SchemaName).ThenBy(index => index.TableName));
+        WriteCsv(_output.TriggersFolderPath, "Triggers.csv", _context.Triggers.OrderBy(trigger => trigger.Name));
+        WriteCsv(_output.ViewsFolderPath, "Views.csv", _context.Views.OrderBy(view => view.SchemaName).ThenBy(view => view.Name));
+        WriteCsv(_output.ProceduresFolderPath, "Procedures.csv", _context.Procedures.OrderBy(procedure => procedure.SchemaName).ThenBy(procedure => procedure.Name));
+        WriteCsv(_output.UDTFolderPath, "UserDefinedTypes.csv", _context.UserDefinedTypes .OrderBy(type => type.SchemaName).ThenBy(type => type.Name));
     }
     private static void WriteCsv<T>(string folderPath, string fileName, IEnumerable<T> values)
     {
@@ -151,13 +95,7 @@ namespace " + Output.Namespace + @"
     private void GenerateQuery(ITable table)
     {
         var generator = new DiagramDrivenGraphGenerator();
-        var result = generator.Generate(
-            table,
-            QueryGenerationOptions.GetDefaultGenerationOptions());
-
-        var queryFolder = Path.Combine(Output.QueriesFolderPath, table.SchemaName);
-        EnsureDirectory(queryFolder);
-
+        var result = generator.Generate(table, QueryGenerationOptions.GetDefaultGenerationOptions());
         var events = result.Tracker.Events.Select(eventInfo =>
             $"-- FromTableId: {eventInfo.FromTableId} " +
             $"ToTableId: {eventInfo.ToTableId} " +
@@ -174,21 +112,29 @@ namespace " + Output.Namespace + @"
             query += NewLine + "-- EVENTS:" + NewLine + string.Join(NewLine, events);
         }
 
-        var fileName = SanitizeFileName(table.Name) + ".sql";
-        new FileObject(Path.Combine(queryFolder, fileName)).Create(query);
+        if (this._settings.OutputDataToFilesystem)
+        {
+            var queryFolder = Path.Combine(_output.QueriesFolderPath, table.SchemaName);
+            EnsureDirectory(queryFolder);
+            var fileName = SanitizeFileName(table.Name) + ".sql";
+            new FileObject(Path.Combine(queryFolder, fileName)).Create(query);
+        }
 
         GenerateEntity(table, result);
     }
     private void GenerateEntity(ITable table, QueryGenerationResult result)
     {
-        var schemaPath = Path.Combine(Output.EntitiesFolderPath, table.SchemaName);
-        EnsureDirectory(schemaPath);
-
-        var fileName = SanitizeFileName(table.Name) + ".cs";
-        var filePath = Path.Combine(schemaPath, fileName);
         var code = GenerateTableCode(table, result);
 
-        new FileObject(filePath).Create(code);
+        var schemaPath = Path.Combine(_output.EntitiesFolderPath, table.SchemaName);
+
+        if (this._settings.OutputDataToFilesystem)
+        {
+            EnsureDirectory(schemaPath);
+            var fileName = SanitizeFileName(table.Name) + ".cs";
+            var filePath = Path.Combine(schemaPath, fileName);
+            new FileObject(filePath).Create(code);
+        }
     }
     #endregion
 
@@ -199,29 +145,27 @@ namespace " + Output.Namespace + @"
         var childNamespaces = table.ChildRelations
             .Select(child => child.ColumnPairs.First().ReferencedColumn?.SchemaName)
             .Where(schema => !string.IsNullOrWhiteSpace(schema))
-            .Select(schema => $"{Using} {Output.Namespace}.{schema};");
+            .Select(schema => $"{Using} {_settings.Namespace}.{schema};");
 
         var parentNamespaces = table.ParentRelations
             .Select(parent => parent.ColumnPairs.First().ParentColumn?.SchemaName)
             .Where(schema => !string.IsNullOrWhiteSpace(schema))
-            .Select(schema => $"{Using} {Output.Namespace}.{schema};");
+            .Select(schema => $"{Using} {_settings.Namespace}.{schema};");
 
-        var currentNamespace = $"{Using} {Output.Namespace}.{table.SchemaName};";
+        var currentNamespace = $"{Using} {_settings.Namespace}.{table.SchemaName};";
 
         return childNamespaces
             .Concat(parentNamespaces)
             .Where(value => value != currentNamespace)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(value => value)
-            .Aggregate(
-                new StringBuilder(),
-                (builder, value) => builder.Append(builder.Length == 0 ? value : NewLine + value))
+            .Aggregate(new StringBuilder(), (builder, value) => builder.Append(builder.Length == 0 ? value : NewLine + value))
             .ToString();
     }
     // Namespace
     private string GetNamespaceProperty(ITable table)
     {
-        return $"{Namespace} {Output.Namespace}.{table.SchemaName}";
+        return $"{Namespace} {_settings.Namespace}.{table.SchemaName}";
     }
     // Table
     private string GenerateTableCode(ITable table, QueryGenerationResult result)
@@ -230,11 +174,11 @@ namespace " + Output.Namespace + @"
         {
             var usings = GetUsings(table);
             var ns = usings + NewLine + NewLine + GetNamespaceProperty(table);
-            var cls = GetTableProperty(table, result);
+            var cls = _settings.IncludeTableMetadata ? GetTableProperty(table, result) : string.Empty;
             var columns = table.Columns.Select(GetColumnProperty).ToList();
 
             var code =
-                $"{Using} {Output.Namespace};{NewLine}{NewLine}" +
+                $"{Using} {_settings.Namespace};{NewLine}{NewLine}" +
                 $"{ns}{NewLine}{{{NewLine}" +
                 $"{Indent(cls, 1, true)}" +
                 $"{Indent(string.Join(NewLine, columns), 2, true)}{NewLine}{NewLine}";
@@ -246,65 +190,60 @@ namespace " + Output.Namespace + @"
 
             var parentNavigation = table.ForeignKeys.Select(foreignKey =>
             {
-                var typeName = tableAliases[
-                    (foreignKey.ParentTable.SchemaName, foreignKey.ParentTable.Name)];
-
+                var typeName = _tableAliases[(foreignKey.ParentTable.SchemaName, foreignKey.ParentTable.Name)];
                 var propertyName = typeName;
 
-                if (table.ForeignKeys.Count(x =>
-                        x.ParentTable.Name == foreignKey.ParentTable.Name) > 1)
+                if (table.ForeignKeys.Count(x => x.ParentTable.Name == foreignKey.ParentTable.Name) > 1)
                 {
-                    propertyName = SanitizeIdentifier(
-                        foreignKey.ColumnPairs.First().ReferencedColumnName
-                            .Replace("ID", "", StringComparison.Ordinal)
-                            .Replace("Id", "", StringComparison.Ordinal));
+                    propertyName = SanitizeIdentifier(foreignKey.ColumnPairs.First().ReferencedColumnName
+                        .Replace("ID", "", StringComparison.Ordinal).Replace("Id", "", StringComparison.Ordinal));
                 }
 
                 propertyName = MakeUniqueName(propertyName, takenNames);
 
-                return $"{Navigation} " +
-                       $"{Output.Namespace}.{foreignKey.ParentTable.SchemaName}.{typeName} " +
-                       $"{propertyName} {PropertyAccessor}";
+                return $"{Navigation} " + $"{_settings.Namespace}.{foreignKey.ParentTable.SchemaName}.{typeName} " + $"{propertyName} {PropertyAccessor}";
             });
 
-            code += Indent(
-                string.Join(NewLine, parentNavigation),
-                2,
-                true) + NewLine;
+            if (this._settings.IncludeParentNavigationProperties && this._settings.ParentNavigationPropertyPosition == CodePlacementPosition.Top)
+            {
+                if (_settings.IncludeParentNavigationPropertyAttribute)
+                {
+                    code += Indent(ParentAttribute, 2, true) + NewLine;
+                }
+                code += Indent(string.Join(NewLine, parentNavigation), 2, true) + NewLine;
+            }
 
             var childNavigation = table.ReferencedByForeignKeys
                 .SelectMany(value => value.ColumnPairs)
                 .Select(pair =>
                 {
-                    var typeName = tableAliases[
-                        (pair.ReferencedColumn.Table.SchemaName,
-                         pair.ReferencedColumn.Table.Name)];
+                    var typeName = _tableAliases[(pair.ReferencedColumn.Table.SchemaName, pair.ReferencedColumn.Table.Name)];
 
                     var propertyName = SanitizeIdentifier(pair.ReferencedTableName) + "s";
 
-                    if (table.ReferencedByForeignKeys.Count(x =>
-                            x.ReferencedTable?.Name == pair.ReferencedTableName) > 1)
+                    if (table.ReferencedByForeignKeys.Count(x => x.ReferencedTable?.Name == pair.ReferencedTableName) > 1)
                     {
                         propertyName =
-                            SanitizeIdentifier(
-                                pair.ReferencedColumnName
-                                    .Replace("ID", "", StringComparison.Ordinal)
-                                    .Replace("Id", "", StringComparison.Ordinal))
+                            SanitizeIdentifier(pair.ReferencedColumnName.Replace("ID", "", StringComparison.Ordinal).Replace("Id", "", StringComparison.Ordinal))
                             + SanitizeIdentifier(pair.ReferencedTableName)
                             + "s";
                     }
 
                     propertyName = MakeUniqueName(propertyName, takenNames);
 
-                    return $"{Navigation} " +
-                           $"ICollection<{Output.Namespace}.{pair.ReferencedColumn?.SchemaName}.{typeName}> " +
-                           $"{propertyName} {PropertyAccessor}";
+                    return $"{Navigation} " + $"ICollection<{_settings.Namespace}.{pair.ReferencedColumn?.SchemaName}.{typeName}> " + $"{propertyName} {PropertyAccessor}";
                 });
 
-            code += Indent(
-                string.Join(NewLine, childNavigation),
-                2,
-                true);
+            code += Indent(string.Join(NewLine, childNavigation), 2, true);
+
+            if (this._settings.IncludeParentNavigationProperties && this._settings.ParentNavigationPropertyPosition == CodePlacementPosition.Bottom)
+            {
+                if (_settings.IncludeParentNavigationPropertyAttribute)
+                {
+                    code += Indent(ParentAttribute, 2, true) + NewLine;
+                }
+                code += Indent(string.Join(NewLine, parentNavigation), 2, true) + NewLine;
+            }
 
             code += NewLine + Indent("}", 1, true) + NewLine + "}";
 
@@ -319,7 +258,7 @@ namespace " + Output.Namespace + @"
     // Table Property
     private string GetTableProperty(ITable tbl, QueryGenerationResult result)
     {
-        var coverage = CoverageCalculator.CalculateCoverage(tbl, context.Tables, context.Relations);
+        var coverage = CoverageCalculator.CalculateCoverage(tbl, _context.Tables, _context.Relations);
         const int padding = 20;
         var properTableName = tbl.Columns.Any(v => v.Name == tbl.Name) ? tbl.Name + "Entity" : tbl.Name;
         var cls = $"// {tbl.SchemaName}.{tbl.Name}" + "      (object_id = " + tbl.ObjectId + ")" + NewLine;
@@ -354,7 +293,7 @@ namespace " + Output.Namespace + @"
         var property = string.Empty;
         var isKey = column.IsPrimaryKey || column.IsForeignKey;
 
-        if (isKey)
+        if (_settings.IncludeTableKeyAttributes && isKey)
         {
             var attributes = new List<string>();
 
@@ -387,20 +326,15 @@ namespace " + Output.Namespace + @"
         foreach (var path in GetTopLevelFolderPaths())
             EnsureDirectory(path);
 
-        EnsureDirectory(Output.ProcedureDefinitionsFolderPath);
-        EnsureDirectory(Output.ViewDefinitionsFolderPath);
+        EnsureDirectory(_output.ProcedureDefinitionsFolderPath);
+        EnsureDirectory(_output.ViewDefinitionsFolderPath);
 
-        new FileObject(Path.Combine(Output.AttributesFolderPath, "JeoTable.cs"))
-            .Create(TABLE_ATTR);
+        new FileObject(Path.Combine(_output.AttributesFolderPath, "JeoTable.cs")).Create(CodeAttributes.GetTableAttributeClass(_settings.Namespace));
+        new FileObject(Path.Combine(_output.AttributesFolderPath, "JeoKey.cs")).Create(CodeAttributes.GetKeyAttributeClass(_settings.Namespace));
 
-        new FileObject(Path.Combine(Output.AttributesFolderPath, "JeoKey.cs"))
-            .Create(KEY_ATTR);
-
-        foreach (var schema in context.Tables
-                     .Select(table => table.SchemaName)
-                     .Distinct(StringComparer.Ordinal))
+        foreach (var schema in _context.Tables.Select(table => table.SchemaName).Distinct(StringComparer.Ordinal))
         {
-            EnsureDirectory(Path.Combine(Output.EntitiesFolderPath, schema));
+            EnsureDirectory(Path.Combine(_output.EntitiesFolderPath, schema));
         }
     }
     private static void EnsureDirectory(string path)
@@ -412,26 +346,23 @@ namespace " + Output.Namespace + @"
     }
     private List<string> GetTopLevelFolderPaths() =>
     [
-        Output.AttributesFolderPath,
-        Output.EntitiesFolderPath,
-        Output.ProceduresFolderPath,
-        Output.IndexesFolderPath,
-        Output.QueriesFolderPath,
-        Output.ViewsFolderPath,
-        Output.MissingIndexesFolderPath,
-        Output.TriggersFolderPath,
-        Output.RelationsFolderPath,
-        Output.UDTFolderPath
+        _output.AttributesFolderPath,
+        _output.EntitiesFolderPath,
+        _output.ProceduresFolderPath,
+        _output.IndexesFolderPath,
+        _output.QueriesFolderPath,
+        _output.ViewsFolderPath,
+        _output.MissingIndexesFolderPath,
+        _output.TriggersFolderPath,
+        _output.RelationsFolderPath,
+        _output.UDTFolderPath
     ];
     #endregion
 
     #region Helpers
     private static string MakeUniqueName(string name, ISet<string> takenNames)
     {
-        name = string.IsNullOrWhiteSpace(name)
-            ? "Navigation"
-            : name;
-
+        name = string.IsNullOrWhiteSpace(name) ? "Navigation" : name;
         var candidate = name;
         var suffix = 2;
 
@@ -440,31 +371,19 @@ namespace " + Output.Namespace + @"
 
         return candidate;
     }
-    private static string SanitizeFileName(string name) =>
-        name.Replace(new[] { ".", "-" }, "_");
+    private static string SanitizeFileName(string name) => name.Replace(new[] { ".", "-" }, "_");
     private static string NormalizeGeneratedCode(string code)
     {
-        var lines = code
-            .Split('\n')
-            .Select(line => line.TrimEnd('\r', ' ', '\t'))
-            .Where(line => !string.IsNullOrWhiteSpace(line));
-
+        var lines = code.Split('\n').Select(line => line.TrimEnd('\r', ' ', '\t')).Where(line => !string.IsNullOrWhiteSpace(line));
         return string.Join(NewLine, lines) + NewLine + NewLine;
     }
     private static string Indent(string code, int depth, bool trimEnd)
     {
         var prefix = new string('\t', depth);
-
-        var lines = code
-            .Split('\n')
-            .Select(line => line.Replace("\r", string.Empty))
-            .Select(line => prefix + line);
-
+        var lines = code.Split('\n').Select(line => line.Replace("\r", string.Empty)).Select(line => prefix + line);
         var value = string.Join(NewLine, lines);
 
-        return trimEnd
-            ? value.Trim(' ', '\r', '\n')
-            : value;
+        return trimEnd ? value.Trim(' ', '\r', '\n') : value;
     }
     private static string SanitizeIdentifier(string name)
     {

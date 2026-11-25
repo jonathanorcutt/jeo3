@@ -1,17 +1,17 @@
 .echart-container {
     background: transparent !important;
     width: 250px;
-    height: 250px;
+    height: 230px;
     padding: 0px;
-    margin: -37px 0 0 -37px;
+    margin: -40px 0 0 -40px;
     /*margin: -50px 0 0 -50px;*/
 }
 
 .monitor-panel {
     background: transparent;
     position: absolute;
-    bottom: 20px;
-    right: 10px;
+    bottom: 18px;
+    right: 18px;
     z-index: 999999;
     box-shadow: 20px 40px 90px 20px rgba(0,255,0,.4) inset !important;
     border: 3px solid lime;
@@ -22,7 +22,7 @@
     border-top-right-radius: 110px;
     padding: 0px;
     outline: none !important;
-    width: 200px;
+    width: 195px;
     height: 200px;
     /*animation: insane-glow 1.8s ease-in-out infinite alternate !important;*/
     position: absolute;

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace JEO3.Schema
 {
     public sealed class Index : ObjectBase, IIndex
@@ -16,38 +18,31 @@ namespace JEO3.Schema
         public bool IsCovering { get; internal init; }
         public double? FragmentationPercentage { get; internal init; }
         public long? PageCount { get; internal init; }
-
-        // ============================================================
-        // NAVIGATION
-        // ============================================================
-
+        public bool XmlIndexType { get; internal init; }
+        public string XmlIndexTypeDesc { get; internal init; }
+        public string XmlUsingIndexName { get; internal init; }
         public ITable? Table { get; internal set; }
-
         public IReadOnlyList<IIndexColumn> Columns
         {
             get;
             internal set;
         } = Array.Empty<IIndexColumn>();
-
         public IReadOnlyList<IColumn> KeyColumns
         {
             get;
             internal set;
         } = Array.Empty<IColumn>();
-
         public IReadOnlyList<IColumn> IncludedColumns
         {
             get;
             internal set;
         } = Array.Empty<IColumn>();
-
-
         public override IObject? Parent { get; internal set; }
         public override IEnumerable<IChildGrouping> Children => //Array.Empty<IChildGrouping>();
         new IChildGrouping[]
         {
             new ChildGrouping<IColumn> { Name = "Key Columns", Children = KeyColumns },
             new ChildGrouping<IColumn> { Name = "Included Columns", Children = IncludedColumns }
-    };
+        };
     }
 }

@@ -1,0 +1,31 @@
+﻿@* CLRDiagramTopBar.razor *@
+@namespace JEO3.Site.Dashboard
+@using JEO3.Clr
+
+<div class="dashboard-top-bar-container">
+    <RadzenCard Variant="Variant.Outlined" class="dashboard-config-container dashboard-top-bar">
+        <div class="clr-topbar-inner">
+
+            <div class="clr-topbar-title-block">
+                <div class="clr-topbar-badge-row">
+                    <span class="dashboard-config-label" style="color: var(--rz-warning);">CLR OBJECT GRAPH</span>
+                    <span class="clr-live-pill">ROSLYN IN-MEMORY</span>
+                </div>
+                <span class="clr-topbar-subtitle">
+                    Live .NET type graph compiled &amp; reflected from the active schema
+                </span>
+            </div>
+
+            <div class="clr-topbar-divider"></div>
+
+            <div class="clr-topbar-desc-block">
+                <span class="dashboard-config-label">WHAT YOU ARE LOOKING AT</span>
+                <span class="clr-topbar-desc">
+                    This Diagram represents <b>C# code generated and compiled at runtime</b>.
+                    Every node is a CLR type; every edge is a C# property, collection, etc.
+                </span>
+            </div>
+
+        </div>
+    </RadzenCard>
+</div>

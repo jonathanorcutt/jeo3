@@ -57,7 +57,6 @@ namespace JEO3.Providers
                             dt.Columns.Add(reader.GetName(i), columnType);
                         }
 
-                        // Read rows asynchronously
                         while (await reader.ReadAsync())
                         {
                             var row = dt.NewRow();

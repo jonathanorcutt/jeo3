@@ -1,5 +1,4 @@
 @using JEO3.Site.Components
-@using JEO3.Site.Components.FormControls
 @using JEO3.Site.Components.Icons
 @using JEO3.Site.Dashboard
 @inherits LayoutComponentBase
@@ -7,47 +6,44 @@
 
 @namespace JEO3.Site.Layout
 
-<div class="navbar-container" style="width:100% !important;background-image:url('../img/theme/matrix.apng');background-repeat:no-repeat;background-size:cover;">
+@* <div class="navbar-container" style="width:100% !important;background-image:url('../img/theme/matrix.apng');background-repeat:no-repeat;background-size:cover;"> *@
+<div class="navbar-container" style="width:100%">
 	<RadzenRow AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Start" Gap="0px" Style="height:35px !important">
 		<RadzenColumn Size="8" class="navbar-container-left">
 			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
-				<RadzenSidebarToggle Click="@(async () => { await OnSidebarToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedLeft); })" Style="margin-top:-5px;" />
-				<ImageIcon Width="40" Height="32" Category="ImageIcon.CategoryType.icons" FileName="jeo3-white.png" Class="fa-ml7 fa-mr7" />
-				<span class="navbar-header-label fa-mr10">SQL Visualization Studio</span>
+				<RadzenSidebarToggle Click="@(async () => { await OnSidebarToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedLeft); })" />
+				@* <ImageIcon Width="37" Height="30" Category="ImageIcon.CategoryType.icons" FileName="jeo3-white.png" Class="fa-ml7 fa-mr7 fa-mt3" /> *@
+				<ImageIcon Width="70" Height="20" Category="ImageIcon.CategoryType.icons" FileName="jeo-4.webp" Class="fa-ml10 fa-mr12 fa-pt2" />
+				<span class="navbar-header-label fa-mr10 fa-pt1">SQL Visualization</span>
 				<span class="navbar-header-label-database fa-ml2">@(W.Context?.Provider?.Connection?.Database != null ? "(" + W.Context?.Provider?.Connection?.Database + ")" : "")</span>
 			</RadzenStack>
 		</RadzenColumn>
 		<RadzenColumn Size="4" class="navbar-container-right">
 			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.End" class="navbar-container-right">
-			              
-                <button type="button" @onclick="ShowSchemaNavigationDialog" title="View Schema Navigation Help" class="info-icon-btn" style="margin: 0px 15px 0px 0px">
-                   <VSIcon Type="VSIconType.VSIcons" Name="StatusHelp_cyan_16x" Width="16" Height="16" Extension="ImageType.png" Class=""></VSIcon>
-                </button>
-                  
-                <button type="button" @onclick="ShowJeo3MetricDialog" title="View JEO3 Metric Definition" class="info-icon-btn" style="margin: 0px 15px 0px 0px">
-                   <VSIcon Type="VSIconType.VSIcons" Name="StatusInformation_cyan_16x" Width="16" Height="16" Extension="ImageType.png" Class=""></VSIcon>
-                </button>
-
+			                 
+@* 
                 <div>
 					<DemoLinks></DemoLinks>
-				</div>
-				<div>
+				</div> *@
+@* 				<div>
 					<ProjectCountdown Label="Age" StartTime="@(new DateTime(2026, 5, 26, 15, 48, 0))" />
-				</div>
+				</div> *@
 				<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center">
-					<RadzenLabel Text="" Style="font-variant:small-caps; color: #a0a0a0; font-size: 11px;"></RadzenLabel>
-					<ToggleSwitch @bind-Value="@W.UI.Appearance.ShowMonitorGauge" Label="Gauge" Change="@(async (val) => { await OnGaugeToggleClicked.InvokeAsync(val); })" />
-				</RadzenStack>
+					<ToggleSwitch @bind-Value="@W.UI.Appearance.ShowMonitorGauge" Label="GAUGE" Tooltip="Show/Hide SQL Wait Gauge" Change="@(async (val) => { await OnGaugeToggleClicked.InvokeAsync(val); })" />				    
+                </RadzenStack>
+                <RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center">
+                    <ToggleSwitch Label="ANIMATION" @bind-Value="@_bobVisible" Change="@(async () => { await JS.InvokeVoidAsync("setElementDisplayType", new string[] { "bob", (_bobVisible ? "block" : "none") }); })" />
+                </RadzenStack>
 				<a href="https://github.com/jonathanorcutt/jeo3" target="_blank" rel="noopener noreferrer" class="github-admin-badge">
 					<i class="rz-icon-element rzi">
 						<IconGithub />
 					</i>
 				</a>
 				<RadzenColorPicker Value="@W.UI.Appearance.ActivePrimaryColor"
-								   ShowButton="false"
+								   ShowButton="false"y
 								   Change="@(async (hex) => { await OnGlobalThemeColorChanged(hex); DialogService.Close(); })"
 								   class="navbar-right-colorpicker" />
-				<div class="fa-mr15 fa-mt7">
+				<div class="fa-mr8 fa-mt5">
 					<RadzenSidebarToggle Icon="fullscreen" Click="FullScreenClicked" />
 				</div>
 				<Costello @ref="@_costello" />
@@ -59,10 +55,11 @@
 
 @code
 {
-									   
+
+    private bool _bobVisible { get; set; } = true; 
     private async Task ShowJeo3MetricDialog()
-{
-    await DialogService.OpenAsync(" ", ds => @<RadzenStack Gap="0" Style="min-width: 400px; max-width: 600px;">
+    {
+        await DialogService.OpenAsync(" ", ds => @<RadzenStack Gap="0" Style="min-width: 400px; max-width: 600px;">
 
         <div style="padding: 1.5rem 1.5rem 1rem; background: linear-gradient(135deg, #202938 0%, #151922 100%); border-bottom: 2px solid #e6b94a;">
 
@@ -123,85 +120,5 @@
         Style = "border-radius: 10px; overflow: hidden;"
     });
 }
-
-    private async Task ShowSchemaNavigationDialog()
-    {
-        await DialogService.OpenAsync("SCHEMA NAVIGATION", ds =>
-        @<div class="schema-nav-docs">
-
-            <div class="schema-nav-hero">
-                <div class="schema-nav-image">
-                    <img src="../img/docs/tablesnav.png"
-                         alt="JEO3 database navigation pane"
-                         class="schema-nav-screenshot" />
-                </div>
-
-                <div class="schema-nav-copy">
-                    <div class="schema-nav-eyebrow">
-                        <span>JEO3</span> / DATABASE INTELLIGENCE
-                    </div>
-
-                    <h3>Know Your Schema.</h3>
-                    <p class="schema-nav-lead">
-                        Two views. Three levels of metadata.
-                        One live database model.
-                    </p>
-
-                    <div class="schema-nav-section">
-                        <h4>01 / OBJECT EXPLORER</h4>
-                        <p>
-                            Browse the database through the hierarchical
-                            object tree, or switch to the flat Tables view
-                            to navigate directly through the table inventory.
-                        </p>
-                    </div>
-
-                    <div class="schema-nav-section">
-                        <h4>02 / TABLES</h4>
-                        <p>
-                            Inspect table metadata in the grid. Select a table
-                            to drive the related column views.
-                        </p>
-                    </div>
-
-                    <div class="schema-nav-section">
-                        <h4>03 / COLUMNS &amp; ALL COLUMNS</h4>
-                        <p>
-                            Columns shows the selected table's column metadata.
-                            All Columns exposes the broader column inventory
-                            and automatically filters to the selected table's
-                            primary-key column name.
-                        </p>
-                    </div>
-
-                    <div class="schema-nav-callout">
-                        <span class="schema-nav-mark">◆</span>
-                        <span>
-                            <strong>GO DEEPER</strong>
-                            <br />
-                            The navigation pane is only the entry point.
-                            The metadata grids expose substantially more
-                            detail than the initial tree view.
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="schema-nav-footer">
-                <span>EXPLORE THE STRUCTURE. FOLLOW THE RELATIONSHIPS.</span>
-                <button class="btn btn-primary"
-                        @onclick="() => DialogService.Close()">
-                    GOT IT
-                </button>
-            </div>
-        </div>,
-        new DialogOptions()
-        {
-            CloseDialogOnOverlayClick = true,
-            ShowClose = true,
-            Width = "760px",
-            CssClass = "schema-nav-dialog"
-        });
-    }
 
 }

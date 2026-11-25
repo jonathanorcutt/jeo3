@@ -1,15 +1,12 @@
-﻿
-/* 
---------------------------------------------------------------------------------------------
---------------------------------------    JEO3  ----------------------------------------
---------------------------------------------------------------------------------------------
-*/
+﻿/* --------------------------------------    JEO3  ---------------------------------------- */
 
 :root {
     /* JEO Preferred Styles */
-    --jeo-primary: rgba(100, 124, 100, 1);
+    --jeo-primary: rgba(0, 0, 0, .8); /*var(--rz-primary);*/ /*rgba(100, 124, 100, 1);*/
     --jeo-dark: color-mix(in srgb, var(--jeo-primary) 99%, white);
     --jeo-bright: oklch(from var(--jeo-primary) calc(l + 0.25) c h);
+    --jeo-border-teal: rgba(79, 209, 197, .6);
+    --jeo-accent-fk: rgb(79, 209, 197);
     --jeo-rz-5: color-mix(in srgb, color-mix(in srgb, var(--jeo-primary) 5%, white) 10%, transparent);
     --jeo-rz-15: color-mix(in srgb, color-mix(in srgb, var(--jeo-primary) 15%, white) 20%, transparent);
     --jeo-rz-25: color-mix(in srgb, color-mix(in srgb, var(--jeo-primary) 15%, white) 50%, transparent);
@@ -64,6 +61,13 @@
     --jeo-gradient-orange-stop-5: rgb(255, 133, 0, 0.9);
     --jeo-gradient-orange-stop-6: rgb(255, 133, 0, 1);
     /* -- */
+    --jeo-gradient-yellow-stop-1: rgba(150, 150, 0, 0.8);
+    --jeo-gradient-yellow-stop-2: rgb(170, 170, 0, 0.8);
+    --jeo-gradient-yellow-stop-3: rgb(190, 190, 0, 0.8);
+    --jeo-gradient-yellow-stop-4: rgb(210, 210, 0, 0.8);
+    --jeo-gradient-yellow-stop-5: rgb(230, 230, 0, 0.9);
+    --jeo-gradient-yellow-stop-6: rgb(250, 250, 0, 1);
+    /* -- */
     --jeo-gradient-silver-stop-1: rgba(255, 255, 255, 1);
     --jeo-gradient-silver-stop-2: rgba(235, 235, 235, 1);
     --jeo-gradient-silver-stop-3: rgba(215, 215, 215, 1);
@@ -85,12 +89,26 @@
     --jeo-gradient-black-stop-5: rgba(70, 70, 70, 0.7);
     --jeo-gradient-black-stop-6: rgba(85, 85, 85, 0.7);
     /* -- */
+    --jeo-gradient-black-darker-stop-1: rgba(10, 10, 10, .95);
+    --jeo-gradient-black-darker-stop-2: rgba(25, 25, 25, .95);
+    --jeo-gradient-black-darker-stop-3: rgba(35, 35, 35, .85);
+    --jeo-gradient-black-darker-stop-4: rgba(42, 42, 42, .85);
+    --jeo-gradient-black-darker-stop-5: rgba(55, 55, 55, .8);
+    --jeo-gradient-black-darker-stop-6: rgba(60, 60, 60, .8);
+    /* -- */
     --jeo-gradient-dark-stop-1: rgba(0, 0, 0, 0.8);
     --jeo-gradient-dark-stop-2: rgba(10, 10, 10, 0.7);
     --jeo-gradient-dark-stop-3: rgba(20, 20, 20, 0.7);
     --jeo-gradient-dark-stop-4: rgba(30, 30, 30, 0.7);
     --jeo-gradient-dark-stop-5: rgba(40, 40, 40, 0.7);
     --jeo-gradient-dark-stop-6: rgba(45, 45, 45, 0.8);
+    /* -- */
+    --jeo-gradient-darkgray-stop-1: rgba(50, 50, 50, 0.8);
+    --jeo-gradient-darkgray-stop-2: rgba(60, 60, 60, 0.7);
+    --jeo-gradient-darkgray-stop-3: rgba(70, 70, 70, 0.7);
+    --jeo-gradient-darkgray-stop-4: rgba(80, 80, 80, 0.7);
+    --jeo-gradient-darkgray-stop-5: rgba(90, 90, 90, 0.7);
+    --jeo-gradient-darkgray-stop-6: rgba(100, 100, 100, 0.7);
     /* -- */
     --jeo-gradient-cornflowerblue-stop-1: rgba(0, 72, 207, .7);
     --jeo-gradient-cornflowerblue-stop-2: rgba(0, 72, 207, 1);
@@ -106,156 +124,50 @@
     --jeo-gradient-pink-stop-5: rgba(255, 105, 245, 1);
     --jeo-gradient-pink-stop-6: rgba(255, 133, 233, 1);
     /* -- */
-    --jeo-gradient-rz-stop-6: color-mix(in srgb, var(--rz-primary) 72%, black);
-    --jeo-gradient-rz-stop-5: color-mix(in srgb, var(--rz-primary) 75%, black);
-    --jeo-gradient-rz-stop-4: color-mix(in srgb, var(--rz-primary) 80%, black);
-    --jeo-gradient-rz-stop-3: color-mix(in srgb, var(--rz-primary) 85%, black);
-    --jeo-gradient-rz-stop-2: color-mix(in srgb, var(--rz-primary) 89%, black);
-    --jeo-gradient-rz-stop-1: color-mix(in srgb, var(--rz-primary) 93%, black);
-    --jeo-gradient-rz-light-stop-6: color-mix(in srgb, var(--rz-primary) 47%, darkslategray);
-    --jeo-gradient-rz-light-stop-5: color-mix(in srgb, var(--rz-primary) 56%, darkslategray);
-    --jeo-gradient-rz-light-stop-4: color-mix(in srgb, var(--rz-primary) 65%, darkslategray);
-    --jeo-gradient-rz-light-stop-3: color-mix(in srgb, var(--rz-primary) 76%, darkslategray);
-    --jeo-gradient-rz-light-stop-2: color-mix(in srgb, var(--rz-primary) 87%, darkslategray);
-    --jeo-gradient-rz-light-stop-1: color-mix(in srgb, var(--rz-primary) 95%, darkslategray);
+    --jeo-gradient-rz-stop-6: color-mix(in srgb, var(--jeo-primary) 72%, black);
+    --jeo-gradient-rz-stop-5: color-mix(in srgb, var(--jeo-primary) 75%, black);
+    --jeo-gradient-rz-stop-4: color-mix(in srgb, var(--jeo-primary) 80%, black);
+    --jeo-gradient-rz-stop-3: color-mix(in srgb, var(--jeo-primary) 85%, black);
+    --jeo-gradient-rz-stop-2: color-mix(in srgb, var(--jeo-primary) 89%, black);
+    --jeo-gradient-rz-stop-1: color-mix(in srgb, var(--jeo-primary) 93%, black);
     /* -- */
-    --jeo-gradient-rz-2-stop-6: color-mix(in srgb, var(--rz-primary) 90%, white);
-    --jeo-gradient-rz-2-stop-5: color-mix(in srgb, var(--rz-primary) 92%, white);
-    --jeo-gradient-rz-2-stop-4: color-mix(in srgb, var(--rz-primary) 92%, white);
-    --jeo-gradient-rz-2-stop-3: color-mix(in srgb, var(--rz-primary) 94%, white);
-    --jeo-gradient-rz-2-stop-2: color-mix(in srgb, var(--rz-primary) 96%, white);
-    --jeo-gradient-rz-2-stop-1: color-mix(in srgb, var(--rz-primary) 99%, white);
+    --jeo-gradient-rz-light-stop-6: color-mix(in srgb, var(--jeo-primary) 47%, darkslategray);
+    --jeo-gradient-rz-light-stop-5: color-mix(in srgb, var(--jeo-primary) 56%, darkslategray);
+    --jeo-gradient-rz-light-stop-4: color-mix(in srgb, var(--jeo-primary) 65%, darkslategray);
+    --jeo-gradient-rz-light-stop-3: color-mix(in srgb, var(--jeo-primary) 76%, darkslategray);
+    --jeo-gradient-rz-light-stop-2: color-mix(in srgb, var(--jeo-primary) 87%, darkslategray);
+    --jeo-gradient-rz-light-stop-1: color-mix(in srgb, var(--jeo-primary) 95%, darkslategray);
+    /* -- */
+    --jeo-gradient-rz-2-stop-6: color-mix(in srgb, var(--jeo-primary) 90%, white);
+    --jeo-gradient-rz-2-stop-5: color-mix(in srgb, var(--jeo-primary) 92%, white);
+    --jeo-gradient-rz-2-stop-4: color-mix(in srgb, var(--jeo-primary) 92%, white);
+    --jeo-gradient-rz-2-stop-3: color-mix(in srgb, var(--jeo-primary) 94%, white);
+    --jeo-gradient-rz-2-stop-2: color-mix(in srgb, var(--jeo-primary) 96%, white);
+    --jeo-gradient-rz-2-stop-1: color-mix(in srgb, var(--jeo-primary) 99%, white);
     /* -- */
     --jeo-gradient-primary: linear-gradient(0deg, var(--jeo-gradient-primary-stop-1) 0%, var(--jeo-gradient-primary-stop-2) 25%, var(--jeo-gradient-primary-stop-3) 45%, var(--jeo-gradient-primary-stop-4) 65%, var(--jeo-gradient-primary-stop-5) 85%, var(--jeo-gradient-primary-stop-6) 100%);
     --jeo-gradient-green: linear-gradient(0deg, var(--jeo-gradient-green-stop-1) 0%, var(--jeo-gradient-green-stop-2) 25%, var(--jeo-gradient-green-stop-3) 45%, var(--jeo-gradient-green-stop-4) 65%, var(--jeo-gradient-green-stop-5) 85%, var(--jeo-gradient-green-stop-6) 100%);
     --jeo-gradient-blue: linear-gradient(0deg, var(--jeo-gradient-blue-stop-1) 0%, var(--jeo-gradient-blue-stop-2) 25%, var(--jeo-gradient-blue-stop-3) 50%, var(--jeo-gradient-blue-stop-4) 75%, var(--jeo-gradient-blue-stop-5) 100%);
     --jeo-gradient-red: linear-gradient(0deg, var(--jeo-gradient-red-stop-1) 0%, var(--jeo-gradient-red-stop-2) 25%, var(--jeo-gradient-red-stop-3) 50%, var(--jeo-gradient-red-stop-4) 75%, var(--jeo-gradient-red-stop-5) 100%);
     --jeo-gradient-orange: linear-gradient(0deg, var(--jeo-gradient-orange-stop-1) 0%, var(--jeo-gradient-orange-stop-2) 25%, var(--jeo-gradient-orange-stop-3) 45%, var(--jeo-gradient-orange-stop-4) 65%, var(--jeo-gradient-orange-stop-5) 85%, var(--jeo-gradient-orange-stop-6) 100%);
+    --jeo-gradient-yellow: linear-gradient(0deg, var(--jeo-gradient-yellow-stop-1) 0%, var(--jeo-gradient-yellow-stop-2) 25%, var(--jeo-gradient-yellow-stop-3) 45%, var(--jeo-gradient-yellow-stop-4) 65%, var(--jeo-gradient-yellow-stop-5) 85%, var(--jeo-gradient-yellow-stop-6) 100%);
     --jeo-gradient-silver: linear-gradient(0deg, var(--jeo-gradient-silver-stop-1) 0%, var(--jeo-gradient-silver-stop-2) 20%, var(--jeo-gradient-silver-stop-3) 40%, var(--jeo-gradient-silver-stop-4) 60%, var(--jeo-gradient-silver-stop-5) 80%, var(--jeo-gradient-silver-stop-6) 100%);
     --jeo-gradient-violet: linear-gradient(0deg, var(--jeo-gradient-violet-stop-1) 0%, var(--jeo-gradient-violet-stop-2) 25%, var(--jeo-gradient-violet-stop-3) 45%, var(--jeo-gradient-violet-stop-4) 65%, var(--jeo-gradient-violet-stop-5) 85%, var(--jeo-gradient-violet-stop-6) 100%);
     --jeo-gradient-black: linear-gradient(0deg, var(--jeo-gradient-black-stop-1) 0%, var(--jeo-gradient-black-stop-2) 25%, var(--jeo-gradient-black-stop-3) 45%, var(--jeo-gradient-black-stop-4) 65%, var(--jeo-gradient-black-stop-5) 85%, var(--jeo-gradient-black-stop-6) 100%);
+    --jeo-gradient-black-darker: linear-gradient(0deg, var(--jeo-gradient-black-darker-stop-1) 0%, var(--jeo-gradient-black-darker-stop-2) 25%, var(--jeo-gradient-black-darker-stop-3) 45%, var(--jeo-gradient-black-darker-stop-4) 65%, var(--jeo-gradient-black-darker-stop-5) 85%, var(--jeo-gradient-black-darker-stop-6) 100%);
     --jeo-gradient-dark: linear-gradient(0deg, var(--jeo-gradient-dark-stop-1) 0%, var(--jeo-gradient-dark-stop-2) 25%, var(--jeo-gradient-dark-stop-3) 45%, var(--jeo-gradient-dark-stop-4) 65%, var(--jeo-gradient-dark-stop-5) 85%, var(--jeo-gradient-dark-stop-6) 100%);
+    --jeo-gradient-darkgray: linear-gradient(0deg, var(--jeo-gradient-darkgray-stop-1) 0%, var(--jeo-gradient-darkgray-stop-2) 25%, var(--jeo-gradient-darkgray-stop-3) 45%, var(--jeo-gradient-darkgray-stop-4) 65%, var(--jeo-gradient-darkgray-stop-5) 85%, var(--jeo-gradient-darkgray-stop-6) 100%);
     --jeo-gradient-cornflowerblue: linear-gradient(0deg, var(--jeo-gradient-cornflowerblue-stop-1) 0%, var(--jeo-gradient-cornflowerblue-stop-2) 25%, var(--jeo-gradient-cornflowerblue-stop-3) 45%, var(--jeo-gradient-cornflowerblue-stop-4) 65%, var(--jeo-gradient-cornflowerblue-stop-5) 85%, var(--jeo-gradient-cornflowerblue-stop-6) 100%);
     --jeo-gradient-pink: linear-gradient(0deg, var(--jeo-gradient-pink-stop-1) 0%, var(--jeo-gradient-pink-stop-2) 25%, var(--jeo-gradient-pink-stop-3) 45%, var(--jeo-gradient-pink-stop-4) 65%, var(--jeo-gradient-pink-stop-5) 85%, var(--jeo-gradient-pink-stop-6) 100%);
     --jeo-gradient-rz: linear-gradient(0deg, var(--jeo-gradient-rz-stop-1) 0%, var(--jeo-gradient-rz-stop-2) 25%, var(--jeo-gradient-rz-stop-3) 45%, var(--jeo-gradient-rz-stop-4) 65%, var(--jeo-gradient-rz-stop-5) 85%, var(--jeo-gradient-rz-stop-6) 100%);
     --jeo-gradient-rz-light: linear-gradient(0deg, var(--jeo-gradient-rz-light-stop-1) 10%, var(--jeo-gradient-rz-light-stop-2) 25%, var(--jeo-gradient-rz-light-stop-3) 45%, var(--jeo-gradient-rz-light-stop-4) 65%, var(--jeo-gradient-rz-light-stop-5) 85%, var(--jeo-gradient-rz-light-stop-6) 90%);
     --jeo-gradient-rz-2: linear-gradient(0deg, var(--jeo-gradient-rz-2-stop-1) 0%, var(--jeo-gradient-rz-2-stop-2) 25%, var(--jeo-gradient-rz-2-stop-3) 45%, var(--jeo-gradient-rz-2-stop-4) 65%, var(--jeo-gradient-rz-2-stop-5) 85%, var(--jeo-gradient-rz-2-stop-6) 100%);
-    /* ------- */
 }
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    GLOBAL    ------------------------------------
---------------------------------------------------------------------------------------------
-    Rather than dragging Bootstrap back in for two rules, cheapest fix is dropping a tiny reset 
-    into landing-layout.css (or better, somewhere global like jeo3.css so the dashboard doesn't 
-    quietly have the same latent issue):
-*/
 
 *, *::before, *::after {
     box-sizing: border-box;
 }
 
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    BRANDING    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-/* JEO3 Logo */
-.jeo-logo {
-    width: 115px;
-    height: 28px;
-    margin-left: -20px;
-}
-
-.github-badge {
-    margin: 0px 0px 0px 0px;
-    font-size: 5pt;
-    height: 15px;
-    width: 25px;
-    padding: 0px 0px 0px 0px;
-}
-
-.github-admin-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 25px !important;
-    padding: 3px 8px;
-    margin-top: 0px;
-    margin-right: 22px;
-    border-radius: 6px;
-    background-color: #1a1f2c;
-    color: #ffffff !important;
-    font-family: "Consolas", "Monaco", monospace;
-    font-size: 8px;
-    font-weight: 500;
-    text-decoration: none !important;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    -webkit-animation: neon2 1.3s ease-in-out infinite alternate;
-    -moz-animation: neon2 1.3s ease-in-out infinite alternate;
-    animation: neon2 5s ease-in-out infinite alternate, horizontal-shake 0.5s ease-in-out;
-}
-
-    .github-admin-badge:hover {
-        background-color: #24292e;
-        /* Classic GitHub Dark */
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-        border-color: rgba(255, 255, 255, 0.25);
-        animation: horizontal-shake 0.5s ease, neon1 0.5s ease-in-out infinite alternate;
-    }
-
-    .github-admin-badge svg {
-        transition: transform 0.1s ease;
-    }
-
-    .github-admin-badge:hover svg {
-        transform: scale(1.15);
-    }
-
-.github-admin-badge-text {
-    font-size: 9pt;
-}
-
-.jeo-smartadmin-link {
-    font-family: "Consolas", "Monaco", monospace;
-    /* Monospace matches the matrix theme background! */
-    font-size: 14px;
-    text-decoration: none !important;
-    padding: 4px 10px;
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.04);
-    transition: all 0.2s ease;
-    display: inline-flex;
-    align-items: center;
-    background: var(--jeo-gradient-silver2);
-    color: red;
-    height: 30px !important;
-    margin-top: 1px;
-}
-    /* Subtle gray for the utility domain */
-    .jeo-smartadmin-link .domain {
-        color: #718096;
-        font-weight: 400;
-    }
-    /* Bold accent for actual repository */
-    .jeo-smartadmin-link .repo {
-        color: #e53e3e;
-        /* Keeps a variant of red theme, but structured */
-        font-weight: 600;
-    }
-    /* Interactive Hover Effect */
-    .jeo-smartadmin-link:hover {
-        background: rgba(229, 62, 62, 0.08);
-        /* Light tint of red theme */
-        box-shadow: inset 0 0 0 1px rgba(229, 62, 62, 0.2);
-    }
-
-        .jeo-smartadmin-link:hover .domain {
-            color: #2d3748;
-        }
-
-/* ---------------- Monaco ------------------ */
 /* Monaco Text Editor*/
 .txtQueryEditor {
     width: 100%;
@@ -263,34 +175,6 @@
     overflow: hidden;
     background: var(--jeo-gradient-black) !important;
     border-bottom: 1px solid #647c64;
-}
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    BOB    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-/* Bob's Parent Container */
-.bob-parent-container-class {
-    position: relative; /* REQUIRED: Acts as the coordinate anchor for Bob's offsets */
-    overflow: visible !important; /* REQUIRED: Allows Bob to sneak outside the bounds to hide/peer */
-}
-
-/* Bob Himself */
-.bob-element-class {
-    position: absolute; /* REQUIRED: Takes him out of document flow so top/left/transforms work */
-    top: 0;
-    left: 0;
-    will-change: transform; /* Performance optimization for buttery smooth Web Animations */
-    /* Crucial for rotations: pivots Bob from his feet rather than his center stomach */
-    transform-origin: bottom center;
-}
-
-/* The Target Widget */
-svg.navigator {
-    margin-bottom: 50px;
-    position: relative; /* Ensures it respects z-index styling layers properly */
-    z-index: 1; /* Baseline layer so Bob's z-index: -1 can slip cleanly underneath */
 }
 
 .bob {
@@ -305,36 +189,7 @@ svg.navigator {
     will-change: transform;
 }
 
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    MATRIX ANIMATION    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-/* matrix theme */
-
-.rain {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: repeating-linear-gradient( 0deg, rgba(0, 255, 0, 0.1) 0, rgba(0, 255, 0, 0.2) 2px, transparent 4px );
-    animation: rain 12s linear infinite;
-    z-index: 1; /* Place it behind the text */
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    mainlayout.css    ------------------------------------
---------------------------------------------------------------------------------------------
-Structure: Left Sidebar (NavMenu), Right Sidebar, TopNavTopBar, Sidebar Toggle btns
-Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferred Colors
---------------------------------------------------------------------------------------------
-*/
-/* Top Nav Bar Silver Horizontal Gradient */
-.titlebar-container {
-    background: var(--jeo-gradient-silver);
-}
+/*----------------------------------    MAINLAYOUT        ------------------------------------*/
 
 .titlebar-right-container {
     display: flex;
@@ -343,157 +198,32 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
     margin-left: auto;
 }
 
-.database-title-container {
-    height: 50px !important;
-    padding-right: 12px;
-}
-
-.rz-header{
-    min-height:35px;
-}
-
-.navbar-container-right,
-.navbar-container-left {
-    height: 35px !important;
-}
-
+/* PROBLEM */
 /* Nav Bar Green Horizontal Gradient */
-
 .navbar-right-colorpicker {
-    width: 42px;
-    height: 30px;
-    padding: 0px 3px 0px 3px;
+    width: 35px;
+    height: 24px;
+    padding: 0px 0px 0px 0px;
     border: 0.1px solid rgba(0, 134, 0, 1);
     background: url("../img/theme/colorwheel.png") no-repeat !important;
     background-size: contain !important;
     background-repeat: no-repeat !important;
     background-position: center !important;
-    background-size: 40px 30px !important;
-    margin-right: 10px;
+    background-size: 35px 30px !important;
+    margin-right: 0px;
 }
-
-/* Sidebar Nav Collapse / Expand */
-.sidebar-left-container {
-    width: 190px !important;
-    display: flex;
-    flex-direction: column;
-    /*transition: width 0.3s ease;*/
-    font-size: 10pt;
-
-    .collapsed {
-        width: 0;
-        overflow: hidden;
-        transform: translateX(-100%);
+    .navbar-right-colorpicker :hover {
+        cursor: pointer;
     }
-}
 
-/* UNUSED in .razor (checked) */
-.sidebar-left-panel-menu-item {
-    font-size: 8pt;
-    font-weight: 700;
-}
+    .navbar-right-colorpicker button {
+        margin-left: -4px !important;
+    }
 
-/* UNUSED in .razor (checked) */
-.sidebar-horizontal-divider {
-    height: 1px;
-    background: #22262e;
-    margin: 4px 0;
-    width: 100%;
-}
-
-.sidebar-right-container {
-    width: 217px;
-    height: 100%;
-}
-
-.sidebar-right-titlebar {
-    background-color: #17191d;
-    color: #ffffff;
-    font-family: Consolas, Monaco, monospace;
-    font-size: 8.5pt;
-    font-weight: bold;
-    padding-top: 5px !important;
-    padding-left: 5px !important;
-    padding-bottom: 5px !important;
-    padding-right: 5px !important;
-    /*border-bottom: 1px solid var(--jeo-border-color);*/
-    border-bottom: 1px solid black;
-    border-left: 1px solid black;
-    border-right: 1px solid black;
-    letter-spacing: 0.5px;
-    display: flex;
-    align-items: center;
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    COSTELLO    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.costello-trigger-container{
-    margin-right:15px;
-}
-.costello-trigger-container button {
-    outline: none;
-    border: none;
-    font-size:14pt;
-    cursor:pointer;
-}
-/*.costello-trigger-container {
-    position: absolute;
-    bottom: 30px;
-    left: 3px;
-    z-index: 10000;
-    height: 20px;
-    background:var(--jeo-primary);
-}*/
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    ERROR BOUNDARY    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    DASHBOARD    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-/* UNUSED in .razor (checked) */
-.dashboard-command-tabs {
-    height: 100% !important;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-}
-
-.dashboard-full-absolute {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-/**/
-
-.tab-pane-wrapper {
-    height: calc(100% - 50px);
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-}
-
-.dialog-content-wrapper {
-    padding: 20px;
-}
+    /*----------------------------------    DASHBOARD    ------------------------------------*/
+    .dialog-content-wrapper {
+        padding: 20px;
+    }
 
 .dialog-body-content {
     color: #333;
@@ -509,97 +239,6 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
 .dialog-footer-wrapper {
     margin-top: 20px;
     text-align: right;
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    DASHBOARD TOP BAR    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-/* UNUSED in .razor (checked) */
-.dashboard-config-section-flex {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.dashboard-config-section-right-start-flex {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.metric-value-wrapper {
-    font-size: 9.5pt;
-    font-weight: bold;
-    color: var(--rz-primary);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.metric-reach-label {
-    text-align: right;
-}
-
-.metric-reach-value {
-    font-size: 8pt;
-}
-
-.info-icon-btn {
-    width: 16px;
-    height: 16px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    color: var(--rz-info);
-    margin: 0 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* UNUSED in .razor (checked) */
-.info-icon-svg {
-    width: 12px;
-    height: 12px;
-    fill: currentColor;
-}
-
-.metric-value-bold {
-    font-size: 9.5pt;
-    font-weight: bold;
-    color: var(--rz-primary);
-}
-
-.dashboard-config-section-right-flex-2 {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.metric-reach-label {
-}
-
-.warning-icon-btn {
-    width: 16px;
-    height: 16px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    color: var(--rz-warning);
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* UNUSED in .razor (checked) */
-.warning-icon-svg {
-    width: 12px;
-    height: 12px;
-    fill: currentColor;
 }
 
 .dialog-stack-wrapper {
@@ -666,11 +305,7 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
     font-weight: 600;
 }
 
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    TABLE NAV    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
+/*----------------------------------    TABLE NAV    ------------------------------------*/
 
 .titlebar-left-wrapper {
     display: flex;
@@ -706,22 +341,6 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
     background-color: var(--jeo-gradient-rz);
 }
 
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    DIAGRAM VIEWER DATABASE    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.diagram-titlebar {
-    border-bottom: 1px solid black;
-}
-
-.titlebar-right-wrapper-gap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
 .toggle-fullscreen-btn {
     height: 22px;
     width: 22px;
@@ -735,126 +354,48 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
     padding: 0;
 }
 
-.icon-small {
-    width: 12px;
-    height: 12px;
-    fill: currentColor;
+/* Highlights the full cell when hovering over the link inside it */
+.link-bold-pointer {
+    color: var(--rz-text-color) !important; 
+}
+/* Highlights the full cell when hovering over the link inside it */
+tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
+    background-color: rgba(0, 100, 255, 0.8) !important;
 }
 
-.diagram-body-scroll {
-    background-color: var(--rz-primary);
+/*----------------------------------    DIAGRAM VIEWERS             ---------------------------*/
+
+.sidebar-inner-wrapper .sidebar-form-group .rz-dropdown {
+    margin-left: 8px;
+    margin-right: 8px;
+}
+.sidebar-inner-wrapper .dynamic-parameter-inline-wrapper {
+    padding-left: 8px;
+    padding-right: 8px;
 }
 
-.diagram-tabs {
-    height: calc(100% - 5px);
-    overflow: hidden;
-    background: var(--jeo-gradient-rz-light);
-}
-
-.diagram-container-full {
-    width: 100%;
-    height: 100%;
-    background-color: white;
-    overflow: hidden;
-    display: flex;
-    flex-direction: row;
-    position: relative;
-}
-
-.diagram-config-sidebar {
-    height: 100%;
-    background-color: var(--rz-panel-background-color, #f5f5f5);
-    transition: width 0.2s ease-in-out, min-width 0.2s ease-in-out;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    position: relative;
-    z-index: 10;
-}
-
-.sidebar-inner-wrapper {
-    width: 240px;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-}
-
-.sidebar-header-row {
+.titlebar-right-wrapper-gap {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px 4px 16px;
-}
-
-.sidebar-content-wrapper {
-    padding: 12px 16px 16px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    overflow-y: auto;
-    flex-grow: 1;
-}
-
-.sidebar-form-group {
-    display: flex;
-    flex-direction: column;
     gap: 6px;
-}
-
-.sidebar-label,
-.sidebar-label-bottom {
-    font-size: 11px;
-    font-weight: bold;
-    text-transform: uppercase;
-    color: var(--rz-text-selection-color);
-}
-
-.sidebar-label {
-}
-
-.sidebar-label-bottom {
-    margin-bottom: 4px;
-}
-
-.dropdown-full-width {
-    width: 100%;
-    height: 32px;
-}
-
-.sidebar-divider {
-    border: none;
-    border-top: 1px solid var(--rz-border-color, #e0e0e0);
-    margin: 4px 0;
-}
-
-.dashboard-config-container {
-    padding-left: 0px !important;
-    padding-right: 0px !important;
 }
 
 .canvas-container {
     flex: 1;
-    /*height: calc(100% - 0px);*/
     height: 100%;
     position: relative;
     overflow: hidden;
-    /*    flex-grow: 1;
-    height: 100%;
-    position: relative;
-    background-color: white;*/
-    /*    background-color: var(--jeo-primary);
-    color: white;
-    width: 90px;
-    height: 30px;
-    margin-top: -3px .sidebar-toggle-expanded {
-    z-index: 20;*/
 }
 
 .canvas-inner {
     flex: 1;
     height: 100%;
     position: relative;
+}
+
+.dropdown-full-width {
+    width: 100%;
+    height: 32px;
 }
 
 .theme-dropdown {
@@ -865,17 +406,7 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
     margin-top: -3px;
 }
 
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    SPLITTER UTILITIES    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.splitter-full-hw-no-border {
-    height: 100%;
-    width: 100%;
-    border: none;
-}
+/*----------------------------------    SPLITTER          ------------------------------------*/
 
 .splitter-full-hw-minheight {
     height: 100%;
@@ -888,243 +419,14 @@ Appearance: Color Picker (--rz-primary), Fullscreen btn, Dark Mode btn, Preferre
     width: 100%;
 }
 
-.splitter-full-hw-border {
-    height: 100%;
-    width: 100%;
-    border: 1px solid rgba(0, 0, 0, .08);
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    CONFIG SECTION    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.config-section-margin-left-40 {
-    margin-left: 40px !important;
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    QUERY EDITOR    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.query-pane-toggle-btn {
-    height: 22px;
-    width: 22px;
-    border: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--rz-white);
-    background-color: var(--jeo-gradient-rz);
-    padding: 0;
-}
-
-.sidebar-header-row-inner {
-    display: flex;
-    align-items: center;
-    padding: 6px 6px 4px 10px;
-}
-
-.sidebar-generation-options-label {
-    font-size: 11px;
-    font-weight: bold;
-    padding-left: 5px;
-    text-transform: uppercase;
-    color: var(--rz-text-color);
-}
-
-.grid-two-col-gap-1 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1px;
-}
-
-.grid-two-col-gap-3 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 3px;
-}
-
-.select-policy-dropdown {
-    height: 26px;
-    padding-bottom: 0px;
-    padding-left: 0px;
-    width: 102px;
-    font-size: 7.5pt !important;
-}
-
-.levels-numeric-input {
-    height: 26px;
-    padding-bottom: 0px;
-    padding-top: 2px;
-    padding-right: 0px;
-    padding-left: 2px;
-    width: 100px;
-    font-size: 9pt;
-}
+/*----------------------------------    QUERY EDITOR    ------------------------------------*/
 
 .sidebar-config-checkbox-label {
     font-size: 8.5pt;
     margin-left: 5px;
     font-weight: bold;
 }
-
-.display-none {
-    display: none;
-}
-
-.annotation-checklist {
-    width: 200px;
-}
-
-.dialog-footer-action-row {
-    margin-top: 5px;
-}
-
-.bottom-controls-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.controls-group-flex {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.omit-select-btn {
-    height: 28px;
-    background: var(--jeo-gradient-orange);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.icon-13 {
-    width: 13px;
-    height: 13px;
-    fill: currentColor;
-}
-
-.textarea-full-flex {
-    width: 100%;
-    height: 100%;
-    flex: 1;
-}
-
-.btn-width-80 {
-    width: 80px;
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    SCHEMA TOOLBOX    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.titlebar-flex-row {
-    display: flex;
-    align-items: center;
-}
-
-.titlebar-label-bold {
-    font-weight: bold;
-}
-
-.titlebar-right-gap {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.pointer-events-none {
-    pointer-events: none;
-}
-
-/*
---------------------------------------------------------------------------------------------
-----------------------------------    JEO GRID    ------------------------------------
---------------------------------------------------------------------------------------------
-*/
-
-.full-height-width {
-    height: 100%;
-    width: 100%;
-}
-
-.link-bold-pointer {
-    font-weight: bolder;
-    cursor: pointer;
-    color: lime !important;
-    min-width: 250px !important;
-    width: 250px !important;
-}
-
-/* Highlights the full cell when hovering over the link inside it */
-tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
-    background-color: rgba(0, 100, 255, 0.8) !important;
-}
-
-.cell-bar-container {
-    display: flex;
-    align-items: center;
-    width: 100%;
-}
-
-.cell-bar-track {
-    width: 100%;
-    background-color: var(--rz-base-300);
-    height: 10px;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-right: 8px;
-}
-
-.cell-text-numeric {
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-}
-
-.cell-text-standard {
-    font-size: 13px;
-}
-
-.navigator-widget-overlay {
-    position: absolute !important;
-    bottom: 10px !important;
-    right: 10px !important;
-    border: 1px solid var(--jeo-gradient-rz) !important;
-    background: grey !important;
-}
-
-.sidebar-config-label-sm {
-    font-size: 8.5pt;
-    margin-left: 5px;
-}
-
-.dialog-flex-column-minheight {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    min-height: 220px;
-}
-
-.padding-left-0 {
-    padding-left: 0px !important;
-}
-
-/*
---------------------------------------------------------------------------------------------
-
-    
-/* LOADING MODAL */
+/* --------------------------------------- LOADING MODALS -------------------------------------------- */
 
 .insane-loading-overlay {
     position: fixed;
@@ -1146,16 +448,17 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     padding: 2px 2px 2px;
     text-align: center;
     border: 1px solid rgba(255,255,255,.16);
-    border-radius: 24px;
+    /*border-radius: 24px;*/
     /*background: linear-gradient( 145deg, rgba(255,255,255,.10), rgba(255,255,255,.025) );*/
     box-shadow: 0 0 40px rgba(140, 70, 255, .25), 0 30px 100px rgba(0,0,0,.65);
     overflow: hidden;
+    background-color:rgba(0,0,0,.9);
     /*background-image: url('../img/theme/matrix.apng');*/
-    background-image: url('../img/theme/StarfieldSimulation.gif');
+    /*background-image: url('../img/theme/StarfieldSimulation.gif');*/
     /*background-image: url('../img/theme/matrix-5.gif');*/
-    background-position: center;
+/*    background-position: center;
     background-size: cover;
-    background-repeat: no-repeat;
+    background-repeat: no-repeat;*/
 }
 
     .insane-loading-card::before {
@@ -1172,7 +475,7 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
         content: "";
         position: absolute;
         inset: 1px;
-        border-radius: 23px;
+        /*border-radius: 23px;*/
         background: #111;
         z-index: -1;
     }
@@ -1189,7 +492,7 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 
 .insane-loading-title {
     font-family: system-ui, sans-serif;
-    font-size: 36px;
+    font-size: 28px;
     font-weight: bolder;
     margin-top: -230px;
     letter-spacing: .14em;
@@ -1206,17 +509,17 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 .insane-loading-subtitle {
     margin-top: 15px;
     color: rgba(255,255,255,.55);
-    font: 26px system-ui, sans-serif;
+    font: 22px system-ui, sans-serif;
     font-family: Consolas;
 }
 
 .insane-spinner {
     position: absolute;
-    top: 5px;
+    top: 25px;
     left: 50%;
     margin-left: 0px;
-    width: 800px;
-    height: 800px;
+    width: 850px;
+    height: 850px;
     transform: translateX(-50%);
     border-radius: 50%;
     border: 2.5px solid transparent;
@@ -1324,7 +627,7 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 }
 
 .cube-label {
-    font-family: NaziTypewriterRegular, 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-weight: bolder;
     font-size: 80pt;
     color: var(--accent-fk);
@@ -1382,6 +685,34 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     animation-delay: 2.3s;
 }
 
+
+/* Progress driven rules */
+
+/* Determinate mode: stop the looping animation, let the inline width drive the bar and ease between reports. */
+.insane-progress-bar.determinate {
+    animation: none;
+    transition: width .3s ease-out;
+}
+
+/* Current item (table name, query, etc.) under the stage label. */
+.insane-loading-detail {
+    margin: 6px auto 0;
+    max-width: 80vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 16px;
+    color: rgba(255,255,255,.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .insane-progress-bar.determinate {
+        transition: none;
+    }
+}
+
+
 .eyebrow {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: 0.8rem;
@@ -1389,66 +720,6 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     text-transform: uppercase;
     color: var(--accent-fk);
     margin: 0;
-}
-
-@keyframes cube-rotate {
-    0% {
-        transform: rotateX(-20deg) rotateY(0deg);
-    }
-
-    100% {
-        transform: rotateX(-20deg) rotateY(360deg);
-    }
-}
-
-@keyframes laser-pulse {
-    0%, 100% {
-        opacity: 0.7;
-        transform: scaleX(0.3);
-    }
-
-    50% {
-        opacity: 1;
-        transform: scaleX(1.6);
-    }
-}
-
-@keyframes pulse-expand {
-    0% {
-        transform: translate(-50%, -50%) scale(0.8);
-        opacity: 0.8;
-    }
-
-    100% {
-        transform: translate(-50%, -50%) scale(1.5);
-        opacity: 0;
-    }
-}
-
-@keyframes ring-expand {
-    0% {
-        transform: translate(-50%, -50%) scale(0.5);
-        opacity: 0.8;
-    }
-
-    100% {
-        transform: translate(-50%, -50%) scale(1.2);
-        opacity: 0;
-    }
-}
-
-.rz-tile-layout-item-header {
-    padding-top: 0px !important;
-    padding-bottom: 0px !important;
-    padding-left: 10px !important;
-}
-
-.rz-tile-layout-item-content {
-    padding: 0px !important;
-}
-
-.rz-tile-layout-item {
-    border-radius: 5px 5px !important;
 }
 
 .pulse-dot {
@@ -1460,74 +731,19 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     animation: neon4 2s ease-in-out infinite alternate, neon5 2s ease-in-out infinite alternate;
 }
 
-@keyframes pulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
-    }
+/* --------------------------------------- TAB CONTROLS -------------------------------------------- */
 
-    70% {
-        box-shadow: 0 0 0 5px rgba(52, 211, 153, 0);
-    }
-
-    100% {
-        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
-    }
-}
-
-/*.main-nav-tabs > .rz-tabview-nav {
-    display: none;
-}*/
-
-.online-indicator {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    background-color: #2ecc71; /* Vibrant green */
-    border-radius: 50%;
-    position: relative;
-}
-
-    /* The glowing effect */
-    .online-indicator::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-color: #2ecc71;
-        border-radius: 50%;
-        z-index: -1;
-        animation: glow 2s infinite ease-in-out;
-    }
-
-/* CSS3 Keyframes */
-@keyframes glow {
-    0% {
-        transform: scale(1);
-        opacity: 1;
-    }
-
-    100% {
-        transform: scale(2.5);
-        opacity: 0;
-    }
-}
-
-/*.main-nav-tabs
-{
-
-}
 .main-nav-tabs li,
-.main-nav-tabs li a,*/
+.main-nav-tabs li a,
 .main-nav-tabs li button {
     letter-spacing: 0px;
 }
 
-.main-nav-tabs li[role="presentation"] {
-    background-color: black;
-    opacity: .9;
-}
+    .main-nav-tabs li[role="presentation"] {
+        background-color: black;
+        opacity: .9;
+        height: 32px;
+    }
 
     .main-nav-tabs li[role="presentation"]:hover {
         opacity: 1;
@@ -1535,93 +751,314 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 
 .main-nav-tabs li:has(button[aria-selected='true']) {
     background-color: #ff0092;
+    border-right-width: 5px !important;
+    border-right-color: var(--jeo-gradient-rz);
 }
 
 .main-nav-tabs .rz-tabview-selected {
     background-color: pink;
 }
 
-.rz-tabview-selected {
-    background-color: pink !important;
-}
-
-.main-nav-tabs li[role="presentation"] {
-    height: 37px;
-}
-
-.diagram-nav-tabs li[role="presentation"] {
-    height:25px;
-}
-
-.rz-tabview-selected {
-    main-nav-tabs border-right-width: 5px !important;
-    border-right-color: var(--jeo-gradient-rz);
-}
-
 .main-nav-tabs li button[role="tab"] {
     width: 100%;
     height: 100%;
 }
-
+.main-nav-tabs li button[role="tab"] span img {
+    margin-top:-7px;
+}
 .main-nav-tabs li.rz-tabview-selected.rz-state-focused {
     background-color: rgba(0, 122, 255, .9) !important;
+}
+
+.main-content-pane-wrapper .main-nav-tabs[aria-orientation="vertical"]{
+    border-right:1px solid rgba(255, 255, 255, 1) !important;
+}
+
+.main-nav-tabs li.nav-category-header {
+    background: var(--jeo-gradient-rz) !important;
+    border: 1px solid rgba(30,30,30,.7);
+    cursor: none;
+    pointer-events: none;
+    margin-left: 0px !important;
+}
+
+    .main-nav-tabs li .nav-category-header button {
+        font-size: 11.75pt !important;
+        font-weight:700;
+        text-align: center !important;            
+    }
+
+.rz-tabview-selected {
+    background-color: pink !important; 
 }
 
 .spinner {
     animation: spin 3.5s linear infinite;
 }
 
-.rz-slider-handle.rz-slider-handle-horizontal {
-    background: var(--jeo-gradient-silver) !important;
-}
-
-/*.echart-container,
-.monitor-panel {
-    width: 100%;
-    height: 100%;
-}*/
-
+/* ----------------------------------- SQL MONITORING ----------------------------------------*/
 .dashboard-monitor-label {
-    font-size: 15pt;
+    font-size: 12pt;
     font-weight: 700;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-family: Ubuntu Mono, Monaco, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace !important;
+    letter-spacing:.7px;
 }
 
-@keyframes spin {
-    0% {
-        transform: rotate(0deg);
+.monitor-panel-title{
+    padding: 0px 0px 0px 0px !important;
+    margin: 5px 0px 5px 0px;
+}
+
+div.rz-header {
+    background: var(--jeo-gradient-black);
+}
+
+/*
+--------------------------------------------------------------------------------------------
+----------------------------------    dashboard.css    ------------------------------------
+--------------------------------------------------------------------------------------------
+    Everything Needed For Dashboard Page
+--------------------------------------------------------------------------------------------
+*/
+.dashboard {
+
+    .dashboard-pane-titlebar-right-expand-button {
+        box-shadow: none;
+        padding: 0px 0px 0px 0px;
+        margin-top: 0px;
+        margin-bottom: 0px;
+        border: none;
+        height: 25px !important;
+        min-height: 25px;
+        min-width: 25px;
+        width: 25px !important;
     }
 
-    100% {
-        transform: rotate(360deg);
+    .dashboard-pane-body-container-scroll .rz-data-grid, #queryEditor {
+        height: 100%;
+        max-height: 100%;
+        overflow: hidden;
     }
-}
-/* Diagrams */
-.cbJarvis .diagram-link-label .default-link-label {
-    font-size: 4.25pt !important;
-    font-weight: 400;
-    font-family: Consolas, Monaco, monospace;
-}
+    /* --------  SPLITTERS - BE CAREFUL -----------*/
+    .dashboard-pane-container {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        flex-direction: column;
+        border: 1px solid var(--jeo-gradient-rz);
+        box-shadow: 5px 0 10px var(--jeo-gradienr-rz-light);
+    }
 
-.cvDb .diagram-link-label .default-link-label {
-    font-size: 9pt !important;
-    font-weight: 400;
-    font-family: Consolas, Monaco, monospace;
-}
+    .dashboard-pane-titlebar-container p {
+        margin-bottom: 0px;
+        text-shadow: 5px 5px 5px var(--jeo-gradient-rz-light) !important;
+    }
 
-.monitor-accordion button span:last-of-type {
-    font-size: 14pt !important;
-    font-weight: 700;
-    font-family: Consolas, Monaco, monospace;
-    color: var(--rz-white);
-}
+    .dashboard-pane-container .dashboard-pane-titlebar-container {
+        padding-top: 0px;
+        padding-left: 6px !important;
+        background: var(--jeo-gradient-black);
+        border-bottom: 1px solid var(--jeo-border-teal);
+        background: var(--jeo-gradient-rz-light) !important;
+    }
 
-.schema-heatmap-header{
-    margin-bottom:0px !important;
-}
+        .dashboard-pane-container .dashboard-pane-titlebar-container div:nth-child(1) {
+            color: var(--rz-white) !important;
+            font-weight: bold;
+            font-family: Roboto, sans-serif;
+            font-size: 11pt;
+            padding-left: 0px;
+        }
 
-.monitor-panel-title,
-.monitor-accordion > button,
-.monitor-accordion > div {
-    padding: 8px 0px 5px 0px !important;
+    .dashboard-pane-titlebar {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 12px;
+    }
+
+        .dashboard-pane-titlebar > div:nth-child(1) > span:nth-child(1) {
+            font-variant: small-caps;
+            font-size: 10pt;
+            /*margin-bottom: -1.5px;*/
+        }
+
+    .dashboard-pane-titlebar-right-container {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        padding-right: 5px;
+        padding-top: 0px;
+        font-size: 8.5pt !important;
+    }
+
+    .dashboard-pane-titlebar-right-container2 {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 9.5pt;
+        font-family: monospace;
+        color: var(--rz-warning);
+    }
+
+    .dashboard-pane-container .dashboard-pane-body-container-scroll {
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        min-width: 0;
+        min-height: 0;
+    }
+        /* Fullscreen state */
+        .dashboard-pane-query-results-container:fullscreen {
+            width: 100vw;
+            height: 100vh;
+            background-color: white;
+            overflow-y: auto;
+            border: none;
+        }
+
+    .dashboard-pane-container .rz-chkbox-box.rz-state-active {
+        background-color: var(--rz-primary);
+    }
+
+    .dashboard-pane-container .dashboard-pane-titlebar-container .rz-chkbox-box.rz-state-active {
+        /*background-color: rgba(100, 124, 100, 0.7);*/
+        border: 0.1px solid var(--rz-base-400);
+    }
+
+    .dashboard-pane-generation-settings-label {
+        margin-top: 3px;
+        margin-left: 0px;
+        margin-bottom: -3px;
+        padding: 0px 4px 0px 4px;
+        font-size: 12px !important;
+        font-weight: bold;
+        font-variant: small-caps;
+    }
+
+    .dashboard-pane-generation-settings-section-header {
+        margin-top: 3px;
+        margin-left: 0px;
+        padding: 0px 0px 0px 3px;
+        font-size: 12px !important;
+        font-weight: bold;
+        font-variant: small-caps;
+        background-color: rgba(30, 30, 30, 0.7);
+        width: 100%;
+        border: 0.2px solid rgba(5, 5, 5, 0.7);
+        color: var(--rz-white);
+        display: inline-block;
+        background: var(--jeo-gradient-black);
+    }
+
+    .dashboard-query-editor-bottom-controls-panel {
+        background: var(--jeo-gradient-silver);
+        /*border-top: 1px solid rgba(0, 0, 0, 0.08);*/
+        padding: 3px 5px;
+    }
+    /* Force the wrapper to take up the full available track height */
+    .dashboard-pane-container .rz-tabview {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+    }
+    /* Force the inner tab strip content track to isolate overflowing */
+    .dashboard-pane-container .rz-tabview-panels {
+        flex-grow: 1 !important;
+        height: 100% !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        /* Prevents the outer container from double-scrolling */
+        background-color: #14161a !important;
+    }
+    /* Let individual grid items command their own inner independent scrolling tracks */
+    .dashboard-pane-container .rz-tabview-panel {
+        height: 100% !important;
+        width: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .dashboard-pane-titlebar-right-expand-button:hover {
+        cursor: pointer;
+    }
+    /* Container for the split view */
+    .dashboard-query-editor-container {
+        width: 100%;
+        height: 100%;
+        background-color: white;
+        overflow: hidden;
+        display: flex;
+        flex-direction: row;
+        position: relative;
+    }
+    /* The Editor takes up all remaining space */
+    .grid-query-editor {
+        flex-grow: 1;
+        height: 100%;
+        position: relative;
+        background-color: white;
+        min-width: 0; /* Prevents flex blowout with Monaco */
+    }
+
+    .sidebar-toggle-button-left,
+    .sidebar-toggle-button-left-export {
+        position: absolute !important;
+        left: 0px !important;
+        margin-left: -5px !important;
+        margin-top: 8px !important;
+        z-index: 20;
+    }
+
+    .sidebar-toggle-button-left {
+        margin-left: -103px;
+        margin-top: 0px;
+    }
+
+        .sidebar-toggle-button-left.collapsed {
+            top: 0px;
+            left: 210px !important;
+        }
+
+    .sidebar-toggle-button-left-export {
+        position: absolute;
+        margin-left: 0px;
+        margin-top: 120px;
+    }
+
+    .sidebar-toggle-button-left-export,
+    .sidebar-toggle-button-left,
+    .sidebar-toggle-button-right {
+        color: var(--rz-white);
+        background: var(--jeo-gradient-rz) !important;
+        border-radius: 4px;
+        border: 1px solid var(--rz-border-color, #ccc);
+        cursor: pointer;
+        display: flex;
+        z-index: 20;
+        justify-content: center;
+        align-items: center;
+        font-weight: bolder;
+        font-size: 13pt;
+        font-family: Roboto, sans-serif;
+        letter-spacing: 1.4px;
+        width: 25px;
+        /*animation: neon-rz-3 5s ease-in infinite alternate !important;*/
+    }
+
+    .dashboard-splitter-full-hw-no-border {
+        flex: 1 1 0%;
+        min-width: 0;
+        height: 100%;
+        border: none;
+    }
+
+    .splitter-full-hw-no-border {
+        height: 100%;
+        width: 100%;
+        border: none;
+    }
 }

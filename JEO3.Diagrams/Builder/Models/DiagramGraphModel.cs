@@ -1,5 +1,4 @@
-﻿
-namespace JEO3.Diagrams
+﻿namespace JEO3.Diagrams
 {
     public sealed class DiagramGraphModel
     {

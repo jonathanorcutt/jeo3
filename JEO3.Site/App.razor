@@ -10,17 +10,19 @@
 	<link rel="icon" type="image/png" href="img/pacman/pacman_ghost_gif.gif" />						<!-- ✅  Favicon				-->
 	<link href="_content/Z.Blazor.Diagrams/style.min.css" rel="stylesheet" />						<!-- ✅  Z.Blazor.Diagrams		-->
 	<script src="_content/PanoramicData.ECharts/js/panoramicdata-echarts-bundle-min.js"></script>	<!-- ✅  PanoramicData ECharts	-->
-	<script src="@Assets["js/echarts/echarts-gl.min.js"]"></script>									<!-- ✅  ECharts GL				-->
+	<script src="@Assets["js/echarts/lib/echarts-gl.min.js"]"></script>								<!-- ✅  ECharts GL				-->
 	<link rel="stylesheet" href="@Assets["JEO3.Site.styles.css"]" />								<!-- ✅  Site					-->
 
-	<ImportMap />
+	<script src="@Assets["js/three/lib/3d-force-graph.min.js"]"></script>							<!-- ✅  TODO: Fix Three.js		-->
+	<ImportMap ImportMapDefinition="CustomImportMap" />
+
 	<RadzenTheme Theme="material-dark" />															<!-- ✅  Radzen Material Theme	-->
 	<link rel="stylesheet" href="@Assets["css/fa-helpers.css"]">									<!-- ✅  Personal CSS & Theme	-->
 	<link rel="stylesheet" href="@Assets["css/keyframes.css"]">
 	<link rel="stylesheet" href="@Assets["css/fonts.css"]">
 	<link rel="stylesheet" href="@Assets["css/jeo3.css"]">
-	<link rel="stylesheet" href="@Assets["css/dashboard.css"]">
 	<link rel="stylesheet" href="@Assets["css/radzen-overrides.css"]">
+	<link rel="stylesheet" href="@Assets["css/third-party.css"]">
 	<HeadOutlet @rendermode="Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer" />	<!-- ✅  Head Render Mode		-->
 </head>
 <body>
@@ -34,8 +36,25 @@
 	<script src="_content/Z.Blazor.Diagrams/script.js"></script>									<!-- ✅  Z.Blazor.Diagrams		-->
 
 	<script src="@Assets["js/jeo3.js"]"></script>													<!-- ✅  General Site JS		-->
-	<script src="@Assets["js/video/videoPlayer.js"]"></script>										<!-- ✅  Embed Video-Slideshow  -->
 	<script src="@Assets["js/bob/BobAminator.js"]"></script>										<!-- ✅  Animations				-->
 	<script src="@Assets["js/bob/bob.js"]"></script>
+	@* <script src="@Assets["js/site/videoPlayer.js"]"></script>*@									<!-- ✅  Embed Video-Slideshow  -->
 </body>
 </html>
+
+@code {
+	// Three.js
+	private ImportMapDefinition CustomImportMap => ImportMapDefinition.Combine(
+		ImportMapDefinition.FromResourceCollection(Assets),
+		new ImportMapDefinition(
+			new Dictionary<string, string>
+			{
+				["three"] = "./" + Assets["js/three/lib/three.module.js"].TrimStart('/'),
+				["three-spritetext"] = "./" + Assets["js/three/lib/three-spritetext.mjs"].TrimStart('/'),
+				["three/addons/"] = "./" + Assets["js/three/lib/addons/"].TrimStart('/')
+			},
+			null,
+			null
+		)
+	);
+}

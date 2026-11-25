@@ -16,16 +16,7 @@
         window.bob.animator =
             new BobAminator(element);
 
-        window.bob.play('Rock');
-        window.bob.play('PanicLeft');
-        window.bob.play('GlitchRight');
-        window.bob.play('Lift');
-        window.bob.play('Fall');
-        window.bob.play('FloorIt');
-        window.bob.play('PanicLeft');
-        window.bob.play('PanicLeft');
-        window.bob.play('JumpEscalation');
-        window.bob.play('NavigatorClimb');
+        window.bob.play('Aminate');
 
         console.log("Bob ready");
     },
@@ -92,3 +83,28 @@
         b.cliffFall();
     }
 };
+
+window.testParachuteDrop = () => window.bob.play("ParachuteDrop");
+window.testMeteorCrash = () => window.bob.play("MeteorCrash");
+window.testBungeeSnap = () => window.bob.play("BungeeSnap");
+window.testHelicopterLand = () => window.bob.play("HelicopterLand");
+window.testFall = () => window.bob.play("Fall");
+window.testJumpEscalation = () => window.bob.play("JumpEscalation");
+window.testJumpUp = () => window.bob.play("JumpUp");
+window.testPanicLeft = () => window.bob.play("PanicLeft");
+window.testPanicRight = () => window.bob.play("PanicRight");
+window.testLift = () => window.bob.play("Lift");
+window.testGlitchLeft = () => window.bob.play("GlitchLeft");
+window.testGlitchRight = () => window.bob.play("GlitchRight");
+window.testScan = () => window.bob.play("Scan");
+window.testFloorIt = () => window.bob.play("FloorIt");
+window.testRock = () => window.bob.play("Rock");
+window.testHopLow = () => window.bob.play("HopLow");
+window.testHopMedium = () => window.bob.play("HopMedium");
+window.testHopHigh = () => window.bob.play("HopHigh");
+window.testBounceLeft = () => window.bob.play("BounceLeft");
+window.testBounceRight = () => window.bob.play("BounceRight");
+window.testNavigatorClimb = () => window.bob.play("NavigatorClimb");
+window.testFall = () => window.bob.play("Fall");
+window.testChaosRoutine = () => window.bob.playChaosRoutine(15);
+window.testResetHome = () => window.bob.play("ResetHome");

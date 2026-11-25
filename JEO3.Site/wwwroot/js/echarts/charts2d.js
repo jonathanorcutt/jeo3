@@ -417,8 +417,9 @@ export function renderQueryCircular(containerId, title, nodes) {
         animationDuration: 1500,
         animationEasingUpdate: 'quinticInOut',
         series: [{
+            top:64,
             type: 'graph', layout: 'circular', circular: { rotateLabel: true },
-            zoom: 0.7, 
+            zoom: 0.56, 
             data, links, categories: schemas.map(name => ({ name })),
             roam: true, label: { position: 'right', formatter: '{b}', color: '#ccc' },
             lineStyle: { color: 'source', curveness: 0.3, opacity: 0.7 },
@@ -436,8 +437,6 @@ export function disposeQueryCircular(containerId) {
 
 // ---------------------------------------------------------------------------------
 // Treemap
-
-
 const groupedTreemaps = new Map();
 
 const DEFAULT_TREEMAP_PALETTE = ["#39ff14", "#00d9ff", "#ff3b6b", "#b388ff", "#ffd54f", "#ff8a3d", "#4dffdf", "#7c8cff"];
@@ -529,4 +528,399 @@ export function disposeGroupedTreemap(containerId) {
         if (!state.chart.isDisposed()) state.chart.dispose();
         groupedTreemaps.delete(containerId);
     }
+}
+
+// ---------------------------------------------------------------------------------
+// Deadlock Graph
+const queryDeadlockCharts = new Map();
+
+function queryDeadlockEscape(text) {
+    return String(text ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+}
+
+function queryDeadlockShortName(name) {
+    // AdventureWorks.Sales.Store -> Sales.Store
+    return (name || "").split(".").slice(-2).join(".");
+}
+
+function queryParseDeadlock(xml) {
+    const attr = (e, a) => e.getAttribute(a);
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+
+    if (doc.getElementsByTagName("parsererror").length)
+        throw new Error("Deadlock XML could not be parsed.");
+
+    const victims = new Set([...doc.querySelectorAll("victim-list > victimProcess")].map(v => attr(v, "id")));
+
+    const processes = [...doc.querySelectorAll("process-list > process")].map(p => ({
+        id: attr(p, "id"),
+        spid: attr(p, "spid"),
+        login: attr(p, "loginname"),
+        db: attr(p, "currentdbname"),
+        waitMs: attr(p, "waittime"),
+        victim: victims.has(attr(p, "id")),
+        sql: (p.querySelector("inputbuf")?.textContent || "").replace(/\s+/g, " ").trim()
+    }));
+
+    const resources = [...doc.querySelectorAll("resource-list > *")].map(r => {
+        // xactlock wraps the real key/object in UnderlyingResource.
+        const u = r.querySelector("UnderlyingResource > *") || r;
+        const list = (parent, child) => [...r.querySelectorAll(`${parent} > ${child}`)].map(x => ({ id: attr(x, "id"), mode: attr(x, "mode") }));
+
+        return {
+            id: attr(r, "id"),
+            kind: r.localName,
+            mode: attr(r, "mode"),
+            obj: attr(u, "objectname"),
+            index: attr(u, "indexname"),
+            owners: list("owner-list", "owner"),
+            waiters: list("waiter-list", "waiter")
+        };
+    });
+
+    return { processes, resources };
+}
+
+function queryDeadlockCycleOrder(graph) {
+    // Walk victim -> resource it waits on -> that resource's owner -> ... so nodes sit around the ring in cycle order.
+    const resById = new Map(graph.resources.map(r => [r.id, r]));
+    const waitsFor = new Map();
+
+    for (const r of graph.resources)
+        for (const w of r.waiters)
+            if (!waitsFor.has(w.id))
+                waitsFor.set(w.id, r.id);
+
+    const sequence = [];
+    const seen = new Set();
+    let current = (graph.processes.find(p => p.victim) || graph.processes[0])?.id;
+
+    while (current && !seen.has(current) && waitsFor.has(current)) {
+        seen.add(current);
+        sequence.push(current, waitsFor.get(current));
+        current = resById.get(waitsFor.get(current)).owners.map(o => o.id).find(id => !seen.has(id)) ?? null;
+    }
+
+    // Anything outside the cycle goes last.
+    for (const id of [...graph.processes.map(p => p.id), ...graph.resources.map(r => r.id)])
+        sequence.push(id);
+
+    return [...new Set(sequence)];
+}
+
+function queryBuildDeadlockOption(graph, title) {
+    const order = queryDeadlockCycleOrder(graph);
+    const count = order.length;
+    const radiusX = 300;
+    const radiusY = 130;
+
+    const position = new Map(order.map((id, i) => {
+        const angle = -Math.PI / 2 + 2 * Math.PI * i / count;
+        return [id, [radiusX * Math.cos(angle), radiusY * Math.sin(angle)]];
+    }));
+
+    const processNodes = graph.processes.map(p => ({
+        id: p.id,
+        name: `SPID ${p.spid}${p.victim ? "\nVICTIM" : ""}`,
+        category: p.victim ? 1 : 0,
+        symbol: "circle",
+        symbolSize: 84,
+        x: position.get(p.id)[0],
+        y: position.get(p.id)[1],
+        tip: `<b>SPID ${queryDeadlockEscape(p.spid)}</b>${p.victim ? " (victim)" : ""}<br>${queryDeadlockEscape(p.login)} · ${queryDeadlockEscape(p.db)} · waited ${queryDeadlockEscape(p.waitMs)} ms<br>${queryDeadlockEscape(p.sql.slice(0, 500))}`
+    }));
+
+    const resourceNodes = graph.resources.map(r => ({
+        id: r.id,
+        name: `${queryDeadlockShortName(r.obj)}\n${r.index || ""}\n${r.kind} · ${r.mode}`,
+        category: 2,
+        symbol: "roundRect",
+        symbolSize: [250, 66],
+        x: position.get(r.id)[0],
+        y: position.get(r.id)[1],
+        tip: `<b>${queryDeadlockEscape(r.kind)}</b> ${queryDeadlockEscape(r.obj)}<br>${queryDeadlockEscape(r.index)}`
+    }));
+
+    const links = graph.resources.flatMap(r => [
+        ...r.owners.map(o => ({ source: r.id, target: o.id, label: `owns · ${o.mode}`, lineStyle: { color: "#00e676" } })),
+        ...r.waiters.map(w => ({ source: w.id, target: r.id, label: `waits · ${w.mode}`, lineStyle: { color: "#ff5252" } }))
+    ]);
+
+    const victim = graph.processes.find(p => p.victim);
+
+    return {
+        backgroundColor: "#080c12",
+        title: buildJeoTitle(
+            title || "Deadlock Graph",
+            `${graph.processes.length} sessions · ${graph.resources.length} resources${victim ? ` · victim SPID ${victim.spid}` : ""}`
+        ),
+        // title: {
+        //     text: title || "Deadlock Graph",
+        //     subtext: `${graph.processes.length} sessions · ${graph.resources.length} resources${victim ? ` · victim SPID ${victim.spid}` : ""}`,
+        //     left: "center",
+        //     top: 12,
+        //     textStyle: { color: "#f8fafc", fontSize: 24 },
+        //     subtextStyle: { color: "#94a3b8" }
+        // },
+        tooltip: {
+            confine: true,
+            extraCssText: "max-width:520px;white-space:normal;",
+            formatter: p => p.data.tip || ""
+        },
+        legend: { bottom: 10, textStyle: { color: "#ccc" } },
+        series: [{
+            type: "graph",
+            layout: "none",
+            roam: true,
+            draggable: true,
+            top: 82,
+            bottom: 40,
+            categories: [
+                { name: "Process", itemStyle: { color: "#42a5f5" } },
+                { name: "Victim", itemStyle: { color: "#ff1744" } },
+                { name: "Resource", itemStyle: { color: "#7e57c2" } }
+            ],
+            data: [...processNodes, ...resourceNodes],
+            links,
+            edgeSymbol: ["none", "arrow"],
+            edgeSymbolSize: [0, 16],
+            lineStyle: { width: 3, curveness: 0.2 },
+            label: { show: true, position: "inside", color: "#fff", fontWeight: "bold", fontSize: 11 },
+            edgeLabel: { show: true, color: "#fff", fontSize: 12, formatter: p => p.data.label },
+            emphasis: { focus: "adjacency" }
+        }]
+    };
+}
+
+export function renderQueryDeadlock(containerId, title, xml) {
+    const element = document.getElementById(containerId);
+
+    if (!element || !xml)
+        return;
+
+    let chart = queryDeadlockCharts.get(containerId);
+
+    if (!chart || chart.isDisposed()) {
+        chart = echarts.init(element);
+        queryDeadlockCharts.set(containerId, chart);
+    }
+
+    chart.setOption(queryBuildDeadlockOption(queryParseDeadlock(xml), title), true);
+    chart.resize();
+}
+
+export function disposeQueryDeadlock(containerId) {
+    const chart = queryDeadlockCharts.get(containerId);
+
+    if (chart) {
+        if (!chart.isDisposed()) chart.dispose();
+        queryDeadlockCharts.delete(containerId);
+    }
+}
+
+// --------------------------------------------------------------------------------
+
+// Large Internet
+export function renderSchemaInternetGraph(containerId, title, nodes, links) {
+    const dom = document.getElementById(containerId);
+    if (!dom || !nodes?.length) return;
+
+    let chart = echarts.getInstanceByDom(dom);
+    if (!chart) chart = echarts.init(dom, 'dark');
+
+    // Generate a stable, distinct color for every table.
+    const sortedNodes = [...nodes].sort((a, b) =>
+        a.id.localeCompare(b.id, undefined, { numeric: true })
+    );
+
+    const nodeColors = new Map();
+
+    sortedNodes.forEach((node, index) => {
+        const hue = (index * 137.508) % 360;
+        nodeColors.set(node.id, `hsl(${hue}, 80%, 62%)`);
+    });
+
+    const data = nodes.map(node => ({
+        id: node.id,
+        name: node.name,
+        value: node.rows,
+        symbolSize: Math.max(
+            8,
+            Math.min(25, 8 + Math.log10(Math.max(1, node.rows)) * 3)
+        ),
+        labelStyle: { show: true },
+        itemStyle: {
+            color: nodeColors.get(node.id),
+            borderColor: nodeColors.get(node.id),
+            borderWidth: 1
+        }
+    }));
+    const graphLinks = links.map(l => ({
+        source: String(l.source),
+        target: String(l.target),
+        name: l.name,
+        isDisabled: l.isDisabled,
+        isComposite: l.isComposite,
+        lineStyle: {
+            color: l.isDisabled ? '#e05a5a' : '#647d9b',
+            opacity: 0.55,
+            width: l.isComposite ? 2 : 1
+        }
+    }));
+
+    chart.setOption({
+        backgroundColor: '#000',
+        color: [
+            'rgb(203,239,15)',
+            'rgb(73,15,239)',
+            'rgb(239,231,15)',
+            'rgb(15,217,239)',
+            'rgb(30,15,239)',
+            'rgb(15,174,239)',
+            'rgb(116,239,15)',
+            'rgb(239,15,58)',
+            'rgb(15,239,174)',
+            'rgb(239,102,15)',
+            'rgb(239,15,15)',
+            'rgb(15,44,239)',
+            'rgb(239,145,15)',
+            'rgb(30,239,15)',
+            'rgb(239,188,15)',
+            'rgb(159,239,15)',
+            'rgb(159,15,239)',
+            'rgb(15,239,44)',
+            'rgb(15,239,87)',
+            'rgb(15,239,217)',
+            'rgb(203,15,239)',
+            'rgb(239,15,188)',
+            'rgb(239,15,102)',
+            'rgb(239,58,15)',
+            'rgb(239,15,145)',
+            'rgb(116,15,239)',
+            'rgb(15,131,239)',
+            'rgb(73,239,15)',
+            'rgb(15,239,131)',
+            'rgb(15,87,239)',
+            'rgb(239,15,231)',
+            'rgb(203,239,15)',
+            'rgb(73,15,239)',
+            'rgb(239,231,15)',
+            'rgb(15,217,239)',
+            'rgb(30,15,239)',
+            'rgb(15,174,239)',
+            'rgb(116,239,15)',
+            'rgb(239,15,58)',
+            'rgb(15,239,174)',
+            'rgb(239,102,15)',
+            'rgb(239,15,15)',
+            'rgb(15,44,239)',
+            'rgb(239,145,15)',
+            'rgb(30,239,15)',
+            'rgb(239,188,15)',
+            'rgb(159,239,15)',
+            'rgb(159,15,239)',
+            'rgb(15,239,44)',
+            'rgb(15,239,87)',
+            'rgb(15,239,217)',
+            'rgb(203,15,239)',
+            'rgb(239,15,188)',
+            'rgb(239,15,102)',
+            'rgb(239,58,15)',
+            'rgb(239,15,145)',
+            'rgb(116,15,239)',
+            'rgb(15,131,239)',
+            'rgb(73,239,15)',
+            'rgb(15,239,131)',
+            'rgb(15,87,239)',
+            'rgb(239,15,231)'
+        ],
+        title: {
+            text: title || 'Database Schema',
+            left: 'center',
+            top: 12,
+            textStyle: {
+                color: '#e6b94a',
+                fontSize: 16
+            }
+        },
+
+        tooltip: {
+            formatter: params => {
+                const d = params.data;
+
+                if (params.dataType === 'edge') {
+                    return `<b>${d.name || 'Foreign Key'}</b><br/>
+                        ${d.source} → ${d.target}<br/>
+                        Composite: ${d.isComposite ? 'Yes' : 'No'}<br/>
+                        Disabled: ${d.isDisabled ? 'Yes' : 'No'}`;
+                }
+
+                return `<b>${d.name}</b><br/>
+                    Rows: ${(d.rows ?? 0).toLocaleString()}<br/>
+                    Size: ${(d.totalSpaceKB ?? 0).toLocaleString()} KB<br/>
+                    Foreign Keys: ${d.foreignKeyCount}`;
+            }
+        },
+        animationDuration: 1200,
+        animationEasingUpdate: 'quinticInOut',
+
+        series: [{
+            type: 'graph',
+            layout: 'force',
+
+            data: data,
+            links: graphLinks,
+
+            roam: true,
+            draggable: true,
+            focusNodeAdjacency: true,
+
+            label: {
+                textStyle: {
+                    color: "#fff", fontFamily: "Calibri, monospace", fontSize: 13
+                },
+                formatter: function (params) {
+                    return params.name.split('.')[1] || params.name;
+                },
+                show: true
+            },
+
+            force: {
+                repulsion: 300,
+                gravity: 0.08,
+                edgeLength: 90,
+                layoutAnimation: true
+            },
+
+            lineStyle: {
+                // color: 'source',
+                color: 'rgba(255,255,255,1)',
+                opacity: 0.5,
+                curveness: 0.05
+            },
+
+            emphasis: {
+                focus: 'adjacency',
+                lineStyle: {
+                    width: 3,
+                    opacity: 1
+                },
+                label: {
+                    show: true,
+                    position: 'right',
+                    color: '#ffffff'
+                }
+            }
+        }]
+    }, true);
+
+    chart.resize();
+}
+
+export function disposeSchemaInternetGraph(containerId) {
+    const dom = document.getElementById(containerId);
+    if (!dom) return;
+
+    const chart = echarts.getInstanceByDom(dom);
+    if (chart) chart.dispose();
 }

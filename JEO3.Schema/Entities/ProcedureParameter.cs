@@ -13,7 +13,6 @@ namespace JEO3.Schema
         public bool IsOutput { get; internal init; }
         public bool IsNullable { get; internal init; }
         public string? DefaultValue { get; internal init; }
-
         public string? UserDefinedTypeSchema { get; internal init; }
         public string? UserDefinedTypeName { get; internal init; }
     }

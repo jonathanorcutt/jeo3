@@ -1,0 +1,37 @@
+﻿
+@namespace JEO3.Site.Components
+
+
+@if (Visible)
+{
+    <div class="mx-overlay @(Fullscreen ? "mx-fixed" : "")" role="status" aria-live="polite">
+        @if (Rain)
+        {
+            <div class="mx-rain" aria-hidden="true">
+                @foreach (var c in _columns)
+                {
+                    <span style="left:@(c.Left)%;animation-duration:@(c.Duration)s;animation-delay:-@(c.Delay)s;opacity:@(c.Opacity)">@c.Glyphs</span>
+                }
+            </div>
+        }
+        <div class="mx-label" data-text="@Text">@Text<span class="mx-cursor">_</span></div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Text { get; set; } = "LOADING";
+    [Parameter] public bool Visible { get; set; } = true;
+    [Parameter] public bool Rain { get; set; } = false;
+    [Parameter] public bool Fullscreen { get; set; }
+    [Parameter] public int Columns { get; set; } = 28;
+
+    private sealed record Column(int Left, double Duration, double Delay, double Opacity, string Glyphs);
+    private const string Chars = "ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾍ0123456789:.=*+-<>";
+    private List<Column> _columns = new();
+
+    protected override void OnInitialized()
+    {
+        var rnd = new Random();
+        _columns = Enumerable.Range(0, Columns).Select(i => new Column(i * 100 / Columns, Math.Round(4 + rnd.NextDouble() * 6, 2), Math.Round(rnd.NextDouble() * 10, 2), Math.Round(0.25 + rnd.NextDouble() * 0.6, 2), string.Join("\n", Enumerable.Range(0, 26).Select(_ => Chars[rnd.Next(Chars.Length)])))).ToList();
+    }
+}

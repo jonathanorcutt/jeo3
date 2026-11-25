@@ -5,6 +5,7 @@ using Blazor.Diagrams.Core.Models.Base;
 using Blazor.Diagrams.Options;
 using GraphShape.Algorithms.Layout;
 using GraphShape.Algorithms.OverlapRemoval;
+using JEO3.Clr;
 using JEO3.Core;
 using JEO3.Generation.Models;
 using QuikGraph;
@@ -110,7 +111,41 @@ namespace JEO3.Diagrams
 
             return graph;
         }
+        public static DiagramGraphModel BuildActiveGraph(GraphQueryTracker tracker)
+        {
+            var graph = new DiagramGraphModel();
 
+            if (tracker?.Root == null || !tracker.Nodes.Any())
+                return graph;
+
+            // Project execution nodes into clear visual elements
+            foreach (var node in tracker.Nodes)
+            {
+                graph.Nodes.Add(new DiagramNodeViewModel
+                {
+                    NodeId = node.Id,
+                    TableName = node.Type.Name,
+                    Alias = node.TypeOID ?? node.Type.Name,
+                    Depth = node.Depth,
+                    SqlSafeName = node.Type.Type ?? node.Type.Name
+                });
+
+                // 2. If the node has a parent, materialize the execution line (Edge) connecting them
+                if (node.Parent != null && node.Relationship != null)
+                {
+                    graph.Edges.Add(new DiagramEdgeViewModel
+                    {
+                        SourceNodeId = node.Parent.Id,
+                        TargetNodeId = node.Id,
+                        RelationshipName = node.Relationship.UniqueName,
+                        // Heuristic metadata trick: check if the CLR reference is nullable
+                        JoinType = node.Relationship.IsNullable ? "Nullable Ref" : "Required Ref"
+                    });
+                }
+            }
+
+            return graph;
+        }
         #endregion
 
         #region Create Diagram
@@ -161,7 +196,7 @@ namespace JEO3.Diagrams
                         currentAncestor = currentAncestor.Parent;
                     }
 
-                    // CHECK 2: Is this a duplicate of another leaf type we already rendered?
+                    // Is this a duplicate of another leaf type we already rendered?
                     // This collapses the "ProductVendor" instances across different branches
                     bool isDuplicateLeafType = renderedLeafTypes.Contains(qTable.Table?.Name);
 
@@ -224,10 +259,8 @@ namespace JEO3.Diagrams
 
                 var processedEdges = new HashSet<string>();
 
-                // Second Pass: Node-to-Node Links & Key Labels (RESTORED TO ORIGINAL)
                 foreach (var qTable in queryTables)
                 {
-                    // Skip links where either end was trimmed
                     if (qTable.Parent == null || nodesToSkip.Contains(qTable.Alias) || nodesToSkip.Contains(qTable.Parent.Alias))
                         continue;
 
@@ -247,7 +280,6 @@ namespace JEO3.Diagrams
                     var parentNode = nodeMapping[parentAlias];
                     var childNode = nodeMapping[qTable.Alias];
 
-                    // RESTORED: Direct Node-to-Node linking
                     var link = new LinkModel(parentNode, childNode)
                     {
                         Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(0, 0, 0, .9)"
@@ -260,7 +292,6 @@ namespace JEO3.Diagrams
                     diagram.Links.Add(link);
                 }
 
-                // Third Pass - Tracking Visual Lineage & Populating Child Collections
                 foreach (var link in diagram.Links)
                 {
                     if (link.Source?.Model is TableNodeModel sourceNode &&
@@ -273,7 +304,6 @@ namespace JEO3.Diagrams
                     }
                 }
 
-                // --- High-Performance Affinity Stitching & Cleanup Pass ---
                 var connectionCounts = new Dictionary<NodeModel, int>();
                 foreach (var link in diagram.Links)
                 {
@@ -313,7 +343,6 @@ namespace JEO3.Diagrams
                             .OrderByDescending(target => connectionCounts.GetValueOrDefault(target, 0))
                             .First();
 
-                        // RESTORED: Direct Node-to-Node Stitching
                         var stitchLink = new LinkModel(bestTarget, orphan)
                         {
                             Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(128, 128, 128, 0.9)"
@@ -548,6 +577,228 @@ namespace JEO3.Diagrams
             }
         }
 
+        public static BlazorDiagram CreateDiagramFromCLRGraphTables(IReadOnlyList<GraphQueryTable> queryTables, bool lightTheme = false)
+        {
+            try
+            {
+                var options = new BlazorDiagramOptions
+                {
+                    AllowMultiSelection = true,
+                    Virtualization = { Enabled = false },
+                    Zoom = { Enabled = true },
+                    AllowPanning = true,
+                    GridSnapToCenter = true,
+                    GridSize = 4
+                };
+
+                var diagram = new BlazorDiagram(options);
+
+                if (queryTables == null || !queryTables.Any())
+                    return diagram;
+
+                // Equivalent to parentAliases: unique node IDs that act as a Parent to another node
+                var parentNodeKeys = queryTables
+                    .Where(q => q.Parent != null)
+                    .Select(q => q.Parent!.Id.ToString())
+                    .ToHashSet();
+
+                var renderedLeafTypes = new HashSet<string>();
+                var nodesToSkip = new HashSet<string>();
+
+                foreach (var qTable in queryTables)
+                {
+                    string nodeKey = qTable.Id.ToString();
+                    if (parentNodeKeys.Contains(nodeKey)) continue;
+
+                    var currentAncestor = qTable.Parent;
+                    bool isDuplicateAncestor = false;
+                    while (currentAncestor != null)
+                    {
+                        if (currentAncestor.Type?.Name == qTable.Type?.Name)
+                        {
+                            isDuplicateAncestor = true;
+                            break;
+                        }
+                        currentAncestor = currentAncestor.Parent;
+                    }
+
+                    bool isDuplicateLeafType = qTable.Type?.Name != null && renderedLeafTypes.Contains(qTable.Type.Name);
+
+                    if (isDuplicateAncestor || isDuplicateLeafType)
+                    {
+                        nodesToSkip.Add(nodeKey);
+                    }
+                    else if (qTable.Type?.Name != null)
+                    {
+                        renderedLeafTypes.Add(qTable.Type.Name);
+                    }
+                }
+
+                var nodeMapping = new Dictionary<string, GraphTypeNodeModel>();
+                var depthCounters = new Dictionary<int, int>();
+                Random random = new Random();
+                var isRootNode = true;
+
+                foreach (var qTable in queryTables)
+                {
+                    string nodeKey = qTable.Id.ToString();
+                    if (nodesToSkip.Contains(nodeKey)) continue;
+                    if (nodeMapping.ContainsKey(nodeKey)) continue;
+
+                    if (!depthCounters.ContainsKey(qTable.Depth))
+                        depthCounters[qTable.Depth] = 0;
+
+                    double xPos = 50 + (depthCounters[qTable.Depth] * 50);
+                    double yPos = 50 + (qTable.Depth * 50);
+                    depthCounters[qTable.Depth]++;
+
+                    var node = new GraphTypeNodeModel(new Point(xPos, yPos), qTable.Type)
+                    {
+                        Title = qTable.Type.Name,
+                        IsRootNode = isRootNode
+                    };
+
+                    if (isRootNode) isRootNode = false;
+
+                    var lst = lightTheme == false ? _randomColors : _randomColors;
+                    string nodeBg = qTable.Depth < lst.Count ? lst[qTable.Depth] : "white";
+                    string textColor = lightTheme == false ? "rgba(215,215,215,1)" : "white";
+                    node.BackgroundColor = nodeBg;
+                    node.TextColor = textColor;
+                    node.Depth = qTable.Depth;
+                    node.Padding = 1;
+                    node.MinWidth = 50;
+                    node.FontSize = 6;
+
+                    node.AddPort(PortAlignment.Top);
+                    node.AddPort(PortAlignment.Bottom);
+
+                    diagram.Nodes.Add(node);
+                    nodeMapping[nodeKey] = node;
+                }
+
+                var processedEdges = new HashSet<string>();
+
+                // Second Pass: Node-to-Node Links & Key Labels (RESTORED TO ORIGINAL)
+                foreach (var qTable in queryTables)
+                {
+                    string nodeKey = qTable.Id.ToString();
+                    string? parentKey = qTable.Parent?.Id.ToString();
+
+                    // Skip links where either end was trimmed
+                    if (qTable.Parent == null || parentKey == null || nodesToSkip.Contains(nodeKey) || nodesToSkip.Contains(parentKey))
+                        continue;
+
+                    if (!nodeMapping.ContainsKey(nodeKey))
+                        continue;
+
+                    string fkName = qTable.Relationship?.UniqueName ?? $"{parentKey}->{nodeKey}";
+
+                    if (processedEdges.Contains(fkName))
+                        continue;
+
+                    processedEdges.Add(fkName);
+                    if (!nodeMapping.ContainsKey(parentKey)) continue;
+
+                    var parentNode = nodeMapping[parentKey];
+                    var childNode = nodeMapping[nodeKey];
+                    var link = new LinkModel(parentNode, childNode)
+                    {
+                        Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(0, 0, 0, .9)"
+                    };
+
+                    string labelText = qTable.Relationship?.ParentProperty?.Name ?? qTable.Relationship?.Name ?? "Ref";
+                    var label = new LinkLabelModel(link, labelText);
+                    link.Labels.Add(label);
+
+                    diagram.Links.Add(link);
+                }
+
+                foreach (var link in diagram.Links)
+                {
+                    if (link.Source?.Model is GraphTypeNodeModel sourceNode &&
+                        link.Target?.Model is GraphTypeNodeModel targetNode)
+                    {
+                        if (!sourceNode.ChildNodes.Contains(targetNode))
+                        {
+                            sourceNode.ChildNodes.Add(targetNode);
+                        }
+                    }
+                }
+
+                var connectionCounts = new Dictionary<NodeModel, int>();
+                foreach (var link in diagram.Links)
+                {
+                    if (link.Source?.Model is NodeModel src)
+                        connectionCounts[src] = connectionCounts.GetValueOrDefault(src) + 1;
+                    if (link.Target?.Model is NodeModel tgt)
+                        connectionCounts[tgt] = connectionCounts.GetValueOrDefault(tgt) + 1;
+                }
+
+                var visualOrphans = diagram.Nodes
+                    .Where(n => !connectionCounts.ContainsKey(n))
+                    .Cast<GraphTypeNodeModel>()
+                    .ToList();
+
+                var nodesToPurge = new List<NodeModel>();
+
+                foreach (var orphan in visualOrphans)
+                {
+                    var orphanData = queryTables.FirstOrDefault(q => q.Id.ToString() == orphan.Title || q.Type.Name == orphan.Title);
+
+                    if (orphanData?.Relationship == null)
+                    {
+                        nodesToPurge.Add(orphan);
+                        continue;
+                    }
+
+                    var candidateTargets = diagram.Nodes
+                        .Cast<GraphTypeNodeModel>()
+                        .Where(n => n != orphan &&
+                                   (n.Title == orphanData.Relationship.ParentType?.Name ||
+                                    n.Title == orphanData.Relationship.ReferencedType?.Name))
+                        .ToList();
+
+                    if (candidateTargets.Any())
+                    {
+                        var bestTarget = candidateTargets
+                            .OrderByDescending(target => connectionCounts.GetValueOrDefault(target, 0))
+                            .First();
+
+                        // RESTORED: Direct Node-to-Node Stitching
+                        var stitchLink = new LinkModel(bestTarget, orphan)
+                        {
+                            Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(128, 128, 128, 0.9)"
+                        };
+
+                        string labelText = $"{orphanData.Relationship.ParentProperty?.Name ?? orphanData.Relationship.Name ?? "Ref"}";
+                        stitchLink.Labels.Add(new LinkLabelModel(stitchLink, labelText));
+
+                        diagram.Links.Add(stitchLink);
+
+                        connectionCounts[bestTarget] = connectionCounts.GetValueOrDefault(bestTarget, 0) + 1;
+                        connectionCounts[orphan] = 1;
+                    }
+                    else
+                    {
+                        nodesToPurge.Add(orphan);
+                    }
+                }
+
+                foreach (var deadNode in nodesToPurge)
+                {
+                    diagram.Nodes.Remove(deadNode);
+                }
+
+                return diagram;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+    
+
         #endregion
 
         #region Apply Zoom / Pan
@@ -596,6 +847,60 @@ namespace JEO3.Diagrams
 
         #region Apply Layout Shape To Diagram
 
+        public static async Task ApplyLayoutShape(BlazorDiagram diagram, BaseLayoutParameters parameters, GraphLayoutShape shape, double width, double height)
+        {
+
+            switch (shape)
+            {
+                case GraphLayoutShape.EntityRelation:
+                    ApplyForceDirectedLayout(diagram, new ERParameters() { CanvasHeight = height, CanvasWidth = width, IdealDistance = 20 });
+                    break;
+                case GraphLayoutShape.CircularStar:
+                    await ApplyGraphShapeLayoutCircular(diagram, parameters);
+                    break;
+                case GraphLayoutShape.FruchtermanReingold:
+                    await ApplyGraphShapeLayoutFruchtermanReingold(diagram, (FruchtermanReingoldParameters)parameters);
+                    break;
+                case GraphLayoutShape.ISOM:
+                    await ApplyGraphShapeLayoutISOM(diagram, (IsomParameters)parameters);
+                    break;
+                case GraphLayoutShape.KamadaKawai:
+                    await ApplyGraphShapeLayoutKamadaKawai(diagram, (KkParameters)parameters);
+                    break;
+                case GraphLayoutShape.Sugiyama:
+                    await ApplyGraphShapeLayoutSugiyama(diagram, (SugiyamaParameters)parameters);
+                    break;
+                case GraphLayoutShape.FruchtermanReingoldBounded:
+                    await ApplyGraphShapeLayoutFructermanReingoldBounded(diagram, (FruchtermanReingoldParameters)parameters);
+                    break;
+                case GraphLayoutShape.LinLog:
+                    await ApplyGraphShapeLayoutLinLog(diagram, (LinLogParameters)parameters);
+                    break;
+                case GraphLayoutShape.Random:
+                    await ApplyGraphShapeLayoutRandom(diagram, (RandomParameters)parameters);
+                    break;
+                case GraphLayoutShape.TreeBallon:
+                    var selectedNodeVertex = diagram.Nodes.FirstOrDefault(v => ((BaseNodeModel)v).IsRootNode);
+                    if (selectedNodeVertex != null)
+                    {
+                        await ApplyGraphShapeLayoutTreeBalloon(diagram, selectedNodeVertex, (TreeBalloonParameters)parameters);
+                    }
+                    break;
+                case GraphLayoutShape.TreeDouble:
+                    await ApplyGraphShapeLayoutTreeDouble(diagram, (TreeDoubleParameters)parameters);
+                    break;
+                case GraphLayoutShape.TreeSimple:
+                    await ApplyGraphShapeLayoutTreeSimple(diagram, (TreeSimpleParameters)parameters);
+                    break;
+                case GraphLayoutShape.None:
+                    break;
+            }
+        }
+
+        #endregion
+
+        #region Algorithms
+
         private static async Task ComputeNodeAlgorithm(ILayoutAlgorithm<NodeModel, Edge<NodeModel>, BidirectionalGraph<NodeModel, Edge<NodeModel>>> algorithm)
         {
             try
@@ -612,7 +917,7 @@ namespace JEO3.Diagrams
                 await Task.FromException(ex);
             }
         }
-        private static async Task ComputeQueryNodeAlgorithm(ILayoutAlgorithm<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>> algorithm)
+        private static async Task ComputeQueryNodeAlgorithm(ILayoutAlgorithm<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>> algorithm)
         {
             Task task = Task.Run(() =>
             {
@@ -621,6 +926,7 @@ namespace JEO3.Diagrams
 
             await Task.WhenAll(task);
         }
+
         private static async Task ComputeNodeOverlapAlgorithm(FSAAlgorithm<NodeModel> algorithm)
         {
             Task task = Task.Run(() =>
@@ -630,7 +936,7 @@ namespace JEO3.Diagrams
 
             await Task.WhenAll(task);
         }
-        private static async Task ComputeQueryNodeOverlapAlgorithm(FSAAlgorithm<TableNodeModel> algorithm)
+        private static async Task ComputeQueryNodeOverlapAlgorithm(FSAAlgorithm<BaseNodeModel> algorithm)
         {
             Task task = Task.Run(() =>
             {

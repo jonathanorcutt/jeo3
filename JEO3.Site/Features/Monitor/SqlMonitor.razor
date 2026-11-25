@@ -1,0 +1,715 @@
+@using JEO3.Charts
+@using JEO3.Charts.Monitoring
+@using JEO3.Contracts
+@using JEO3.Generation
+@using JEO3.Generation.Models
+@using JEO3.Logging
+@using JEO3.Monitor.Models
+@using JEO3.Providers.Extensions
+@using JEO3.Site.Dashboard
+@using JEO3.Site.Extensions
+@using JEO3.Site.Services
+@inject ConnectionService ConnectionService
+@inject DialogService DialogService
+@inject IJSRuntime JS
+@inject WSWorkspace W
+
+@namespace JEO3.Site.Components.ECharts
+
+<div class="doc-container monitor-doc-container">
+	<header class="doc-header monitor-doc-header">
+		<div class="doc-header-title">
+			<span class="doc-eyebrow">JEO3 / REALTIME ANALYSIS</span>
+			<h1>SQL Monitoring</h1>
+			<p>Live SQL Server activity, performance, waits, blocking, and deadlock analysis.</p>
+		</div>
+		<div class="monitor-header">
+			@* 			<div>
+				<span class="monitor-eyebrow">REALTIME ANALYSIS</span>
+				<span class="monitor-title">LIVE SQL MONITORING</span>
+			</div> *@
+			<div class="monitor-header-right">
+				<span>
+					<RadzenCheckBox @bind-Value=W.UI.Appearance.AutoShowExecutionPlan
+									TValue="bool"
+									Name="autoDisplayExecutionPlan"></RadzenCheckBox>
+					<label for="autoDisplayExecutionPlan" class="fa-ml7">Auto-Display Execution Plan</label>
+				</span>
+			</div>
+
+			<RadzenDropDown @bind-Value="@_selectedTheme" Data="@Enum.GetValues(typeof(ChartThemeType))" Change="@OnThemeChanged" class="monitor-metric" />
+		</div>
+	</header>
+
+	<div class="doc-layout monitor-doc-layout">
+		<aside class="doc-sidebar monitor-doc-sidebar">
+			<div class="doc-sidebar-heading">MONITORING</div>
+			<nav class="monitor-doc-nav">
+				<a class="monitor-doc-nav-item" href="#monitor-overview">Overview</a>
+				<a class="monitor-doc-nav-item" href="#monitor-top-queries">Top Expensive Queries</a>
+				<a class="monitor-doc-nav-item" href="#monitor-active-requests">Active Requests</a>
+				<a class="monitor-doc-nav-item" href="#monitor-blocking">Blocking</a>
+				<a class="monitor-doc-nav-item" href="#monitor-deadlocks">Deadlocks</a>
+				<a class="monitor-doc-nav-item" href="#monitor-waits">Wait Metrics &amp; Samples</a>
+			</nav>
+			<div class="doc-sidebar-footer">
+				<span class="doc-status-indicator"></span>
+				<span>Live SQL monitoring</span>
+			</div>
+		</aside>
+
+		<main class="doc-content monitor-doc-content">
+			<div class="dashboard-pane-container">
+				<div class="dashboard-pane-body-container-scroll">
+
+					@*@if (System.Environment.MachineName == "MSI")
+		{
+			<RadzenButton class="rz-shadow-4" Variant="Variant.Filled" Shade="Shade.Darker" Size="ButtonSize.Small" Click="@(async (args) => await GenerateTraffic())" Style="background:var(--jeo-gradient-blue)" Disabled="@W.Observation.Traffic.IsRunning"> <i class="fa-solid fa-warning fa-mr2"></i>🚨 Generate Traffic</RadzenButton>
+		} *@
+
+					@if (W.Observation.Traffic.IsRunning)
+					{
+						<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Style="margin-left: 10px;">
+							<RadzenLabel Text="@W.Observation.Traffic.CurrentTable" />
+							<RadzenLabel Text="@W.Observation.Traffic.PercentCompleted" />
+						</RadzenStack>
+					}
+
+					<div class="monitor">
+						<div class="monitor-grid-container">
+							<CascadingValue Value="@_selectedTheme">
+
+								<!-- SECTION 1: OVERVIEW -->
+								<div class="monitor-section-row" id="monitor-overview">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">OVERVIEW SUMMARY</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">WHAT YOU ARE SEEING</div>
+												<p class="doc-text">
+													Real-time server pulse sampling I/O throughput, buffer pool memory, CPU saturation, and cumulative wait latency per second.
+												</p>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO DIAGNOSE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Green Spikes (Wait/sec):</span> Sudden vertical jumps indicate thread stalls on disk I/O, locks, or parallelism.</li>
+													<li><span class="doc-highlight">Flat Memory + High I/O:</span> Buffer pool pressure forcing physical disk reads.</li>
+													<li><span class="doc-highlight">Zoom &amp; Scrub:</span> Drag the bottom slider or scroll over the chart to isolate specific time windows.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+									<TitlebarContainer Title="Overview" MinHeight="740px" MaxHeight="calc(100vh - 220px)" OnToggleFullscreen="FullScreenToggled">
+
+										<div class="monitor-section-content">
+											<div class="monitor-grid">
+												<WaitRateChart Width="auto" Height="@(W.UI.Appearance.IsPaneFullScreenResults ? "auto" : "328px")" LabelText="Database Resource Utilization & Wait Time Overview" />
+											</div>
+
+											<div class="monitor-grid">
+												<WaitCandleChart Width="auto" Height="@(W.UI.Appearance.IsPaneFullScreenResults ? "auto" : "328px")" LabelText="Wait Time Distribution (OHLC) & Rolling Averages (L5–L30)" />
+											</div>
+
+											@if (W.UI.Appearance.IsPaneFullScreenResults)
+											{
+												<div class="monitor-grid-2x2">
+													<TaskRateChart Width="auto" Height="150px" LabelText="WAITING TASKS/SEC" />
+													<TopWaitsChart Width="auto" Height="150px" LabelText="TOP WAIT TYPES (latest sample)" />
+												</div>
+
+												<div class="monitor-grid-2x2">
+													<WaitDistributionChart Width="auto" Height="330px" LabelText="TOP WAITS DISTRIBUTION" />
+													<CorrelationChart Width="auto" Height="330px" LabelText="CONTENTION PROFILE (Tasks vs Wait)" />
+												</div>
+
+												<div class="monitor-grid">
+													<label class="dashboard-monitor-label">Sample Charts</label>
+													<WaitRateStackedAreaChart Width="auto" Height="250px" LabelText="IO/MEM/CPU/WAIT BAR" />
+												</div>
+											}
+										</div>
+									</TitlebarContainer>
+
+								</div>
+
+								<!-- SECTION 2: TOP EXPENSIVE QUERIES -->
+								<div class="monitor-section-row" id="monitor-top-queries">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">EXPENSIVE QUERIES</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Inspect SQL:</span> Click any row in the grid to load its full T-SQL statement into the green console below.</li>
+													<li><span class="doc-highlight">Execution Plans:</span> Toggle <em>Auto-Display Execution Plan</em> in the top bar to automatically pop open the graphical plan XML on click.</li>
+													<li><span class="doc-highlight">Expand Batches:</span> Click a row expander to inspect individual statements inside multi-statement stored procedures.</li>
+												</ul>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">WHAT TO WATCH FOR</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">High Logical Reads + Low CPU:</span> Usually points to missing covering indexes or wide table scans.</li>
+													<li><span class="doc-highlight">High Max vs. Avg Elapsed:</span> Parameter sniffing or intermittent blocking spikes.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+									<TitlebarContainer Title="Top Expensive Queries" MinHeight="720px" MaxHeight="calc(100vh - 220px)" OnToggleFullscreen="FullScreenToggled">
+
+										<div class="monitor-section-content">
+											<div class="monitor-grid">
+												<TopExpensiveQueriesChart Width="auto" Height="120px" />
+											</div>
+
+											<div class="monitor-grid">
+												<TopExpensiveQueriesGrid @ref="_gridTopExpensiveQueries" Height="350px" Width="100%" OnSelectionChanged="SelectedQueryChanged" OnDataChanged="TopExpensiveQueriesDatasourceChanged" MinHeight="350px"></TopExpensiveQueriesGrid>
+											</div>
+
+											<div class="monitor-grid" style="height: @(W.UI.Appearance.IsPaneFullScreenResults ? "500px" : "220px") !important;">
+												<GenericEditor @ref="@_editorTopExpensiveQueries" DefaultLanguage="MonacoLanguageType.SQL" DefaultText="Top Queries" EditorInitialized="OnEditorInitialized"></GenericEditor>
+											</div>
+										</div>
+									</TitlebarContainer>
+
+									@* <div class="monitor-section-content">
+										<div class="monitor-grid">
+											<TopExpensiveQueriesChart Width="auto" Height="120px" />
+										</div>
+
+										<div class="monitor-grid">
+											<TopExpensiveQueriesGrid @ref="_gridTopExpensiveQueries" Height="350px" Width="100%" OnSelectionChanged="SelectedQueryChanged" OnDataChanged="TopExpensiveQueriesDatasourceChanged"></TopExpensiveQueriesGrid>
+										</div>
+
+										<div class="monitor-grid">
+											<RadzenStack Gap="1rem">
+												<div class="dashboard-query-editor-container" style="min-height:100px; height:250px">
+													<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }" style="background:var(--jeo-gradient-black)">
+														<GenericEditor @ref="@_editorTopExpensiveQueries" DefaultLanguage="MonacoLanguageType.SQL" Title="Top Expensive Query - SQL Text" DefaultText="Top Queries" EditorInitialized="OnEditorInitialized"></GenericEditor>
+
+													</div>
+												</div>
+											</RadzenStack>
+										</div>
+									</div> *@
+								</div>
+
+								<!-- SECTION 3: ACTIVE REQUESTS -->
+								<div class="monitor-section-row" id="monitor-active-requests">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">ACTIVE REQUESTS</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">LIVE IN-FLIGHT SESSIONS</div>
+												<p class="doc-text">
+													Displays queries actively executing on the SQL Server engine right now, excluding idle sleeping connections.
+												</p>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Isolate Statement:</span> Select an active session row to view the exact running SQL statement in the editor below.</li>
+													<li><span class="doc-highlight">Status Cues:</span> <em>RUNNABLE</em> indicates CPU queue pressure; <em>SUSPENDED</em> means the worker is waiting on an external resource or lock.</li>
+													<li><span class="doc-highlight">Runaway Queries:</span> Watch for steadily climbing elapsed time paired with zero physical progress.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Active Requests" MinHeight="720px" MaxHeight="calc(100vh - 220px)" OnToggleFullscreen="FullScreenToggled">
+											<div class="monitor-grid">
+												<ActiveRequestsChart Width="auto" Height="120px" />
+											</div>
+
+											<div class="monitor-grid">
+												<ActiveRequestsGrid Height="350px" Width="100%" OnSelectionChanged="SelectedActiveRequestsChanged" />
+											</div>
+
+											<div class="monitor-grid" style="height: @(W.UI.Appearance.IsPaneFullScreenResults ? "500px" : "220px") !important;">
+												<GenericEditor @ref="@_editorActiveRequests" DefaultLanguage="MonacoLanguageType.SQL" DefaultText="Active Requests" EditorInitialized="OnEditorInitialized"></GenericEditor>
+											</div>
+										</TitlebarContainer>
+									</div>
+									@* 
+									<div class="monitor-section-content">
+										<div class="monitor-grid">
+											<ActiveRequestsChart Width="auto" Height="120px" />
+										</div>
+
+										<div class="monitor-grid">
+											<ActiveRequestsGrid Width="1495px" Height="350px" OnSelectionChanged="SelectedActiveRequestsChanged" />
+										</div>
+
+										<div class="monitor-grid">
+											<RadzenStack Gap="1rem">
+												<div class="dashboard-query-editor-container" style="min-height:100px; height:250px">
+													<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }" style="background:var(--jeo-gradient-black)">
+														<GenericEditor @ref="@_editorActiveRequests" DefaultLanguage="MonacoLanguageType.SQL" Title="Active Request - SQL Text" DefaultText="Active Requests" EditorInitialized="OnEditorInitialized"></GenericEditor>
+
+													</div>
+												</div>
+											</RadzenStack>
+										</div>
+									</div> *@
+								</div>
+
+								<!-- SECTION 4: BLOCKING -->
+								<div class="monitor-section-row" id="monitor-blocking">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">BLOCKING CHAIN</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">RESOLVING LOCK CHAINS</div>
+												<p class="doc-text">
+													Traces session lock hierarchies to separate victim queries from the root transaction holding the lock.
+												</p>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Find the Root:</span> Look for the top-level head blocker session that is not blocked by any other SPID.</li>
+													<li><span class="doc-highlight">Inspect Blocker SQL:</span> Click a row to load the blocking query text (and its execution plan if auto-display is enabled).</li>
+													<li><span class="doc-highlight">Common Culprits:</span> Uncommitted explicit transactions, missing FK indexes during parent deletes, or lock escalation.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Blocking Sessions" MinHeight="720px" MaxHeight="calc(100vh - 220px)" OnToggleFullscreen="FullScreenToggled">
+
+											<div class="monitor-grid" style="margin-top: 0;">
+												<BlockingChart Width="auto" Height="120px" />
+											</div>
+
+											<div class="monitor-grid">
+												<BlockingGrid @ref="_gridBlocking" Height="350px" Width="100%" OnSelectionChanged="SelectedBlockingSessionChanged"></BlockingGrid>
+											</div>
+
+											<div class="monitor-grid" style="height: @(W.UI.Appearance.IsPaneFullScreenResults ? "500px" : "220px") !important;">
+												<GenericEditor @ref="@_editorBlocking" DefaultLanguage="MonacoLanguageType.SQL" DefaultText="Blocking Sessions" EditorInitialized="OnEditorInitialized"></GenericEditor>
+											</div>
+										</TitlebarContainer>
+										@* 
+										<div class="monitor-grid" style="margin-top: 0;">
+											<BlockingChart Width="auto" Height="120px" />
+										</div>
+
+										<div class="monitor-grid">
+											<BlockingGrid @ref="_gridBlocking" Height="350px" Width="100%" OnSelectionChanged="SelectedBlockingSessionChanged"></BlockingGrid>
+										</div>
+
+										<div class="monitor-grid">
+											<RadzenStack Gap="1rem">
+												<div class="dashboard-query-editor-container" style="min-height:100px; height:250px">
+													<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }" style="background:var(--jeo-gradient-black)">
+														<GenericEditor @ref="@_editorBlocking" DefaultLanguage="MonacoLanguageType.SQL" Title="Blocking Session - SQL Text" DefaultText="Blocking Sessions" EditorInitialized="OnEditorInitialized"></GenericEditor>
+
+													</div>
+												</div>
+											</RadzenStack>
+										</div> *@
+									</div>
+								</div>
+
+								<div class="monitor-section-row" id="monitor-deadlocks">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">DEADLOCK ANALYSIS</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">CIRCULAR LOCK CONFLICTS</div>
+												<p class="doc-text">
+													Captures mutual blocking cycles where SQL Server terminated a victim transaction to break the stalemate.
+												</p>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Select an Event:</span> Click a row in the deadlock grid to render the XML deadlock graph below.</li>
+													<li><span class="doc-highlight">Spot Victim vs. Survivor:</span> Inspect competing SPIDs, lock modes (<span class="doc-highlight">X</span>, <span class="doc-highlight">U</span>, <span class="doc-highlight">S</span>), and contested resources.</li>
+													<li><span class="doc-highlight">Common Culprits:</span> Out-of-order table updates across transactions, missing covering indexes, or long-running read/write contention.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Deadlocks" MinHeight="720px" MaxHeight="calc(100vh - 220px)" OnToggleFullscreen="FullScreenToggled">
+
+											<div class="monitor-grid" style="margin-top: 0;">
+												<DeadlockChart Width="auto" Height="120px" />
+											</div>
+
+											<div class="monitor-grid">
+												<DeadlockEventGrid @ref="_gridDeadlocks" Height="300px" Width="100%" OnSelectionChanged="SelectedDeadlockEventChanged"></DeadlockEventGrid>
+											</div>
+
+											<div class="monitor-grid">
+												<DeadlockDetailChart Height="350px" Width="auto" DeadlockXml="@_deadlockXml"></DeadlockDetailChart>
+											</div>
+										</TitlebarContainer>
+
+										@* 	<div class="monitor-grid" style="margin-top: 0;">
+											<DeadlockChart Width="auto" Height="120px" />
+										</div>
+
+										<div class="monitor-grid">
+											<DeadlockEventGrid @ref="_gridDeadlocks" Height="300px" Width="100%" OnSelectionChanged="SelectedDeadlockEventChanged"></DeadlockEventGrid>
+										</div>
+
+										<div class="monitor-grid">
+											<DeadlockDetailChart Height="350px" Width="auto" DeadlockXml="@_deadlockXml"></DeadlockDetailChart>
+										</div> *@
+									</div>
+								</div>
+
+								<!-- SECTION 5: WAIT METRICS & SAMPLE CHARTS -->
+								<div class="monitor-section-row" id="monitor-waits">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">WAIT &amp; CONTENTION</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">READING THE CHARTS</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Wait Activity Candles:</span> Shows min/max/open/close wait volatility per sample interval.</li>
+													<li><span class="doc-highlight">Contention Profile:</span> Correlates runnable waiting tasks against total wait time to expose thread starvation.</li>
+													<li><span class="doc-highlight">Deadlocks:</span> Tracks victim rollbacks captured from the system health session.</li>
+												</ul>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">QUICK WAIT KEY</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">PAGEIOLATCH:</span> Storage / buffer cache misses.</li>
+													<li><span class="doc-highlight">CXPACKET:</span> Parallel query skew.</li>
+													<li><span class="doc-highlight">LCK_M_*:</span> Row/page/table lock contention.</li>
+													<li><span class="doc-highlight">WRITELOG:</span> Transaction log flush latency.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+															
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Other Charts" MinHeight="720px" MaxHeight="calc(100vh - 220px)" OnToggleFullscreen="FullScreenToggled">
+
+											<div class="monitor-grid-2x2">
+												<TaskRateChart Width="auto" Height="150px" LabelText="WAITING TASKS/SEC" />
+												<TopWaitsChart Width="auto" Height="150px" LabelText="TOP WAIT TYPES (latest sample)" />
+											</div>
+
+											<div class="monitor-grid-2x2">
+												<WaitDistributionChart Width="auto" Height="280px" LabelText="TOP WAITS DISTRIBUTION" />
+												<CorrelationChart Width="auto" Height="280px" LabelText="CONTENTION PROFILE (Tasks vs Wait)" />
+											</div>
+
+											<div class="monitor-grid">
+												<label class="dashboard-monitor-label">Sample Charts</label>
+												<WaitRateStackedAreaChart Width="auto" Height="250px" LabelText="IO/MEM/CPU/WAIT BAR" />
+											</div>
+										</TitlebarContainer>
+
+
+										@* 										<div class="monitor-grid" style="margin-top: 0;">
+											<WaitCandleChart Width="auto" Height="350px" LabelText="WAIT ACTIVITY — LIVE" />
+										</div> *@
+										@* 	<div class="monitor-grid-2x2">
+											<TaskRateChart Width="auto" Height="300px" LabelText="WAITING TASKS/SEC" />
+											<TopWaitsChart Width="auto" Height="300px" LabelText="TOP WAIT TYPES (latest sample)" />
+										</div>
+
+										<div class="monitor-grid-2x2">
+											<WaitDistributionChart Width="auto" Height="300px" LabelText="TOP WAITS DISTRIBUTION" />
+											<CorrelationChart Width="auto" Height="300px" LabelText="CONTENTION PROFILE (Tasks vs Wait)" />
+										</div>
+
+										<div class="monitor-grid">
+											<label class="dashboard-monitor-label">Sample Charts</label>
+											<WaitRateStackedAreaChart Width="auto" Height="300px" LabelText="IO/MEM/CPU/WAIT BAR" />
+										</div> *@
+									</div>
+								</div>
+
+							</CascadingValue>
+						</div>
+
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+</div>
+@code
+{
+	#region Properties
+
+	// Components
+	private TopExpensiveQueriesGrid _gridTopExpensiveQueries;
+	private ActiveRequestsGrid _gridActiveRequests;
+	private BlockingGrid _gridBlocking;
+	private DeadlockEventGrid _gridDeadlocks;
+
+	// Editors
+	private GenericEditor _editorTopExpensiveQueries;
+	private GenericEditor _editorActiveRequests;
+	private GenericEditor _editorBlocking;
+
+	private string _normalModeClassName = "monitor-normal-mode";
+	private ChartThemeType _selectedTheme = ChartThemeType.Default;
+	private readonly HashSet<string> _expandedSqlHandleHexs = new();
+	private string _deadlockXml { get; set; }
+	private bool _isMonacoEditorReady = false;
+	private string _overviewChartHeight = "330px";
+
+	#endregion
+
+	#region Initialization
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		_selectedTheme = ChartThemeType.Default;
+	}
+
+	private async Task TopExpensiveQueriesDatasourceChanged(ITopExpensiveQueryRow row)
+	{
+		if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
+		await _editorTopExpensiveQueries.UpdateEditorQuery(row?.QueryText ?? string.Empty);
+	}
+
+	private async Task OnEditorInitialized()
+	{
+		_isMonacoEditorReady = true;
+	}
+
+	#endregion
+
+	#region Theme
+
+	private async Task OnThemeChanged()
+	{
+		StateHasChanged();
+	}
+
+	#endregion
+
+	#region Traffic Stress
+	private async Task GenerateTraffic()
+	{
+		if (W.Observation.Traffic.IsRunning) { return; }
+		W.Observation.Traffic.IsRunning = true;
+
+		try
+		{
+			const int upLimit = 3;
+			const int downLimit = 3;
+			int idx = 0;
+			Parallel.ForEach(W.Context.Tables, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, async (tbl) =>
+			{
+				idx++;
+				int pctCompleted = (int)(((double)(idx) / (double)(W.Context.Tables.Count)) * 100);
+				W.Observation.Traffic.CurrentTable = tbl.SchemaName + "." + tbl.Name;
+				W.Observation.Traffic.PercentCompleted = pctCompleted + "%";
+				W.NotifyDashboardStateChanged();
+
+				for (var up = 1; up < upLimit; up++)
+				{
+					for (var down = 1; down < downLimit; down++)
+					{
+						var options = W.UI.Settings.ToGenerationOptions(new List<GraphRelationConstraint>(), GenerationMethod.PlanDrivenExecution);
+						options.Traversal.LevelsUp = up;
+						options.Traversal.LevelsDown = down;
+						options.Retrieval.RootSelectPolicy = TableSelectPolicy.AllColumns;
+						options.Retrieval.JoinSelectPolicy = TableSelectPolicy.AllColumns;
+						options.Traversal.PreventRootTypeRecursion = true;
+						pctCompleted = (int)(((double)(up * down) / (double)(upLimit * downLimit)) * 100);
+						W.Observation.Traffic.PercentCompleted = pctCompleted + "%";
+						await InvokeAsync(StateHasChanged);
+
+						Parallel.ForEach(tbl.Indexes, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, (index) =>
+						{
+							string script = $"ALTER INDEX {index.Name} ON {tbl.SchemaName}.{tbl.Name} REBUILD WITH (ONLINE = ON);";
+							W.Context.Provider.ExecuteNonQuery(script);
+						});
+
+						var gen = new PlanDrivenQueryGenerator();
+						var result = gen.Generate(tbl, options);
+						var dt = await ConnectionService.Execute(result.GeneratedQuery);
+						if (dt == null)
+						{
+							await Task.Delay(1250);
+						}
+					}
+				}
+			});
+		}
+		catch (Exception ex)
+		{
+			ExceptionUtility.LogException(ex);
+		}
+		finally
+		{
+			W.Observation.Traffic.IsRunning = false;
+			await InvokeAsync(StateHasChanged);
+		}
+	}
+	#endregion
+
+	#region Selection Row Changed
+
+	private async Task SelectedQueryChanged(ITopExpensiveQueryRow row)
+	{
+		if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
+		await _editorTopExpensiveQueries.UpdateEditorQuery(row?.QueryText ?? string.Empty);
+
+		if (W.UI.Appearance.AutoShowExecutionPlan)
+		{
+			await SelectedQueryPlanChanged(row);
+		}
+	}
+
+	private async Task SelectedActiveRequestsChanged(IActiveRequestRow row)
+	{
+		if (_isMonacoEditorReady == false || _editorActiveRequests == null) { return; }
+		await _editorActiveRequests.UpdateEditorQuery(row?.StatementText ?? string.Empty);
+	}
+
+	private async Task SelectedBlockingSessionChanged(IBlockingRow row)
+	{
+		if (_isMonacoEditorReady == false || _editorBlocking == null) { return; }
+
+		await _editorBlocking.UpdateEditorQuery(row?.QueryText ?? string.Empty);
+
+		if (W.UI.Appearance.AutoShowExecutionPlan && row != null && row.PlanHandle != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
+		{
+			var x = await GetPlan(row.PlanHandle, row.StatementStartOffset, row.StatementEndOffset);
+
+			if (x != null)
+			{
+				await ShowExecutionPlanDialog(x);
+			}
+		}
+	}
+
+	private async Task SelectedDeadlockEventChanged(IDeadlockEvent item)
+	{
+		_deadlockXml = item?.RawXml;
+
+		// if (isMonacoEditorReady == false || queryEditorBlocking == null) { return; }
+
+		// await queryEditorBlocking.SetValue(qry?.QueryText ?? string.Empty);
+		// await InvokeAsync(StateHasChanged);
+
+		// if (W.UI.Appearance.AutoShowExecutionPlan && qry != null && qry.PlanHandle != null && qry.StatementStartOffset != null && qry.StatementEndOffset != null)
+		// {
+		// 	var x = await GetPlan(qry.PlanHandle, qry.StatementStartOffset, qry.StatementEndOffset);
+
+		// 	if (x != null)
+		// 	{
+		// 		await ShowExecutionPlanDialog(x);
+		// 	}
+		// }
+	}
+
+	#endregion
+
+	#region Selection Plan Changed
+
+	private async Task<ExecutionPlanRow?> GetPlan(string handle, int? start, int? end)
+	{
+		try
+		{
+			var x = await W.Context.Provider.GetInstances<ExecutionPlanRow>($@"
+				SELECT 
+					qp.query_plan AS FullBatchPlanXml,
+					TRY_CAST(tp.query_plan AS XML) AS SpecificStatementPlanXml
+				FROM (
+					SELECT
+						CONVERT(VARBINARY(64), '{handle}', 1) AS PlanHandle, 
+						CAST({start} AS INT) AS StatementStartOffset,
+						CAST({end} AS INT) AS StatementEndOffset
+				) b
+				CROSS APPLY sys.dm_exec_query_plan(b.PlanHandle) qp
+				CROSS APPLY sys.dm_exec_text_query_plan(b.PlanHandle, b.StatementStartOffset, b.StatementEndOffset) tp;
+			");
+
+			return x?.FirstOrDefault();
+		}
+		catch (Exception ex)
+		{
+			ExceptionUtility.LogException(ex);
+			return null;
+		}
+	}
+
+	private async Task SelectedQueryPlanChanged(ITopExpensiveQueryRow row)
+	{
+		if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
+
+
+		if (row != null && row.PlanHandleHex != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
+		{
+			var x = await GetPlan(row.PlanHandleHex, row.StatementStartOffset, row.StatementEndOffset);
+
+			if (x != null)
+			{
+				await ShowExecutionPlanDialog(x);
+			}
+		}
+	}
+
+	#endregion
+
+	#region Expand / Collapse
+
+	private void OnTopExpensiveQueryRowExpand(ITopExpensiveQueryRow row)
+	{
+		_expandedSqlHandleHexs.Add(row.SqlHandleHex);
+	}
+
+	private void OnTopExpensiveQueryRowCollapse(ITopExpensiveQueryRow row)
+	{
+		_expandedSqlHandleHexs.Remove(row.SqlHandleHex);
+	}
+
+	#endregion
+
+	#region Toggle Fullscreen
+
+	private async Task FullScreenToggled(bool isFullScreen)
+	{
+		_normalModeClassName = isFullScreen ? "monitor-normal-mode" : string.Empty;
+		_overviewChartHeight = W.UI.Appearance.IsPaneFullScreenResults ? "330px" : "535px";
+		StateHasChanged();
+	}
+	#endregion
+
+	#region Dialogs
+
+	private async Task ShowExecutionPlanDialog(ExecutionPlanRow row)
+	{
+		await DialogService.OpenAsync("Query Execution Plan Diagnostics", ds =>
+			@<div class="modal-plan-override">
+				<ExecutionPlanDisplay RawPlanXml="@row.FullBatchPlanXml" />
+			</div>
+	,
+		new DialogOptions()
+		{
+			CloseDialogOnOverlayClick = true,
+			ShowClose = true,
+			Width = "1800px",
+			Height = "875px",
+			Style = "border-radius: 10px; overflow: hidden; background-color: #0f172a;"
+		});
+	}
+
+	#endregion
+}
+

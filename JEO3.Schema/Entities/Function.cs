@@ -11,7 +11,6 @@ namespace JEO3.Schema
         public bool IsDeterministic { get; internal init; }
         public IReadOnlyList<IProcedureParameter> Parameters { get; internal set; } = Array.Empty<IProcedureParameter>();
         public IReadOnlyList<IColumn> ReturnColumns { get; internal set; } = Array.Empty<IColumn>();
-
         public override IObject? Parent { get; internal set; }
         public override IEnumerable<IChildGrouping> Children { get; } = Array.Empty<IChildGrouping>();
     }

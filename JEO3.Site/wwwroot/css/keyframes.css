@@ -139,7 +139,7 @@
 
 @keyframes neon-rz-2 {
     from {
-        box-shadow: inset 0px 0px 11px 11px var(--jeo-primary);
+        box-shadow: inset 0px 0px 11px 11px var(--rz-primary);
     }
 
     to {
@@ -274,5 +274,62 @@
 
     50% {
         text-shadow: 0 0 170px rgba(0,0,0,.7);
+    }
+}
+
+
+@keyframes cube-rotate {
+    0% {
+        transform: rotateX(-20deg) rotateY(0deg);
+    }
+
+    100% {
+        transform: rotateX(-20deg) rotateY(360deg);
+    }
+}
+
+@keyframes laser-pulse {
+    0%, 100% {
+        opacity: 0.7;
+        transform: scaleX(0.3);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scaleX(1.6);
+    }
+}
+
+@keyframes pulse-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(0.8);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.5);
+        opacity: 0;
+    }
+}
+
+@keyframes ring-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(0.5);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 0;
+    }
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
     }
 }

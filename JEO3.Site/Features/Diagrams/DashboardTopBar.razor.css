@@ -1,0 +1,252 @@
+/* CSS for DashboardTopBar component */
+.dashboard-top-bar-container{
+    height:55px;
+}
+.dashboard-top-bar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+    .dashboard-top-bar .rz-card {
+        padding-left: 0px !important;
+        padding-right: 0px !important;
+    }
+
+.dashboard-top-bar-stack {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap !important;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+    .dashboard-top-bar-stack .rz-card {
+        margin: 0px !important;
+    }
+
+.dashboard-top-bar-content {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    gap: 1rem;
+}
+
+    .dashboard-top-bar-content > * {
+        min-width: 0;
+    }
+
+
+.dashboard-config-container .rz-tabview-selected {
+    background: var(--jeo-gradient-rz) !important;
+}
+
+.dialog-description-text {
+    font-size: 9.5pt;
+    color: var(--rz-text-secondary-color);
+    margin: 0;
+}
+
+.dialog-section-title {
+    font-weight: bold;
+    display: block;
+}
+
+.dialog-section-title-bolder {
+    font-weight: bolder;
+    display: block;
+}
+
+.dialog-starting-table {
+    font-size: 11.5pt;
+    color: var(--rz-text-secondary-color);
+    margin: 0;
+}
+
+.duplicate-bullet {
+    font-weight: bold;
+    color: var(--rz-warning);
+    user-select: none;
+}
+
+.duplicate-item-text {
+    word-break: break-all;
+    font-weight: 600;
+}
+
+.info-bullet {
+    font-weight: bold;
+    color: var(--rz-info);
+    user-select: none;
+}
+
+.metric-value-wrapper-2 {
+    font-size: 9.5pt;
+    font-weight: bold;
+    color: var(--rz-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.penalty-message {
+    word-break: break-all;
+    font-weight: 600;
+}
+
+.penalty-value {
+    font-weight: bold;
+    color: var(--rz-warning);
+    user-select: none;
+}
+
+.score-info-wrapper {
+    color: var(--rz-info);
+    display: inline-flex;
+    align-items: center;
+    margin-right: 2px;
+}
+
+.score-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.config-section-margin-left-40 {
+    margin-left: 40px !important;
+}
+
+
+.padding-left-0 {
+    padding-left: 0px !important;
+}
+
+
+.diagram-nav-tabs li[role="presentation"] {
+    height: 20px !important;
+    padding-bottom:0px;
+}
+
+
+.dashboard-config-section-right-start-flex {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dashboard-config-section-right-flex-2 {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+
+.metric-value-wrapper {
+    font-size: 9.5pt;
+    font-weight: bold;
+    color: var(--rz-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.metric-value-bold {
+    font-size: 9.5pt;
+    font-weight: bold;
+    color: var(--rz-primary);
+}
+
+
+.metric-reach-label {
+    text-align: right;
+}
+
+.metric-reach-value {
+    font-size: 8pt;
+}
+
+.info-icon-btn {
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--rz-info);
+    margin: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.warning-icon-btn {
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--rz-warning);
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dashboard-config-label {
+    font-variant: small-caps;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    font-size: 9pt;
+    word-spacing: 1.7px;
+}
+
+.dashboard-config-section-right {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 8pt;
+    justify-content: center;
+    text-align: right;
+    padding-right: 5px;
+}
+
+.dashboard-config-section-right,
+.dashboard-config-section-right-start {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 8pt;
+    justify-content: center;
+    text-align: right;
+}
+
+.dashboard-config-section-right {
+    margin-left: 20px;
+}
+
+.dashboard-config-section-right-start {
+    margin-left: auto !important;
+}
+
+::deep .dashboard-config-container {
+    padding-left: 0px !important;
+    padding-right: 0px !important;
+    padding-top: 0px;
+    padding-bottom: 0px;
+    /*    padding-left: 12px;
+    padding-right: 12px;*/
+    margin-bottom: 0px;
+    margin-top: 0px !important;
+    /* Cap the top bar height so MudTabs cannot expand it to content height */
+    max-height: 120px;
+    overflow: hidden;
+}

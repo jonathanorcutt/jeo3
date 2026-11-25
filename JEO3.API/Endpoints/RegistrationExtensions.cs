@@ -7,23 +7,17 @@ using JEO3.Providers.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Hybrid;
 
-namespace JEO3.API.Endpoints
+namespace JEO3.Api.Endpoints
 {
     internal static class RegistrationExtensions
     {
         internal static void MapMonitorEndpoints(this WebApplication app, HybridCacheEntryOptions initialOptions)
         {
-            app.MapGet("/api/monitor/initial", async (MonitorStateStore store,
-                [FromServices] SqlCollectionService svc,
-                [FromServices] HybridCache cache, // 🌟 Inject the hybrid cache provider
-                HttpContext context) =>
+            app.MapGet("/api/monitor/initial", async (MonitorStateStore store, [FromServices] SqlCollectionService svc, [FromServices] HybridCache cache, HttpContext context) =>
             {
-                // Trigger the heavy SQL stored procedure background tasks
-                // Passing the HTTP lifecycle request token ensures thread safety if the user closes the window mid-transit
                 string cacheKey = $"monitor:initial:{EntityDescriptor.DefaultSchemaOverride}";
 
                 var logger = context.RequestServices.GetService(typeof(ILogger<SqlCollectionService>)) as ILogger<SqlCollectionService>;
-
                 var outerSw = Stopwatch.StartNew();
                 logger?.LogInformation("/api/monitor/initial request starting");
 
@@ -44,13 +38,9 @@ namespace JEO3.API.Endpoints
                            ServerTimeUtc = DateTime.UtcNow,
                            Status = initial.Status,
                            LastError = initial.LastError,
-
-                           // Ascending chronological order so charts render left-to-right immediately
                            History = initial.History.OrderBy(x => x.Timestamp).ToList(),
                            PerformanceHistory = initial.PerformanceHistory.OrderBy(x => x.Timestamp).ToList(),
                            RecentDeadlocks = initial.RecentDeadlocks.OrderBy(x => x.Timestamp).ToList(),
-
-                           // Transient active states
                            ActiveRequests = initial.ActiveRequests,
                            BlockingChain = initial.BlockingChain,
                            TopExpensiveQueries = initial.TopExpensiveQueries
@@ -62,7 +52,7 @@ namespace JEO3.API.Endpoints
 
                 return Results.Ok(responsePayload);
             });
-            // Incremental delta polling
+
             app.MapGet("/api/monitor/delta", (DateTime? sinceUtc, MonitorStateStore store) =>
             {
                 var current = store.Current;
@@ -73,21 +63,9 @@ namespace JEO3.API.Endpoints
                     ServerTimeUtc = DateTime.UtcNow,
                     Status = current.Status,
                     LastError = current.LastError,
-
-                    // Return only samples generated after cutoff (ordered ascending for appending)
-                    History = current.History
-                        .Where(h => h.Timestamp > cutoff)
-                        .OrderBy(h => h.Timestamp).ToList(),
-
-                    PerformanceHistory = current.PerformanceHistory
-                        .Where(p => p.Timestamp > cutoff)
-                        .OrderBy(p => p.Timestamp).ToList(),
-
-                    RecentDeadlocks = current.RecentDeadlocks
-                        .Where(d => d.Timestamp > cutoff)
-                        .OrderBy(d => d.Timestamp).ToList(),
-
-                    // Transient state always reflects current state
+                    History = current.History.Where(h => h.Timestamp > cutoff).OrderBy(h => h.Timestamp).ToList(),
+                    PerformanceHistory = current.PerformanceHistory.Where(p => p.Timestamp > cutoff).OrderBy(p => p.Timestamp).ToList(),
+                    RecentDeadlocks = current.RecentDeadlocks.Where(d => d.Timestamp > cutoff).OrderBy(d => d.Timestamp).ToList(),
                     ActiveRequests = current.ActiveRequests,
                     BlockingChain = current.BlockingChain,
                     TopExpensiveQueries = current.TopExpensiveQueries
@@ -101,14 +79,12 @@ namespace JEO3.API.Endpoints
                 {
                     Status = s.Status.ToString(),
                     LastError = s.LastError,
-
                     History = s.History.Select(h => new
                     {
                         Timestamp = h.Timestamp,
                         TotalWaitMsPerSec = h.TotalWaitMsPerSec,
                         TotalWaitingTasksPerSec = h.TotalWaitingTasksPerSec,
                         ElapsedSeconds = h.ElapsedSeconds,
-
                         TopWaits = h.TopWaits.Select(w => new
                         {
                             Timestamp = w.Timestamp,
@@ -118,7 +94,6 @@ namespace JEO3.API.Endpoints
                             SignalWaitMsPerSec = w.SignalWaitMsPerSec
                         })
                     }),
-
                     ActiveRequests = s.ActiveRequests.Select(r => new
                     {
                         Timestamp = r.Timestamp,
@@ -140,10 +115,7 @@ namespace JEO3.API.Endpoints
                         ProgramName = r.ProgramName,
                         StatementText = r.StatementText,
                         Writes = r.Writes
-                        //PhysicalReads = r.PhysicalReads,
-                        //Status = r.Status,
                     }),
-
                     BlockingChain = s.BlockingChain.Select(b => new
                     {
                         Timestamp = b.Timestamp,
@@ -169,12 +141,10 @@ namespace JEO3.API.Endpoints
                         TransactionBeginTime = b.TransactionBeginTime,
                         WaitResource = b.WaitResource
                     }),
-
                     RecentDeadlocks = s.RecentDeadlocks.Select(d => new
                     {
                         Timestamp = d.Timestamp,
                         VictimSessionId = d.VictimSessionId,
-
                         Participants = d.Participants.Select(p => new
                         {
                             SessionId = p.SessionId,
@@ -182,7 +152,6 @@ namespace JEO3.API.Endpoints
                             IsVictim = p.IsVictim
                         })
                     }),
-
                     TopExpensiveQueries = s.TopExpensiveQueries.Select(q => new
                     {
                         Timestamp = q.Timestamp,
@@ -211,7 +180,6 @@ namespace JEO3.API.Endpoints
                         QueryImpact = q.QueryImpact,
                         LastExecutionTime = q.LastExecutionTime
                     }),
-
                     PerformanceMetrics = s.PerformanceMetrics.Select(q => new
                     {
                         MemoryUsagePercent = q.MemoryUsagePercent,
@@ -226,7 +194,6 @@ namespace JEO3.API.Endpoints
                         TargetServerMemoryMb = q.TargetServerMemoryMb,
                         TotalServerMemoryMb = q.TotalServerMemoryMb
                     }),
-
                     PerformanceHistory = s.PerformanceHistory.Select(q => new
                     {
                         Performance = q.Performance,
@@ -238,7 +205,6 @@ namespace JEO3.API.Endpoints
         }
         internal static List<ConnectionStringSettings> PopulateConnectionStrings(this WebApplicationBuilder builder)
         {
-            // ── DYNAMICALLY EXTRACT STRUCTURED JSON CONNECTION STRINGS ───────────
             var connectionSettingsList = new List<ConnectionStringSettings>();
             var connStringsSection = builder.Configuration.GetSection("ConnectionStrings");
 
@@ -246,7 +212,6 @@ namespace JEO3.API.Endpoints
             {
                 foreach (var child in connStringsSection.GetChildren())
                 {
-                    // Fall back to standard primitive string if it isn't a complex object layout
                     string connectionString = child["ConnectionString"] ?? child.Value ?? string.Empty;
                     string providerName = child["ProviderName"] ?? string.Empty;
 

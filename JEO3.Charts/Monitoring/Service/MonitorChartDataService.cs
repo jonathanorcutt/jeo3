@@ -1,20 +1,19 @@
 ﻿using JEO3.Contracts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public sealed class MonitorChartDataService : IMonitorChartDataService, IAsyncDisposable
     {
+        public IMonitorSnapshot? CurrentSnapshot { get; private set; }
+        public event Action<IMonitorDeltaResponse>? OnDelta;
+        public MonitorChartDataService(IMonitorApiClient apiClient) => _apiClient = apiClient;
+
         private static bool _started = false;
         private readonly IMonitorApiClient _apiClient;
         private readonly SemaphoreSlim _startLock = new(1, 1);
         private Task? _pollingTask;
         private CancellationTokenSource? _cts;
         private DateTime _lastServerTimeUtc;
-
-        public IMonitorSnapshot? CurrentSnapshot { get; private set; }
-        public event Action<IMonitorDeltaResponse>? OnDelta;
-
-        public MonitorChartDataService(IMonitorApiClient apiClient) => _apiClient = apiClient;
 
         public async Task EnsureStartedAsync()
         {
@@ -31,7 +30,6 @@ namespace JEO3.Monitor.ECharts
             }
             finally { _startLock.Release(); }
         }
-
         private async Task PollAsync(CancellationToken token)
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
@@ -43,7 +41,6 @@ namespace JEO3.Monitor.ECharts
                 OnDelta?.Invoke(delta);
             }
         }
-
         public async ValueTask DisposeAsync()
         {
             _cts?.Cancel();

@@ -12,6 +12,7 @@
         this.y = 0;
         this.rotation = 0;
         this.scaleX = 1; // Used to flip left/right naturally
+        this.aminationImagePath = '';
 
         // Core sequential queue pipeline
         this.queue = Promise.resolve();
@@ -70,10 +71,25 @@
         });
     }
 
+    jumpUp(height = 72, overShootHeight = 15,  duration = 250) {
+        return this.enqueue(async () => {
+            // console.log("Bob plays hop");
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${this.rotation}deg) scaleX(${this.scaleX})` },
+                { transform: `translate3d(${this.x}px, ${this.y - height - overShootHeight}px, 0) rotate(${this.rotation}deg) scaleX(${this.scaleX})`, easing: 'ease-out' },
+                { transform: `translate3d(${this.x}px, ${this.y - height}px, 0) rotate(${this.rotation}deg) scaleX(${this.scaleX})`, easing: 'ease-in' }
+            ], {
+                duration,
+                fill: "forwards"
+            }).finished;
+
+            this.y -= height;
+        });
+    }
     /**
      * Rotates back and forth sequentially relative to his current rotation.
      */
-    rock(degrees = 10, duration = 250, iterations = 3) {
+    rock(degrees = 10, duration = 500, iterations = 3) {
         return this.enqueue(async () => {
             for (let i = 0; i < iterations; i++) {
                 // console.log("Bob plays rock");
@@ -99,7 +115,7 @@
             // console.log("Bob plays move");
             // Adjust body facing direction based on heading
             if (dx !== 0) {
-                this.scaleX = dx < 0 ? -1 : 1;
+                // this.scaleX = dx < 0 ? -1 : 1;
             }
 
             return this.el.animate([
@@ -265,7 +281,6 @@
         this.move(50, 0, 350);
 
         // Hop 5 times on top of it
-        this.hop(15, 180);
         this.hop(15, 180);
         this.hop(15, 180);
         this.hop(15, 180);
@@ -596,7 +611,6 @@
         });
     }
 
-
     // 2. The Heavy SQL Query Lift (heavyLift)
 
     // The Vibe: Simulated physical exertion. Bob tries to lift an imaginary heavy object(like a massive metadata payload), struggles, squishes down under the weight, and violently pops it up over his head.
@@ -622,7 +636,9 @@
                 {
                     transform: `translate3d(${this.x}px, ${this.y + 8}px, 0) scale(1.3, 0.6)`
                 },
-                { transform: `translate3d(${this.x}px, ${this.y - 40}px, 0) scale(0.8, 1.4), easing: "ease-out"` },
+                {
+                    transform: `translate3d(${this.x}px, ${this.y - 40}px, 0) scale(0.8, 1.4), easing: "ease-out"`
+                },
                 {
                     transform: `translate3d(${this.x}px, ${this.y}px, 0) scale(1, 1), easing: "ease-in"`
                 }
@@ -656,8 +672,6 @@
         });
     }
 
-
-
     // The SARGable Target Scan (radarSweep)
 
     // The Vibe: Scanning the page layout for indexes.Bob tilts aggressively forward and projects an imaginary tracking cone across the DOM before returning to zero.
@@ -688,7 +702,7 @@
         });
     }
 
-    floorIt(speedMultiplier = 1) {
+    floorIt(speedMultiplier = 1, targetLeftEdge = -1800) {
         return this.enqueue(async () => {
             // console.log("Bob plays floorIt");
             const originalTransformOrigin = this.el.style.transformOrigin;
@@ -698,49 +712,50 @@
             // Bob hinges backward and sticks one foot way out forward to prep
             await this.el.animate([
                 { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(0deg) scale(1, 1)` },
-                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(-20deg) scale(1.2, 0.8)`, easing: "ease-out" }
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(0deg) scale(1, 1)`, easing: "ease-out" }
             ], { duration: 700, fill: "forwards" }).finished;
 
             // --- 2. REV THE ENGINE (Vibrating with mechanical tension) ---
             for (let i = 0; i < 4; i++) {
                 await this.el.animate([
-                    { transform: `translate3d(${this.x}px, ${this.y - 2}px, 0) rotate(-20deg) scale(1.2, 0.8)` },
-                    { transform: `translate3d(${this.x}px, ${this.y + 2}px, 0) rotate(-23deg) scale(1.25, 0.78)` }
+                    { transform: `translate3d(${this.x}px, ${this.y - 2}px, 0) rotate(0deg) scale(1, 1)` },
+                    { transform: `translate3d(${this.x}px, ${this.y + 2}px, 0) rotate(0deg) scale(1, 1)` }
                 ], { duration: 75 }).finished;
             }
 
             // --- 3. THE LAUNCH (Drop the clutch!) ---
             // He snaps far forward, squashing flat into supersonic speed contours
-            const targetLeftEdge = -300; // Blast completely off the left side of the container
+            //const targetLeftEdge = -1800; // Blast completely off the left side of the container
 
-            // await this.el.animate([
-            //     {
-            //         transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(-20deg) scale(1.2, 0.8)`,
-            //         offset: 0
-            //     },
-            //     {
-            //         transform: `translate3d(${this.x - 40}px, ${this.y + 4}px, 0) rotate(15deg) scale(1.4, 0.5)`,
-            //         offset: 0.15,
-            //         easing: "ease-in"
-            //     },
-            //     {
-            //         transform: `translate3d(${targetLeftEdge}px, ${this.y}px, 0) rotate(10deg) scale(2, 0.4)`,
-            //         offset: 1,
-            //         easing: "linear"
-            //     }
-            // ], { duration: 500 / speedMultiplier, fill: "forwards" }).finished;
+            await this.el.animate([
+                {
+                    transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(0deg) scale(1, 1)`,
+                    offset: 0
+                },
+                {
+                    transform: `translate3d(${this.x - 40}px, ${this.y + 4}px, 0) rotate(0deg) scale(1, 1)`,
+                    offset: 0.15,
+                    easing: "ease-in"
+                },
+                {
+                    transform: `translate3d(${targetLeftEdge}px, ${this.y}px, 0) rotate(0deg) scale(1, 1)`,
+                    offset: 1,
+                    easing: "linear"
+                }
+            ], { duration: 1000 / speedMultiplier, fill: "forwards" }).finished;
 
             // --- 4. THE DRIFT RETURN ---
             // Pause out of bounds, then leisurely stroll back to his starting coordinates from the right
             await new Promise(r => setTimeout(r, 600));
+            this.x += targetLeftEdge;
 
             this.el.style.transformOrigin = originalTransformOrigin;
 
             // Pop him back on the right side and skate smoothly back to baseline
             await this.el.animate([
-                { transform: `translate3d(${this.x + 300}px, ${this.y}px, 0) scale(1, 1)` },
+                //{ transform: `translate3d(${this.x + 300}px, ${this.y}px, 0) scale(1, 1)` },
                 { transform: `translate3d(${this.x}px, ${this.y}px, 0) scale(1, 1)`, easing: "ease-out" }
-            ], { duration: 800, fill: "forwards" }).finished;
+            ], { duration: 500, fill: "forwards" }).finished;
         });
     }
     // The Gravity Drop (cliffFall)
@@ -775,7 +790,122 @@
         });
     }
 
+    parachuteDrop(fallDuration = 1800) {
+        return this.enqueue(async () => {
+            if (this.y >= 0) return;
 
+            const startY = this.y;
+            const targetY = 0;
+            const frames = 40;
+            const keyframes = [];
+
+            for (let i = 0; i <= frames; i++) {
+                const t = i / frames;
+                const currentY = startY * (1 - t);
+                const swayX = this.x + (Math.sin(t * Math.PI * 3) * 80 * (1 - t));
+                const swayDeg = this.rotation + (Math.cos(t * Math.PI * 3) * 15 * (1 - t));
+
+                keyframes.push({
+                    transform: `translate3d(${swayX}px, ${currentY}px, 0) rotate(${swayDeg}deg)  scale(${this.scaleX * 1.5}, 1.5)`
+                });
+            }
+
+            this.aminationImagePath = '../img/pacman/pacman_ghost_parachute.png';
+            this.el.src = this.aminationImagePath;
+
+            await this.el.animate(keyframes, {
+                duration: fallDuration,
+                easing: "ease-out",
+                fill: "forwards"
+            }).finished;
+
+            this.aminationImagePath = '';
+            this.el.src = '../img/pacman/pacman_ghost_1.png';
+            this.y = targetY;
+        });
+    }
+
+    meteorCrash(fallDuration = 400) {
+        return this.enqueue(async () => {
+            if (this.y >= 0) return;
+
+            const targetY = 0;
+
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${this.rotation}deg) scale(0.85, 1.25)` },
+                {
+                    transform: `translate3d(${this.x}px, ${targetY}px, 0) rotate(${this.rotation}deg) scale(0.85, 1.25)`,
+                    easing: "cubic-bezier(0.55, 0.055, 0.675, 0.19)"
+                }
+            ], { duration: fallDuration, fill: "forwards" }).finished;
+
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${targetY}px, 0) rotate(${this.rotation}deg) scale(1.6, 0.4)` },
+                { transform: `translate3d(${this.x}px, ${targetY - 10}px, 0) rotate(${this.rotation}deg) scale(0.95, 1.05)`, easing: "ease-out" },
+                { transform: `translate3d(${this.x}px, ${targetY}px, 0) rotate(${this.rotation}deg) scale(1, 1)`, easing: "ease-in" }
+            ], { duration: 350, fill: "forwards" }).finished;
+
+            this.y = targetY;
+        });
+    }
+
+    bungeeSnap(fallDuration = 900) {
+        return this.enqueue(async () => {
+            if (this.y >= 0) return;
+
+            const targetY = 0;
+
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${this.rotation}deg) scale(0.9, 1.15)`, offset: 0 },
+                { transform: `translate3d(${this.x}px, ${targetY + 18}px, 0) rotate(${this.rotation}deg) scale(1.35, 0.55)`, offset: 0.35, easing: "ease-in" },
+                { transform: `translate3d(${this.x}px, ${targetY - 45}px, 0) rotate(${this.rotation}deg) scale(0.85, 1.2)`, offset: 0.6, easing: "ease-out" },
+                { transform: `translate3d(${this.x}px, ${targetY + 8}px, 0) rotate(${this.rotation}deg) scale(1.15, 0.8)`, offset: 0.8, easing: "ease-in-out" },
+                { transform: `translate3d(${this.x}px, ${targetY}px, 0) rotate(${this.rotation}deg) scale(1, 1)`, offset: 1, easing: "ease-out" }
+            ], { duration: fallDuration, fill: "forwards" }).finished;
+
+            this.y = targetY;
+        });
+    }
+
+    helicopterLand(fallDuration = 1400) {
+        return this.enqueue(async () => {
+            if (this.y >= 0) return;
+
+            const targetY = 0;
+            const tilt = this.scaleX < 0 ? 15 : -15;
+
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${this.rotation + tilt}deg) scaleX(${this.scaleX})`, offset: 0 },
+                { transform: `translate3d(${this.x}px, ${this.y * 0.35}px, 0) rotate(${this.rotation + tilt}deg) scaleX(${this.scaleX})`, offset: 0.45, easing: "ease-out" },
+                { transform: `translate3d(${this.x}px, ${this.y * 0.35}px, 0) rotate(${this.rotation + (tilt * 0.4)}deg) scaleX(${this.scaleX})`, offset: 0.65, easing: "linear" },
+                { transform: `translate3d(${this.x}px, ${targetY}px, 0) rotate(${this.rotation}deg) scaleX(${this.scaleX})`, offset: 1, easing: "ease-in-out" }
+            ], { duration: fallDuration, fill: "forwards" }).finished;
+
+            this.y = targetY;
+        });
+    }
+
+    flipDirection(duration = 50) {
+        return this.enqueue(async () => {
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${this.rotation}deg) scaleX(${this.scaleX})` }
+            ], { duration, fill: "forwards" }).finished;
+            this.scaleX = -this.scaleX;
+        });
+    }
+
+    resetHome(duration = 400) {
+        return this.enqueue(async () => {
+            await this.el.animate([
+                { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${this.rotation}deg) scaleX(-1)` }
+            ], { duration, fill: "forwards" }).finished;
+
+            this.x = 0;
+            this.y = 0;
+            this.rotation = 0;
+            this.scaleX = 1;
+        });
+    }
 
     initRandomCostumes(intervalMs = 10000) { // Default to every 15 seconds
         setInterval(() => {
@@ -783,9 +913,13 @@
             if (this.queue && this.queue.length > 0) {
                 return;
             }
+
+            if (this.aminationImagePath.length > 0) {
+                return;
+            }
             
             // Roll a random number between 1 and 5
-            var idx = Math.floor(Math.random() * 8) + 1;
+            var idx = Math.floor(Math.random() * 16) + 1;
 
             // Update the source image
             this.el.src = '../img/pacman/pacman_ghost_' + idx + '.png';
@@ -797,18 +931,15 @@
         }, intervalMs);
     }
 
-
-
-
     /**
      * Map play commands safely from window.bob proxy wrapper
      */
     play(name) {
         switch (name) {
             case "PanicLeft":
-                return this.panicRoll(-200);
+                return this.panicRoll(-200, 1000);
             case "PanicRight":
-                return this.panicRoll(200);
+                return this.panicRoll(200, 1000);
             case "Lift":
                 return this.heavyLift();
             case "GlitchLeft":
@@ -827,8 +958,15 @@
                 return this.hop(70);
             case "Test":
                 return this.hop(30);
+            case "JumpUp":
+                return this.jumpUp(74);
             case "Idle":
-                return this.rock(10, 150, 1);
+                {
+                    this.flipDirection();
+                    this.rock(10, 250, 1);
+                    this.flipDirection();
+                    return this.rock(10, 250, 1);
+                }
             case "JumpEscalation":
                 return this.playJumpEscalation();
             case "BounceLeft":
@@ -839,18 +977,132 @@
                 return this.playEverestNavigatorClimb();
             case "FujiNavigatorClimb":
                 return this.playFujiNavigatorClimb();
+            case "FlipDirection":
+                return this.flipDirection();
             case "FloorIt":
-                return this.floorIt(.2);
+                return this.floorIt(.5);
             case "BounceLeft":
                 return this.playBoundaryBounce("left");
             case "BounceRight":
                 return this.playBoundaryBounce("right");
             case "Radar":
                 return this.radarSweep();
-            case "Rock":
-                return this.rock(15, 150, 10);
+            case "HeadBangLeft":
+                {
+                    this.move(50, 0, 200);
+                    this.flipDirection();
+                    this.rotate(20, 500);
+                    this.move(-50, 0, 150);
+                    this.rotate(-20, 100);
+                    this.rock(-35, 180, 8);
+                    for (var i = 0; i < 6; i++)
+                    {
+                        this.flipDirection(1);
+                        this.move(-5, 0, 1);
+                        this.rotate(-17, 15);
+                        this.move(5, 0, 1);
+                        this.rotate(17, 15);
+                    }                   
+                    return this.resetHome(100);
+                }
+            case "HeadBangRight":
+                {
+                    this.move(-50, 0, 700);
+                    this.flipDirection();
+                    this.rotate(-20, 1200);
+                    this.move(50, 0, 300);
+                    this.rotate(20, 100);
+                    return this.rock(35, 170, 5);
+                }
+            case "Aminate":
+                this.rock(-15, 150, 4);
+                this.hop(20, 400);
+                this.hop(40, 500);
+                this.hop(70, 600);
+                this.rock(-15, 150, 4);
+                this.floorIt(.8);
+                this.rock(-15, 70, 4);
+                this.jumpUp(122, 15, 350);
+                this.flipDirection(1);
+                this.rock(-15, 20, 2);
+                this.jumpUp(78, 15, 350);
+                this.flipDirection(1);
+                this.rock(-15, 20, 2);
+                this.jumpUp(78, 15, 370);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(78, 15, 390);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(78, 15, 410);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(78, 15, 440);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(78, 15, 480);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(78, 15, 540);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(78, 15, 590);
+                this.flipDirection(1);
+                this.rock(-15, 10, 2);
+                this.jumpUp(155, 15, 750);
+                this.move(90, 0, 150);
+                this.flipDirection(1);
+                this.rotate(20, 500);
+                this.move(-60, 0, 150);
+                this.rotate(-20, 100);
+                this.rock(-35, 180, 8);
+                for (var i = 0; i < 6; i++) {
+                    this.flipDirection(1);
+                    this.move(-5, 0, 1);
+                    this.rotate(-10, 15);
+                    this.move(5, 0, 1);
+                    this.rotate(10, 15);
+                }
+                this.rotate(-20, 120);
+                this.rotate(20, 10);
+                this.flipDirection(1);
+                this.move(1200, 0, 1000);
+                this.hop(25, 200);
+                this.hop(10, 200);
+                this.hop(35, 200);
+                this.parachuteDrop(3000);
+                this.move(600, 0, 700);
+                this.resetHome();
+                this.flipDirection(1);
+                this.rotate(-90, 300);
+                this.move(0, -873, 1200);
+                this.rotate(-90, 300);
+                this.move(-1000, 0, 1500);
+                this.rock(-15, 150, 3);
+                this.meteorCrash(1300);
+                this.rotate(180, 200);
+                this.move(965, 0, 400);
+                this.teleportGlitch(-90, -212, 1200);
+                this.rock(-15, 100, 4);
+                this.cliffFall();
+                this.move(75, 0, 500);
+                this.playJumpEscalation();
+                this.playNavigatorClimb();
+                return this.resetHome(100);
+            case "RockRight":
+                return this.rock(-25, 170, 5);
             case "Lift":
                 return this.heavyLift();
+            case "ParachuteDrop":
+                return this.parachuteDrop();
+            case "MeteorCrash":
+                return this.meteorCrash();
+            case "BungeeSnap":
+                return this.bungeeSnap();
+            case "HelicopterLand":
+                return this.helicopterLand();
+            case "ResetHome":
+                return this.resetHome();
             default:
                 // console.log("Bob doesn't handle action:", name);
                 return Promise.resolve();

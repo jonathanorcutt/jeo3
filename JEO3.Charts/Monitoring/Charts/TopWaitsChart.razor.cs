@@ -4,7 +4,7 @@ using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class TopWaitsChart : MonitorChartBase
     {
@@ -43,9 +43,7 @@ namespace JEO3.Monitor.ECharts
             {
                 if (IsDisposed) return;
 
-                // Grab the absolute newest sample from the provided batch
                 var latestSample = historySamples.OrderByDescending(h => h.Timestamp).FirstOrDefault();
-
                 if (latestSample?.TopWaits == null) return;
 
                 var topWaits = latestSample.TopWaits
@@ -53,10 +51,8 @@ namespace JEO3.Monitor.ECharts
                     .Take(TopN)
                     .ToList();
 
-                // Update X-Axis labels
                 Options.XAxis!.Data = topWaits.Select(w => (object)w.WaitType).ToList();
 
-                // Update Bar Series data
                 if (Options.Series?.FirstOrDefault() is BarSeries bar)
                 {
                     bar.Data = topWaits.Select(w => (object)w.WaitMsPerSec).ToList();

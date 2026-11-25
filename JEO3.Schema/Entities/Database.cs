@@ -8,14 +8,8 @@
         public short CompatibilityLevel { get; internal init; }
         public bool? IsReadSnapshotCommitted { get; internal init; }
 
-        private IReadOnlyList<ITable>? _tables;
-        public IReadOnlyList<ITable> Tables => _tables ??= Schemas.SelectMany(v => v.Tables).OrderBy(v => v.SchemaName).ThenBy(v => v.Name).ToList();
-        private IReadOnlyList<ISchema> _schemas = Array.Empty<ISchema>();
-        public IReadOnlyList<ISchema> Schemas
-        {
-            get => _schemas;
-            internal set { _schemas = value; _tables = null; }
-        }
+        public IReadOnlyList<ITable> Tables => Schemas.SelectMany(v => v.Tables).OrderBy(v => v.SchemaName).ThenBy(v => v.Name).ToList();
+        public IReadOnlyList<ISchema> Schemas { get; internal set; } = Array.Empty<ISchema>();
 
         public override IObject? Parent { get; internal set; }
         public override IEnumerable<IChildGrouping> Children => new IChildGrouping[]

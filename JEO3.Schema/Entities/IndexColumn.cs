@@ -12,12 +12,8 @@ namespace JEO3.Schema
         public bool IsKeyColumn { get; internal init; }
         public IndexColumnSortDirection SortDirection { get; internal init; }
         public bool IsDescending { get; internal init; }
-        // ============================================================
-        // NAVIGATION
-        // ============================================================
 
         public IIndex? Index { get; internal init; }
-
         public IColumn? Column { get; internal init; }
     }
 }

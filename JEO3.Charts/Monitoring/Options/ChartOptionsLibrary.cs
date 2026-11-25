@@ -1,12 +1,10 @@
 ﻿using JEO3.Core;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public class ChartOptionsLibrary
     {
-        private const int WaitRateChart_Max = 1000000;
-
         #region WaitRateChart (Priority #1 Top Telemetry Graph)
         public static ChartOptions BuildWaitRateChartOptions(ChartTheme theme)
         {
@@ -14,6 +12,7 @@ namespace JEO3.Monitor.ECharts
             {
                 BackgroundColor = theme.BackgroundColor,
                 //AnimationDurationUpdate = new NumberOrFunction(500),
+                // Toolbox = new Toolbox() { Right = new NumberOrString(30), Orient = Orient.Vertical, Show = true, Top = new NumberOrString(0), Height = new NumberOrString("100%"), Width = new NumberOrString(30) },
                 Tooltip = new Tooltip
                 {
                     Trigger = TooltipTrigger.Axis,
@@ -30,20 +29,21 @@ namespace JEO3.Monitor.ECharts
                 },
                 Grid = new Grid
                 {
-                    Left = "1%",
-                    Right = "1%",
-                    Top = "1%",
-                    Bottom = "15%",   // was 18% — extra room so the zoom bar + legend don't crowd the axis labels
-                    ContainLabel = true,
-                    ShadowBlur = 12,
-                    ShadowColor = theme.TextColor
+                    Left = "0%",
+                    Right = 50,
+                    Top = 20,
+                    Bottom = 50,
+                    ContainLabel = false,
+                    //ShadowBlur = 12,
+                    //ShadowColor = theme.TextColor
                 },
 
                 Legend = new Legend
                 {
-                    Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "ms wait / sec" },
+                    Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "Wait (ms/sec)" },
                     Orient = Orient.Horizontal,
-                    Bottom = "0%",
+                    Top = new NumberOrString("0%"),
+                    ItemGap = 15,
                     TextStyle = new TextStyle
                     {
                         Color = new Color(theme.TextColor),
@@ -64,28 +64,29 @@ namespace JEO3.Monitor.ECharts
                         FontFamily = theme.FontFamily,
                         FontSize = theme.AxisFontSize
                     },
-                    // Change this line right here to Show = false:
                     SplitLine = new SplitLine { Show = false }
                 },
 
                 YAxisList = new List<YAxis>
                     {
-                        new YAxis { Type = AxisType.Value, Min = 0, Max = 50000, Show = false}, // I/O Load
-                        new YAxis { Type = AxisType.Value, Min = 0, Max = 10000, Show = false }, // Memory (MB)
-                        new YAxis { Type = AxisType.Value, Min = 0, Max = 70, Show = false }, // CPU %
+                        new YAxis { Type = AxisType.Value, Min = 0, Max = 50000, Show = false},     // I/O Load
+                        new YAxis { Type = AxisType.Value, Min = 0, Max = 10000, Show = false },    // Memory (MB)
+                        new YAxis { Type = AxisType.Value, Min = 0, Max = 70, Show = false },       // CPU %
                         new YAxis
                         {
                             Type = AxisType.Value,
                             Scale = true,
                             Min = 0,
                             Max = 350000,
+
                             AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) }  },
                             AxisLabel = new AxisLabel
                             {
                                 Color = new Color(theme.TextColor),
                                 FontFamily = theme.FontFamily,
                                 FontSize = theme.AxisFontSize,
-                                Show = true
+                                Show = true,
+                                Margin = 4
                             },
                             SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
                         }
@@ -97,7 +98,7 @@ namespace JEO3.Monitor.ECharts
                             new SliderDataZoom
                             {
                                 Height = 16,
-                                Bottom = "11%",   // was 0 — lifts the zoom bar off the same line as the legend
+                                Bottom = 10,
                                 TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10 }
                             }
                         },
@@ -109,46 +110,28 @@ namespace JEO3.Monitor.ECharts
                             Name = "I/O Load", YAxisIndex = 0, ShowSymbol = false, Smooth = true,
                             AreaStyle = new AreaStyle { Opacity = 0.15 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesTertiary) },
-                            //MarkLine = new MarkLine
-                            //{
-                            //    Data = new List<object> { new { yAxis = 200000, name = "⏲ IO" } },
-                            //    LineStyle = new LineStyle { Color = new Color(theme.SeriesTertiary), Type = new LineType(LineTypeStyle.Dashed) },
-                            //    Label = new Label { Show = true, Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
-                            //}
                         },
                         new LineSeries
                         {
                             Name = "Memory (MB)", YAxisIndex = 1, ShowSymbol = false, Smooth = true,
                             AreaStyle = new AreaStyle { Opacity = 0.15 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesSecondary) },
-                            //MarkLine = new MarkLine
-                            //{
-                            //    Data = new List<object> { new { yAxis = 200000, name = "💾 Nom-Nom" } },
-                            //    LineStyle = new LineStyle { Color = new Color(ColorHex.Yellow), Type = new LineType(LineTypeStyle.Dashed) },
-                            //    Label = new Label { Show = true, Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
-                            //}
                     },
                         new LineSeries
                         {
                             Name = "CPU %", YAxisIndex = 2, ShowSymbol = false, Smooth = true,
                             AreaStyle = new AreaStyle { Opacity = 0.15 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesQuaternary) },
-                            //MarkLine = new MarkLine
-                            //{
-                            //    Data = new List<object> { new { yAxis = 100, name = "🤷 CPU High" } },
-                            //    LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Type = new LineType(LineTypeStyle.Dashed) },
-                            //    Label = new Label { Show = true, Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
-                            //}
                         },
                         new LineSeries
                         {
-                            Name = "ms wait / sec", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
+                            Name = "Wait (ms/sec)", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
                             AreaStyle = new AreaStyle { Opacity = 0.45 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
                             MarkLine = new MarkLine
                             {
                                 Data = new List<object> { new { yAxis = 300000, name = "🥠 DB Game Over" } },
-                                LineStyle = new LineStyle { Color = new Color(ColorHex.MatrixGlow), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
+                                LineStyle = new LineStyle { Color = new Color(ColorHex.CherryRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
                                 Label = new Label { Show = true, Color = ColorHex.PureWhite, Offset = [0, 10], FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
                             }
                         }
@@ -163,8 +146,6 @@ namespace JEO3.Monitor.ECharts
             return new ChartOptions
             {
                 BackgroundColor = theme.BackgroundColor,
-
-                // Configure the individual, independent vertical axes
                 ParallelAxis = new List<ParallelAxis>
         {
             new ParallelAxis
@@ -194,14 +175,13 @@ namespace JEO3.Monitor.ECharts
             new ParallelAxis
             {
                 Dim = 3,
-                Name = "ms wait / sec",
+                Name = "Wait (ms/sec)",
                 Min = 0,
                 Max = 350000,
                 NameTextStyle = new NameTextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily }
             }
         },
 
-                // 2. Parallel coordinates configurations require a Parallel layout layout object
                 Parallel = new PanoramicData.ECharts.Parallel
                 {
                     Left = "5%",
@@ -216,8 +196,6 @@ namespace JEO3.Monitor.ECharts
                         AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily }
                     }
                 },
-
-                // 3. Define the data structures inside a ParallelSeries
                 Series = new List<ISeries>
         {
             new ParallelSeries
@@ -225,12 +203,11 @@ namespace JEO3.Monitor.ECharts
                 LineStyle = new LineStyle
                 {
                     Width = 2,
-                    Opacity = 0.4, // Keep it slightly transparent so overlapping lines don't turn into a solid block
+                    Opacity = 0.4,
                     Color = new Color(theme.SeriesPrimary)
                 },
-                Smooth = true, // Mimics the fluid flowing curves
+                Smooth = true,
                 
-                // DATA FORMAT REQUIREMENT:
                 // [ [IO_1, Mem_1, CPU_1, Wait_1], [IO_2, Mem_2, CPU_2, Wait_2] ]
                 Data = new List<object>
                 {
@@ -250,11 +227,9 @@ namespace JEO3.Monitor.ECharts
             return new ChartOptions
             {
                 BackgroundColor = theme.BackgroundColor,
-
                 Tooltip = new Tooltip
                 {
                     Trigger = TooltipTrigger.Axis,
-                    // Axis pointer as "shadow" looks much better behind vertical bars
                     AxisPointer = new AxisPointer { Type = AxisPointerType.Shadow },
                     BackgroundColor = theme.TooltipBg,
                     BorderColor = theme.TooltipBorder,
@@ -266,7 +241,6 @@ namespace JEO3.Monitor.ECharts
                         FontSize = theme.AxisFontSize
                     }
                 },
-
                 Grid = new Grid
                 {
                     Left = "1%",
@@ -277,10 +251,9 @@ namespace JEO3.Monitor.ECharts
                     ShadowBlur = 12,
                     ShadowColor = theme.TextColor
                 },
-
                 Legend = new Legend
                 {
-                    Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "ms wait / sec" },
+                    Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "Wait (ms/sec)" },
                     Orient = Orient.Horizontal,
                     Bottom = "0%",
                     TextStyle = new TextStyle
@@ -291,7 +264,6 @@ namespace JEO3.Monitor.ECharts
                         FontWeight = FontWeight.Bold
                     }
                 },
-
                 XAxis = new XAxis
                 {
                     Type = AxisType.Time,
@@ -305,74 +277,68 @@ namespace JEO3.Monitor.ECharts
                     },
                     SplitLine = new SplitLine { Show = false }
                 },
-
                 YAxisList = new List<YAxis>
-        {
-            new YAxis { Type = AxisType.Value, Min = 0, Max = 25000, Show = false}, // I/O Load
-            new YAxis { Type = AxisType.Value, Min = 0, Max = 4000, Show = false }, // Memory (MB)
-            new YAxis { Type = AxisType.Value, Min = 0, Max = 100, Show = false }, // CPU %
-            new YAxis
-            {
-                Type = AxisType.Value,
-                Scale = true,
-                Min = 0,
-                Max = 350000,
-                AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) }  },
-                AxisLabel = new AxisLabel
                 {
-                    Color = new Color(theme.TextColor),
-                    FontFamily = theme.FontFamily,
-                    FontSize = theme.AxisFontSize,
-                    Show = true
+                    new YAxis { Type = AxisType.Value, Min = 0, Max = 25000, Show = false},     // I/O Load
+                    new YAxis { Type = AxisType.Value, Min = 0, Max = 4000, Show = false },     // Memory (MB)
+                    new YAxis { Type = AxisType.Value, Min = 0, Max = 100, Show = false },      // CPU %
+                    new YAxis
+                    {
+                        Type = AxisType.Value,
+                        Scale = true,
+                        Min = 0,
+                        Max = 350000,
+                        AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) }  },
+                        AxisLabel = new AxisLabel
+                        {
+                            Color = new Color(theme.TextColor),
+                            FontFamily = theme.FontFamily,
+                            FontSize = theme.AxisFontSize,
+                            Show = true
+                        },
+                        SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
+                    }
                 },
-                SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
-            }
-        },
-
                 DataZoom = new List<IDataZoom>
-        {
-            new InsideDataZoom(),
-            new SliderDataZoom
-            {
-                Height = 16,
-                Bottom = "11%",
-                TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10 }
-            }
-        },
-
-                Series = new List<ISeries>
-        {
-            // CHANGED: Shifted background resource layout to physical columns (BarSeries)
-            new BarSeries
-            {
-                Name = "I/O Load", YAxisIndex = 0,
-                ItemStyle = new ItemStyle { Color = new Color(theme.SeriesTertiary) }
-            },
-            new BarSeries
-            {
-                Name = "Memory (MB)", YAxisIndex = 1,
-                ItemStyle = new ItemStyle { Color = new Color(theme.SeriesSecondary) }
-            },
-            new BarSeries
-            {
-                Name = "CPU %", YAxisIndex = 2,
-                ItemStyle = new ItemStyle { Color = new Color(theme.SeriesQuaternary) }
-            },
-            
-            // KEEP: Primary metric remains a distinct, prominent line slicing through the bars
-            new LineSeries
-            {
-                Name = "ms wait / sec", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
-                LineStyle = new LineStyle { Width = 3 },
-                ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
-                MarkLine = new MarkLine
                 {
-                    Data = new List<object> { new { yAxis = 300000, name = "🥠 Game Over" } },
-                    LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
-                    Label = new Label { Show = true, Color = ColorHex.PureWhite, FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
+                    new InsideDataZoom(),
+                    new SliderDataZoom
+                    {
+                        Height = 16,
+                        Bottom = "11%",
+                        TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10 }
+                    }
+                },
+                Series = new List<ISeries>
+                {
+                    new BarSeries
+                    {
+                        Name = "I/O Load", YAxisIndex = 0,
+                        ItemStyle = new ItemStyle { Color = new Color(theme.SeriesTertiary) }
+                    },
+                    new BarSeries
+                    {
+                        Name = "Memory (MB)", YAxisIndex = 1,
+                        ItemStyle = new ItemStyle { Color = new Color(theme.SeriesSecondary) }
+                    },
+                    new BarSeries
+                    {
+                        Name = "CPU %", YAxisIndex = 2,
+                        ItemStyle = new ItemStyle { Color = new Color(theme.SeriesQuaternary) }
+                    },
+                    new LineSeries
+                    {
+                        Name = "Wait (ms/sec)", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
+                        LineStyle = new LineStyle { Width = 3 },
+                        ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
+                        MarkLine = new MarkLine
+                        {
+                            Data = new List<object> { new { yAxis = 300000, name = "🥠 Game Over" } },
+                            LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
+                            Label = new Label { Show = true, Color = ColorHex.PureWhite, FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
+                        }
+                    }
                 }
-            }
-        }
             };
         }
         #endregion
@@ -382,13 +348,8 @@ namespace JEO3.Monitor.ECharts
         {
             return new ChartOptions()
             {
-                // Hide the X Axis completely
                 XAxis = new() { Show = false },
-
-                // Hide the Y Axis completely
                 YAxis = new() { Show = false },
-
-                // Remove all margins/padding around the chart so it fits tightly
                 Grid = new()
                 {
                     Left = "0",
@@ -396,15 +357,13 @@ namespace JEO3.Monitor.ECharts
                     Top = "0",
                     Bottom = "0"
                 },
-
-                // Configure the line data
                 Series = new()
                 {
                     new LineSeries()
                     {
                         Data = new List<object> { 10, 15, 8, 22, 18, 25 },
-                        Symbol = "none", // Removes the individual data point dots
-                        Smooth = true,   // Optional: Makes the sparkline a smooth curved path
+                        Symbol = "none",
+                        Smooth = true,
                         LineStyle = new()
                         {
                             Width = 2,
@@ -430,7 +389,7 @@ namespace JEO3.Monitor.ECharts
                     BorderWidth = 1,
                     TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
-                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "2%", Top = "2%", ContainLabel = true },
+                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "1%", Top = 7, ContainLabel = true },
                 XAxis = new XAxis
                 {
                     Type = AxisType.Category,
@@ -453,9 +412,9 @@ namespace JEO3.Monitor.ECharts
                         Data = new List<object>(),
                         ItemStyle = new ItemStyle
                         {
-                            Color = new Color(theme.SeriesSecondary),
-                            BorderColor = new Color(theme.SeriesPrimary),
-                            BorderWidth = 1
+                            Color = new Color(theme.SeriesPrimary),
+                            BorderColor = new Color(theme.SeriesSecondary),
+                            BorderWidth = 2
                         },
                         MarkLine = new MarkLine
                         {
@@ -468,7 +427,7 @@ namespace JEO3.Monitor.ECharts
             };
         }
         #endregion
-        
+
         #region BlockingChart
         public static ChartOptions BuildBlockingChartOptions(ChartTheme theme)
         {
@@ -482,7 +441,7 @@ namespace JEO3.Monitor.ECharts
                     BorderColor = theme.TooltipBorder,
                     TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
-                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "10%", Top = "8%", ContainLabel = true },
+                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "1%", Top = 7, ContainLabel = true },
                 XAxis = new XAxis
                 {
                     Type = AxisType.Category,
@@ -505,8 +464,9 @@ namespace JEO3.Monitor.ECharts
                         Data = new List<object>(),
                         ItemStyle = new ItemStyle
                         {
-                            Color = theme.SeriesPrimary,
-                            BorderColor = theme.AxisLineColor
+                            Color = new Color(theme.SeriesPrimary),
+                            BorderColor = new Color(theme.SeriesSecondary),
+                            BorderWidth = 2
                         },
                         MarkLine = new MarkLine
                         {
@@ -625,10 +585,16 @@ namespace JEO3.Monitor.ECharts
                         Name = "Total Wait Pressure",
                         Pointer = new Pointer
                         {
-                            Length = "80%",
+                            Length = "100%",
+                            ShowAbove = true,
+                            OffsetCenter = new double[]{ 0, 10 },
                             Width = 6,
                             Show = true,
-                            ItemStyle = new ItemStyle { Color = theme.SeriesPrimary, BorderColor = "#003300", BorderWidth = 2, BorderJoin = LineJoin.Round, BorderRadius = 2 }
+                            ItemStyle = new ItemStyle
+                            {
+                                Color = theme.SeriesPrimary, BorderColor = "#003300", BorderWidth = 2, BorderJoin = LineJoin.Round, BorderRadius = 2,
+                                BorderCap = LineCap.Round
+                            }
                         },
                         Min = 0,
                         Max = 300000,
@@ -642,40 +608,25 @@ namespace JEO3.Monitor.ECharts
                         },
                         StartAngle = 225,
                         EndAngle = -45,
-
-                    AxisLabel = new()
-                    {
-                        Color = new Color(ColorHex.White),
-                        FontFamily = "NaziTypewriterRegular, consolas",
-                        FontSize = 12,
-                        FontWeight = FontWeight.Normal,
-                        TextBorderColor = new Color(ColorHex.MatrixGlow),
-                        TextBorderWidth = .3,
-                        TextBorderType = new LineType(LineTypeStyle.Solid),
-                        ShadowColor = new Color(ColorHex.MatrixGlow),
-                        ShadowBlur = 1,
-                        ShadowOffsetX = 1,
-                        ShadowOffsetY = 1,
-                        TextShadowColor = new Color(ColorHex.MatrixGlow),
-                        TextShadowOffsetX = 1,
-                        TextShadowOffsetY = 1,
-                        Distance = -0.8,
-                        Formatter = new StringOrFunction(new JavascriptFunction(@"function (value) { return (value / 1000) + ''; } ")),
-                    },
-                        //AxisLabel = new AxisLabel
-                        //{
-                        //    Color = new Color("#FFFFFF"),
-                        //    FontFamily = theme.FontFamily,
-                        //    FontSize = theme.AxisFontSize + 1,
-                        //    FontWeight = FontWeight.Normal,
-                        //    TextBorderColor = new Color(theme.SeriesPrimary),
-                        //    TextBorderWidth = 0.5,
-                        //    TextBorderType = new LineType(LineTypeStyle.Solid),
-                        //    ShadowColor = new Color(theme.SeriesPrimary),
-                        //    ShadowBlur = 1,
-                        //    Distance = -0.85,
-                        //    Formatter = new StringOrFunction(new JavascriptFunction(@"function (value) { return (value / 1000) + ''; } ")),
-                        //},
+                        AxisLabel = new()
+                        {
+                            Color = new Color(ColorHex.White),
+                            FontFamily = "NaziTypewriterRegular, consolas",
+                            FontSize = 11.5,
+                            FontWeight = FontWeight.Normal,
+                            TextBorderColor = new Color(ColorHex.MatrixGlow),
+                            TextBorderWidth = .3,
+                            TextBorderType = new LineType(LineTypeStyle.Solid),
+                            ShadowColor = new Color(ColorHex.MatrixGlow),
+                            ShadowBlur = 1,
+                            ShadowOffsetX = 1,
+                            ShadowOffsetY = 1,
+                            TextShadowColor = new Color(ColorHex.MatrixGlow),
+                            TextShadowOffsetX = 1,
+                            TextShadowOffsetY = 1,
+                            Distance = -0.8,
+                            Formatter = new StringOrFunction(new JavascriptFunction(@"function (value) { return (value / 1000) + ''; } ")),
+                        },
                         SplitLine = new SplitLine
                         {
                             Interval = new NumberOrFunction(50000),
@@ -749,7 +700,8 @@ namespace JEO3.Monitor.ECharts
                                 BorderWidth = 1.75,
                                 ShadowColor = new Color(theme.SeriesPrimary),
                                 ShadowBlur = 12,
-                                BorderCap = LineCap.Round
+                                BorderCap = LineCap.Round,
+                                BorderRadius = new BorderRadius(2)
                             }
                         },
                         AnimationDuration = new NumberOrFunction(1000)
@@ -819,7 +771,7 @@ namespace JEO3.Monitor.ECharts
                     BorderWidth = 1,
                     TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
-                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "2%", Top = "2%", ContainLabel = true },
+                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "1%", Top = 7, ContainLabel = true },
                 XAxis = new XAxis
                 {
                     Type = AxisType.Category,
@@ -843,8 +795,8 @@ namespace JEO3.Monitor.ECharts
                         ItemStyle = new ItemStyle
                         {
                             Color = new Color(theme.SeriesPrimary),
-                            BorderColor = new Color(theme.SeriesPrimary),
-                            BorderWidth = 1
+                            BorderColor = new Color(theme.SeriesSecondary),
+                            BorderWidth = 2
                         },
                         MarkLine = new MarkLine
                         {
@@ -923,7 +875,14 @@ namespace JEO3.Monitor.ECharts
                     BorderColor = theme.TooltipBorder,
                     TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
-                Grid = new Grid { Left = "1%", Right = "1%", Top = "8%", Bottom = "18%", ContainLabel = true },
+                Grid = new Grid
+                {
+                    Left = "0%",
+                    Right = 50,
+                    Top = 25, //"8%",
+                    Bottom = 50,
+                    ContainLabel = false,
+                },
                 XAxis = new XAxis
                 {
                     Type = AxisType.Category,
@@ -934,20 +893,40 @@ namespace JEO3.Monitor.ECharts
                 YAxis = new YAxis
                 {
                     Type = AxisType.Value,
+                    Position = LeftOrRight.Right,
+                    Min = 0,
+                    Max = 350000,
                     Scale = true,
                     AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
                     AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize },
                     SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
                 },
-                DataZoom = new List<IDataZoom>
+                Legend = new Legend
                 {
-                    new InsideDataZoom(),
-                    new SliderDataZoom
+                    Data = new List<string> { "WAIT", "Avg L5", "Avg L10", "Avg L20", "Avg L30" },
+                    Orient = Orient.Horizontal,
+                    Top = new NumberOrString("0%"),
+                    ItemGap = 15,
+                    TextStyle = new TextStyle
                     {
-                        Height = 16, Bottom = 5,
-                        TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10 }
+                        Color = new Color(theme.TextColor),
+                        FontFamily = theme.FontFamily,
+                        FontSize = theme.LegendFontSize,
+                        FontWeight = FontWeight.Bold
                     }
                 },
+
+                DataZoom = new List<IDataZoom>
+                        {
+                            new InsideDataZoom(),
+                            new SliderDataZoom
+                            {
+                                Height = 16,
+                                Bottom = 10,
+                                TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10 }
+                            }
+                        },
+
                 Series = new List<ISeries>
                 {
                     new CandlestickSeries
@@ -958,16 +937,120 @@ namespace JEO3.Monitor.ECharts
                         {
                             Color = theme.SeriesPrimary,
                             Color0 = theme.CriticalRed,
-                            BorderColor = theme.SeriesPrimary,
-                            BorderColor0 = theme.CriticalRed
+                            BorderColor = theme.SeriesSecondary,
+                            BorderColor0 = theme.SeriesTertiary
+                        },
+                        MarkPoint = new MarkPoint
+                        {
+                            ItemStyle = new ItemStyle
+                            {
+                                Color = ColorHex.DarkRed,
+                                Color0 = theme.CriticalRed,
+                                BorderColor = ColorHex.CrimsonRed, //theme.SeriesSecondary,
+                                BorderColor0 = ColorHex.CrimsonRed,
+                                TextStyle = new TextStyle(){ Color = ColorHex.White }
+                            },
+                            Data = new List<MarkPointData>()
+                            {
+                                new MarkPointData()
+                                {
+                                    Name = "Highest", Type = MarkPointType.Max, ValueDim = "highest",
+
+                                    ItemStyle = new ItemStyle
+                                    {
+                                        Color = ColorHex.DarkRed,
+                                        Color0 = theme.CriticalRed,
+                                        BorderColor = ColorHex.CrimsonRed, //theme.SeriesSecondary,
+                                        BorderColor0 = ColorHex.CrimsonRed,
+                                        TextStyle = new TextStyle(){ Color = ColorHex.White }
+                                    },
+                                },
+                                new MarkPointData()
+                                {
+                                    Name = "Lowest", Type = MarkPointType.Min, ValueDim = "lowest",
+                                    ItemStyle = new ItemStyle
+                                    {
+                                        Color = ColorHex.DarkRed,
+                                        Color0 = theme.CriticalRed,
+                                        BorderColor = ColorHex.CrimsonRed, //theme.SeriesSecondary,
+                                        BorderColor0 = ColorHex.CrimsonRed,
+                                        TextStyle = new TextStyle(){ Color = ColorHex.White }
+                                    },
+                                }
+                            }
                         }
+                        //MarkLine = new MarkLine()
+                        //{
+                        //     Symbol = new Icon(IconType.None),
+                        //     Data = new List<object>() 
+                        //     {
+                        //         new object[]
+                        //         {
+                        //             new
+                        //             {
+                        //                 name = "Lowest To Highest",
+                        //                 type = "min",
+                        //                 valueDim = "lowest",
+                        //                 symbol = "circle",
+                        //                 symbolSize = 10,
+                        //                 label = new { show = false },
+                        //                 emphasis = new { label = new { show = false } }
+                        //             },
+                        //             new
+                        //             {
+                        //                 type = "max",
+                        //                 valueDim = "highest",
+                        //                 symbol = "circle",
+                        //                 symbolSize = 10,
+                        //                 label = new { show = false },
+                        //                 emphasis = new { label = new { show = false } }
+                        //             }
+                        //         },
+                        //         new
+                        //         {
+                        //             name = "min line on close",
+                        //             type = "min",
+                        //             valueDim = "close"
+                        //         },
+                        //         new
+                        //         {
+                        //             name = "max line on close",
+                        //             type = "max",
+                        //             valueDim = "close"
+                        //         }
+                        //     }
+                        //}
+                    },
+                    new LineSeries()
+                    {
+                        Name = "Avg L5",
+                        Smooth = true,
+                        LineStyle = new LineStyle(){ Opacity = 0.5 }
+                    },
+                    new LineSeries()
+                    {
+                        Name = "Avg L10",
+                        Smooth = true,
+                        LineStyle = new LineStyle(){ Opacity = 0.5 }
+                    },
+                    new LineSeries()
+                    {
+                        Name = "Avg L20",
+                        Smooth = true,
+                        LineStyle = new LineStyle(){ Opacity = 0.5 }
+                    },
+                    new LineSeries()
+                    {
+                        Name = "Avg L30",
+                        Smooth = true,
+                        LineStyle = new LineStyle(){ Opacity = 0.5 }
                     }
                 }
             };
         }
         #endregion
 
-        #region 1WaitDistributionChart
+        #region WaitDistributionChart
         public static ChartOptions BuildWaitDistributionChartOptions(ChartTheme theme)
         {
             return new ChartOptions
@@ -993,12 +1076,13 @@ namespace JEO3.Monitor.ECharts
                         Align = HorizontalAlign.Left
                     }
                 },
-                Grid = new Grid { Left = "right" },
+                Grid = new Grid {  },
                 Series = new List<ISeries>
                 {
                     new PieSeries
                     {
                         Name = "Wait Types",
+                        Center = new CircleCenter("80%", "50%"),
                         Radius = new CircleRadius(new NumberOrString("40%"), new NumberOrString("70%")),
                         AvoidLabelOverlap = true,
                         ItemStyle = new ItemStyle
@@ -1014,913 +1098,67 @@ namespace JEO3.Monitor.ECharts
         }
         #endregion
 
+        #region DeadlockGraphChart
+        public static ChartOptions BuildDeadlockDetailChartOptions(ChartTheme theme)
+        {
+            return new ChartOptions
+            {
+                BackgroundColor = theme.BackgroundColor,
+                Tooltip = new Tooltip
+                {
+                    Trigger = TooltipTrigger.Item,
+                    Formatter = new StringOrFunction(new JavascriptFunction(@"function (p) { return p.data.tip || ''; }")),
+                    BackgroundColor = theme.TooltipBg,
+                    BorderColor = theme.CriticalRed,
+                    TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
+                },
+                Legend = new Legend
+                {
+                    Orient = Orient.Horizontal,
+                    Bottom = "0%",
+                    TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.LegendFontSize, FontWeight = FontWeight.Bold }
+                },
+                Series = new List<ISeries>
+                {
+                    new GraphSeries
+                    {
+                        Layout = GraphLayout.None,
+                        Roam = Roam.True,
+                        Draggable = true,
+                        Categories = new List<object>
+                        {
+                            new { name = "Process", itemStyle = new { color = DeadlockGraphBuilder.Hex(theme.SeriesPrimary) } },
+                            new { name = "Victim", itemStyle = new { color = DeadlockGraphBuilder.Hex(theme.SeriesSecondary) } },
+                            new { name = "Resource", itemStyle = new { color =  DeadlockGraphBuilder.Hex(theme.SeriesTertiary),  borderColor =DeadlockGraphBuilder.Hex(theme.SeriesQuaternary), borderWidth = 1.5 } }
+                        },
+                        Data = new List<object>(),
+                        Links = new List<object>(),
+                        EdgeSymbol = new Icon[] { new Icon(IconType.None), new Icon(IconType.Arrow) },
+                        EdgeSymbolSize = new NumberArray(new double[] { 0, 16 }),
+                        LineStyle = new LineStyle { Width = 3, Curveness = 0.2 },
+                        Label = new Label { Show = true, Position = LabelPosition.Inside, Color = ColorHex.PureWhite, FontFamily = theme.FontFamily, FontSize = 11, FontWeight = FontWeight.Bold },
+                        EdgeLabel = new EdgeLabel { Show = true, Color = ColorHex.PureWhite, FontFamily = theme.FontFamily, FontSize = 12, Formatter = new StringOrFunction(new JavascriptFunction(@"function (p) { return p.data.label || ''; }")) }
+                    }
+                }
+            };
+        }
+        #endregion
+
         #region Backward Compatibility Static Instances
-        public static ChartOptions WaitRateChart_Options => BuildWaitRateChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions ActiveRequestsChart_Options => BuildActiveRequestsChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions BlockingChart_Options => BuildBlockingChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions CorrelationChart_Options => BuildCorrelationChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions DeadlockChart_Options => BuildDeadlockChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions EGauge_Options => BuildEGaugeOptions(ChartTheme.MatrixGreen);
-        public static ChartOptions TaskRateChart_Options => BuildTaskRateChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions TopExpensiveQueriesChart_Options => BuildTopExpensiveQueriesChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions TopWaitsChart_Options => BuildTopWaitsChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions WaitCandleChart_Options => BuildWaitCandleChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions WaitDistributionChart_Options => BuildWaitDistributionChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions WaitRateChartSparkline_Options => BuildWaitRateSparklineChartOptions(ChartTheme.HighContrastDark);
-        public static ChartOptions WaitRateChartStackedAreaChart_Options => BuildWaitRateStackedAreaChartOptions(ChartTheme.HighContrastDark);
+        public static ChartOptions WaitRateChart_Options => BuildWaitRateChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions ActiveRequestsChart_Options => BuildActiveRequestsChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions BlockingChart_Options => BuildBlockingChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions CorrelationChart_Options => BuildCorrelationChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions DeadlockChart_Options => BuildDeadlockChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions DeadlockDetailChart_Options => BuildDeadlockDetailChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions EGauge_Options => BuildEGaugeOptions(ChartThemePresets.Green);
+        public static ChartOptions TaskRateChart_Options => BuildTaskRateChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions TopExpensiveQueriesChart_Options => BuildTopExpensiveQueriesChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions TopWaitsChart_Options => BuildTopWaitsChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions WaitCandleChart_Options => BuildWaitCandleChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions WaitDistributionChart_Options => BuildWaitDistributionChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions WaitRateChartSparkline_Options => BuildWaitRateSparklineChartOptions(ChartThemePresets.HighContrastDark);
+        public static ChartOptions WaitRateChartStackedAreaChart_Options => BuildWaitRateStackedAreaChartOptions(ChartThemePresets.HighContrastDark);
         #endregion
     }
 }
-
-#region Commented
-//public sealed class ChartOptionsLibrary2
-//{
-
-//    #region Properties
-//    private const int WaitRateChart_Max = 1000000;
-//    #endregion
-
-//    #region ActiveRequestsChart
-//    public static ChartOptions ActiveRequestsChart_Options { get; set; } = new()
-//    {
-//        // Deep cyberpunk dark background
-//        BackgroundColor = "#0a0c10",
-
-//        Tooltip = new Tooltip
-//        {
-//            Trigger = TooltipTrigger.Axis,
-//            BackgroundColor = "rgba(10, 12, 16, 0.85)", // Semi-transparent dark
-//            BorderColor = "#1e90ff",                    // Dodger blue border
-//            BorderWidth = 1,
-//            TextStyle = new TextStyle { Color = new Color("#ffffff") }
-//        },
-
-//        Grid = new Grid { Left = "1%", Right = "1%", Bottom = "2%", Top = "2%", ContainLabel = true },
-
-//        XAxis = new XAxis
-//        {
-//            Type = AxisType.Category,
-//            Data = new List<object>(),
-//            AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color("#1e90ff") } }, // Neon blue axis line
-//            AxisLabel = new AxisLabel { Color = new Color("#6495ed") } // Cornflower blue text
-//        },
-
-//        YAxis = new YAxis
-//        {
-//            Type = AxisType.Value,
-//            AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color("#1e90ff") } },
-//            AxisLabel = new AxisLabel { Color = new Color("#6495ed") },
-//            SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color("rgba(30, 144, 255, 0.1") } } // Subtle blue grid matrix
-//        },
-
-//        Series = new List<ISeries>
-//    {
-//        new BarSeries
-//        {
-//            Name = "wait (s)",
-//            Data = new List<object>(),
-
-//// Cyberpunk Neon Blue Main Bars
-//            ItemStyle = new ItemStyle
-//            {
-//                Color =  new Color("#1e90ff"),       // Intense Dodger Blue for active data
-//                Color0 =  new Color("#6495ed"),      // Cornflower Blue variant
-//                BorderColor =  new Color("#00ffff"), // Cyber cyan sharp edge highlight
-//                BorderWidth = 1
-//            },
-
-//// High-voltage Neon Magenta warning line
-//            MarkLine = new MarkLine
-//            {
-//                Data = new List<object>
-//                {
-//                    new { yAxis = 300000, name = "game over" }
-//                },
-//                LineStyle = new LineStyle
-//                {
-//                    Color =  new Color("#ff007f"),   // Neon pink / magenta game over threshold
-//                    Width = 2,
-//                    Type = new LineType(LineTypeStyle.Dashed)
-//                },
-//                Label = new Label
-//                {
-//                    Show = true,
-//                    Color = new Color("#ff007f"),
-//                    Position = LabelPosition.Outside
-//                }
-//            }
-//        }
-//    }
-//    };
-//    #endregion
-
-//    #region BlockingChart
-//    public static ChartOptions BlockingChart_Options { get; set; } = new()
-//    {
-//        Tooltip = new Tooltip { Trigger = TooltipTrigger.Axis },
-//        Grid = new Grid { Left = "1%", Right = "1%", Bottom = "25%", Top = "8%", ContainLabel = true },
-//        XAxis = new XAxis { Type = AxisType.Category, Data = new List<object>() },
-//        YAxis = new YAxis { Type = AxisType.Value },
-//        Series = new List<ISeries>
-//        {
-//            new BarSeries
-//            {
-//                Name = "wait (s)",
-//                Data = new List<object>(),
-//                ItemStyle = new ItemStyle
-//                {
-//                    Color = "#008000",
-//                    Color0 = "#006400",
-//                    BorderColor = "#32CD32",
-//                    BorderColor0 = "#2CFF05"
-//                },
-//                MarkLine = new MarkLine
-//                {
-//                    Data = new List<object>
-//                    {
-//                        new { yAxis = 300000, name = "game over" }
-//                    },
-//                    LineStyle = new LineStyle
-//                    {
-//                        Color = "#FFAE00",
-//                        Type = new LineType(LineTypeStyle.Dashed)
-//                    }
-//                }
-//            }
-//        }
-//    };
-//    #endregion
-
-//    #region CorrelationChart
-//    public static ChartOptions CorrelationChart_Options = new()
-//    {
-//        Tooltip = new Tooltip { Trigger = TooltipTrigger.Item, Formatter = "{c}" },
-//        Grid = new Grid
-//        {
-//            Top = "5%",
-//            ContainLabel = true
-//        },
-//        XAxis = new XAxis { Type = AxisType.Value, Name = "Tasks/sec", SplitLine = new SplitLine { Show = false } },
-//        YAxis = new YAxis { Type = AxisType.Value, Name = "Wait (ms/sec)" },
-//        Series = new List<ISeries>
-//            {
-//                new ScatterSeries
-//                {
-//                    Name = "Contention Profile",
-//                    SymbolSize = 8,
-//                    ItemStyle = new ItemStyle { Color = "#00FF00" },
-//                    Data = new List<object>()
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region DeadlockChart
-//    public static ChartOptions DeadlockChart_Options { get; set; } = new()
-//    {
-//        Tooltip = new Tooltip { Trigger = TooltipTrigger.Axis },
-//        Grid = new Grid { Left = "1%", Right = "1%", Bottom = "10%", Top = "8%", ContainLabel = true },
-//        XAxis = new XAxis { Type = AxisType.Category, Data = new List<object>() },
-//        YAxis = new YAxis { Type = AxisType.Value },
-//        Series = new List<ISeries>
-//            {
-//                new BarSeries
-//                {
-//                    Name = "deadlocks",
-//                    Data = new List<object>(),
-//                    ItemStyle = new ItemStyle
-//                    {
-//                        Color = "#008000",
-//                        Color0 = "#006400",
-//                        BorderColor = "#32CD32",
-//                        BorderColor0 = "#2CFF05"
-//                    }
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region EGuage
-//    public static ChartOptions EGauge_Options { get; set; } = new()
-//    {
-//        BackgroundColor = new Color(ColorHex.Transparent),
-
-//        Series = new List<ISeries>
-//            {
-//                new GaugeSeries
-//                {
-//                    Name = "Total Wait Pressure",
-//                    Pointer = new Pointer()
-//                    { 
-//                        //Icon =  new Icon("arrow"),
-//                        Length = "80%",
-//                        Width = 6,
-//                        Show = true,
-//                        ItemStyle = new ItemStyle() { Color = "#00ff00", BorderColor = "#003300", BorderWidth = 2, BorderJoin = LineJoin.Round, BorderRadius = 2 }
-//                    },
-//                    Min = 0,
-//                    Max = 300000,
-//                    ColorBy = ColorBy.Series,
-//                    AnimationEasing = AnimationEasing.Linear,
-//                    Animation = true,
-//                    Tooltip = new Tooltip()
-//                    {
-//                        ValueFormatter = new StringOrFunction("function (value) { return (value / 1000) + 'sec/sec'; } "),
-//                        Trigger = TooltipTrigger.Axis
-//                    },
-//                    StartAngle = 225,
-//                    EndAngle = -45,
-//                    AxisLabel = new()
-//                    {
-//                        Color = new Color(ColorHex.White),
-//                        FontFamily = "NaziTypewriterRegular, consolas",
-//                        FontSize = 13,
-//                        FontWeight = FontWeight.Normal,
-//                        TextBorderColor = new Color(ColorHex.MatrixGlow),
-//                        TextBorderWidth = .5,
-//                        TextBorderType = new LineType(LineTypeStyle.Solid),
-//                        ShadowColor = new Color(ColorHex.MatrixGlow),
-//                        ShadowBlur = 1,
-//                        ShadowOffsetX = 1,
-//                        ShadowOffsetY = 1,
-//                        TextShadowColor = new Color(ColorHex.MatrixGlow),
-//                        TextShadowOffsetX = 1,
-//                        TextShadowOffsetY = 1,
-//                        Distance = -0.85,
-//                        Formatter = new StringOrFunction(new JavascriptFunction(@"function (value) { return (value / 1000) + ''; } ")),
-//                    },
-//                    SplitLine = new SplitLine()
-//                    {
-//                        Interval = new NumberOrFunction(50000),
-//                        Length = 15,
-//                        LineStyle = new LineStyle() { Type = new LineType(LineTypeStyle.Dashed), Color = new Color("#FFFFFF") }
-//                    },
-
-//				    // --- MATRIX READOUT ---
-//				    Title = new Title
-//                    {
-//                        Text = "{value}",
-//                        Color = new Color(ColorHex.MatrixGreen),
-//                        FontFamily = "Consolas",
-//                        FontSize = 12,
-//                        FontWeight = FontWeight.Bold,
-//                        OffsetCenter = new double[] { 0, 20 },
-//                        BackgroundColor = new Color(ColorHex.Transparent),
-//                        BorderColor = new Color(ColorHex.Transparent),
-//                        BorderWidth = 1,
-//                        ShadowColor = new Color(ColorHex.MatrixGlow),
-//                        ValueAnimation = true,
-//                        ShadowBlur = 12,
-//                    },
-//                    AxisTick = new()
-//                    {
-//                        Show = true,
-//                        Inside = false,
-//                        LineStyle = new()
-//                        {
-//                            Color = new Color(ColorHex.MatrixGlow),
-//                            Width = 2
-//                        },
-//                        Interval = new NumberOrFunction(50000)
-//                    },
-
-//				    // --- OUTER SCALE ---
-//				    AxisLine = new AxisLine
-//                    {
-//                        LineStyle = new LineStyle
-//                        {
-//                            Width = 2,
-//                            Color = new Color(ColorHex.MatrixGlow)
-//                        }
-//                    },
-
-//				    // --- DIGITAL VALUE ---
-//				    Detail = new Detail
-//                    {
-//                        ValueAnimation = true,
-//                        FontFamily = "Consolas",
-//                        FontSize = 22,
-//                        FontStyle = FontStyle.Normal,
-//                        FontWeight = FontWeight.Bold,
-//                        Formatter = new StringOrFunction(new JavascriptFunction(@"function (value) { return (value / 1000).toFixed(2) + 's/s'; } ")),
-//                        Color = new Color(ColorHex.MatrixGreen),
-//                        TextBorderColor = new Color(ColorHex.Black),
-//                        TextBorderWidth = 1,
-//                        TextShadowColor = new Color(ColorHex.MatrixGlow),
-//                        TextShadowBlur = 12,
-//                        TextShadowOffsetX = 0,
-//                        TextShadowOffsetY = 0,
-//                        ShadowColor = ColorHex.MatrixGlow,
-//                        ShadowBlur = 12,
-//                        BorderRadius = 0
-//                    },
-
-//				    // --- THE GREEN PRESSURE ARC ---
-//				    ItemStyle = new ItemStyle
-//                    {
-//                        Color = new Color(ColorHex.MatrixGreen),
-//                        AreaColor = new Color(ColorHex.MatrixGreen),
-//                        BorderColor = new Color(ColorHex.Black),
-//                        BorderWidth = 1.75,
-//                        Opacity = 1,
-//                        ShadowColor = new Color(ColorHex.MatrixGlow),
-//                        ShadowBlur = 10
-//                    },
-
-//				    // --- PROGRESS ARC ---
-//				    Progress = new Progress
-//                    {
-//                        Show = true,
-//                        Width = 10,
-//                        ItemStyle = new ItemStyle
-//                        {
-//                            Color = new Color(ColorHex.MatrixGlow), // Dynamically overwritten in UpdateChartData
-//						    Color0 = new Color(ColorHex.MatrixGreen),
-//                            AreaColor = new Color(ColorHex.MatrixGreen),
-//                            Opacity = 1,
-//                            BorderColor = new Color(ColorHex.MatrixGreen),
-//                            BorderColor0 = new Color(ColorHex.MatrixGreen),
-//                            BorderWidth = 1.75,
-//                            ShadowColor = new Color(ColorHex.MatrixGlow),
-//                            ShadowBlur = 12,
-//                            BorderCap = LineCap.Round
-//                        }
-//                    },
-//				    // --- MATRIX, NOT CARTOON GAUGE ---
-//				    AnimationDuration = new NumberOrFunction(1000)
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region TaskRateChart
-//    public static ChartOptions TaskRateChart_Options { get; set; } = new()
-//    {
-//        Tooltip = new Tooltip { Trigger = TooltipTrigger.Axis },
-//        Grid = new Grid { Left = "1%", Right = "1%", Bottom = "10%", Top = "8%", ContainLabel = true },
-//        XAxis = new XAxis { Type = AxisType.Time },
-//        YAxis = new YAxis { Type = AxisType.Value },
-//        Series = new List<ISeries>
-//            {
-//                new LineSeries
-//                {
-//                    Name = "tasks/sec",
-//                    ShowSymbol = false,
-//                    Data = new List<object>(),
-//                    ItemStyle = new ItemStyle
-//                    {
-//                        Color = "#26FF00",
-//                        Color0 = "#006400",
-//                        BorderColor = "#00FFFB",
-//                        BorderColor0 = "#2CFF05"
-//                    },
-//				    // NOTE: the original "game over" MarkLine at yAxis=300000 was copy-pasted from
-//				    // the ms-based wait charts and doesn't apply to a tasks/sec rate. Removed rather
-//				    // than guessing a real threshold — add one back if you have an actual rate alert
-//				    // level in mind.
-//				    Animation = true
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region TopWaitsChart
-//    public static ChartOptions TopWaitsChart_Options { get; set; } = new()
-//    {
-//        Tooltip = new Tooltip
-//        {
-//            Trigger = TooltipTrigger.Axis
-//        },
-//        Grid = new Grid
-//        {
-//            Left = "1%",
-//            Right = "1%",
-//            Bottom = "10%",
-//            Top = "8%",
-//            ContainLabel = true
-//        },
-//        XAxis = new XAxis
-//        {
-//            Type = AxisType.Category,
-//            Data = new List<object>(),
-//            AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }
-//        },
-//        YAxis = new YAxis
-//        {
-//            Type = AxisType.Value,
-//            AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }
-//        },
-//        Series = new List<ISeries>
-//            {
-//                new BarSeries
-//                {
-//                    Name = "ms/sec",
-//                    Data = new List<object>(),
-//                    ItemStyle = new ItemStyle
-//                    {
-//                        Color = "#C800FF",
-//                        Color0 = "#FF0062",
-//                        BorderColor = "#FF0062",
-//                        BorderColor0 = "#2CFF05"
-//                    },
-//                    MarkLine = new MarkLine
-//                    {
-//                        Data = new List<object>
-//                        {
-//                            new { yAxis = 300000, name = "game over" }
-//                        },
-//                        LineStyle = new LineStyle
-//                        {
-//                            Color = "#FFAE00",
-//                            Type = new LineType(LineTypeStyle.Dashed)
-//                        }
-//                    }
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region WaitCandleChart
-//    public static ChartOptions WaitCandleChart_Options { get; set; } = new()
-//    {
-//        BackgroundColor = "transparent",
-
-//        Tooltip = new Tooltip
-//        {
-//            Trigger = TooltipTrigger.Axis,
-//            AxisPointer = new() { Type = AxisPointerType.Cross }
-//        },
-//        Grid = new Grid
-//        {
-//            Left = "1%",
-//            Right = "1%",
-//            Top = "8%",
-//            Bottom = "18%",
-//            ContainLabel = true
-//        },
-//        XAxis = new XAxis
-//        {
-//            Type = AxisType.Category,
-//            BoundaryGap = true,
-//            AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }
-//        },
-//        YAxis = new YAxis
-//        {
-//            Type = AxisType.Value,
-//            Scale = true,
-//            AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }
-//        },
-//        DataZoom = new List<IDataZoom>
-//            {
-//                new InsideDataZoom(),
-//                new SliderDataZoom { Height = 20, Bottom = 10 }
-//            },
-
-//        Series = new List<ISeries>
-//            {
-//                new CandlestickSeries
-//                {
-//                    Name = "WAIT",
-//                    Data = new List<object>(),
-//                    ItemStyle = new ItemStyle
-//                    {
-//                        Color = "#32CD32",
-//                        Color0 = "#ff1744",
-//                        BorderColor = "#32CD32",
-//                        BorderColor0 = "#ff5252"
-//                    }
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region WaitDistributionChart
-//    public static ChartOptions WaitDistributionChart_Options { get; set; } = new()
-//    {
-//        Tooltip = new Tooltip
-//        {
-//            Trigger = TooltipTrigger.Item
-//        },
-//        Legend = new Legend
-//        {
-//            Orient = Orient.Vertical,
-//            Top = "5%",
-//            Left = new NumberOrString("left"),
-//            TextStyle = new TextStyle { Color = ColorHex.NeonLime, Align = HorizontalAlign.Left }
-//        },
-//        Grid = new Grid()
-//        {
-//            Left = "right"
-//        },
-//        Series = new List<ISeries>
-//            {
-//                new PieSeries
-//                {
-//                    Name = "Wait Types",
-//                    Radius = new CircleRadius(new NumberOrString("40%"), new NumberOrString("70%")),
-//                    AvoidLabelOverlap = true,
-//                    ItemStyle = new ItemStyle
-//                    {
-//                        BorderRadius = 10,
-//                        BorderColor = "#11151c",
-//                        BorderWidth = 2
-//                    },
-//                    Data = new List<object>()
-//                }
-//            }
-//    };
-//    #endregion
-
-//    #region WaitRateChart
-//    public static ChartOptions WaitRateChart_Options { get; set; } = new()
-//    {
-//        Tooltip = new Tooltip
-//        {
-//            Trigger = TooltipTrigger.Axis,
-//            AxisPointer = new() { Type = AxisPointerType.Shadow }
-//        },
-//        Grid = new Grid
-//        {
-//            Left = "1%",
-//            Right = "0%",
-//            Bottom = "12%",
-//            Top = "3%",
-//            ContainLabel = true,
-//            ShadowBlur = 12,
-//            ShadowColor = ColorHex.MatrixGlow
-//        },
-//        XAxis = new XAxis { Type = AxisType.Time, AxisLabel = new AxisLabel() { Color = ColorHex.White } },
-//        // Four independent axes instead of one shared axis. Each series now carries its *true* value
-//        // (real %, real MB) plotted against its own scale, instead of being pre-multiplied into a
-//        // shared 0-CHART_MAX range just so the lines visually fit together — that pre-scaling is what
-//        // made the tooltip show "100,000%" for a real 10% CPU reading. Only the wait-rate axis (index 0)
-//        // is visible; the other three are Show = false so the panel still reads as one chart, but each
-//        // series' tooltip now reports its correct raw value via YAxisIndex below.
-//        YAxisList = new List<YAxis>
-//            {
-//                new YAxis { Type = AxisType.Value },               // 1: CPU %
-//			    new YAxis { Type = AxisType.Value },
-//                new YAxis { Type = AxisType.Value },                                     // 3: I/O Load
-//                new YAxis { Type = AxisType.Value, Scale = true, AxisLabel = new AxisLabel { Color = ColorHex.NeonLime } }, // 0: ms wait / sec                                // 2: Memory (MB)
-//		    },
-//        DataZoom = new List<IDataZoom>
-//            {
-//                new InsideDataZoom(),
-//                new SliderDataZoom { Height = 20, Bottom = 0 }
-//            },
-//        Legend = new Legend
-//        {
-
-//            Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "ms wait / sec", },
-//            //TextStyle = new() { Color = "#ccc" },
-//            Orient = Orient.Horizontal
-//        },
-//        Series = new List<ISeries>
-//            {
-//                new LineSeries
-//                {
-//                    Name = "I/O Load",
-//                    YAxisIndex = 0,
-//                    ShowSymbol = false,
-//                    AreaStyle = new AreaStyle(),
-//                    Data = new List<object>(),
-//                    ItemStyle = new ItemStyle() { Color = ColorHex.Purple },
-//                    Smooth = true,
-//                    MarkLine = new MarkLine
-//                    {
-//                        Data = new List<object> { new { yAxis = 200000, name = "⏲ IO" } },
-//                        LineStyle = new LineStyle
-//                        {
-//                            Color = ColorHex.Blurple,
-//                            Type = new LineType(LineTypeStyle.Dashed)
-//                        },
-//                        Label = new Label
-//                        {
-//                            Show = true,
-//                            Color = ColorHex.White,
-//                            Formatter = "{b}"
-//                        }
-//                    },
-//                    ColorBy = ColorBy.Data
-//                },
-//                new LineSeries
-//                {
-//                    Name = "Memory (MB)",
-//                    YAxisIndex = 1,
-//                    ShowSymbol = false,
-//                    AreaStyle = new AreaStyle(),
-//                    Data = new List<object>(),
-//                    ItemStyle = new ItemStyle() {  Color = ColorHex.NeonBlue },
-//                    Smooth = true,
-//                    MarkLine = new MarkLine
-//                    {
-//                        Data = new List<object> { new { yAxis = 200000, name = "💾 Nom-Nom" } },
-//                        LineStyle = new LineStyle
-//                        {
-//                            Color = ColorHex.Yellow,
-//                            Type = new LineType(LineTypeStyle.Dashed)
-//                        },
-//                        Label = new Label
-//                        {
-//                            Show = true,
-//                            Color = ColorHex.White,
-//                            Formatter = "{b}"
-//                        }
-//                    },
-//                    ColorBy = ColorBy.Data
-//                },
-//                new LineSeries
-//                {
-//                    Name = "CPU %",
-//                    YAxisIndex = 2,
-//                    ShowSymbol = false,
-//                    AreaStyle = new AreaStyle(),
-//                    Data = new List<object>(),
-//                    Smooth = true,
-//                    ItemStyle = new ItemStyle() { Color = ColorHex.Orange },
-//                    MarkLine = new MarkLine
-//                    {
-//                        Data = new List<object> { new { yAxis = WaitRateChart_Max, name = "🤷‍ CPU High" } },
-//                        LineStyle = new LineStyle
-//                        {
-//                            Color = ColorHex.DarkRed,
-//                            Type = new LineType(LineTypeStyle.Dashed)
-//                        },
-//                        Label = new Label
-//                        {
-//                            Show = true,
-//                            Color = ColorHex.White,
-//                            Formatter = "{b}"
-//                        }
-//                    } ,
-//                    ColorBy = ColorBy.Data
-//                },
-//                new LineSeries
-//                {
-//                    Name = "ms wait / sec",
-//                    YAxisIndex = 3,
-//                    ShowSymbol = false,
-//                    AreaStyle = new AreaStyle(),
-//                    Data = new List<object>(),
-//                    Smooth = true,
-//                    ItemStyle = new ItemStyle() { Color = ColorHex.BrightLime },
-//                    MarkLine = new MarkLine
-//                    {
-//                        Data = new List<object> { new { yAxis = WaitRateChart_Max * .3, name = "🥠 Game Over " } },
-//                        LineStyle = new LineStyle
-//                        {
-//                            Color = ColorHex.MatrixDark,
-//                            Type = new LineType(LineTypeStyle.Dashed),
-//                        },
-//                        Label = new Label
-//                        {
-//                            Show = true,
-//                            Color = ColorHex.White,
-//                            Formatter = "{b}"
-//                        }
-//                    },
-//                    ColorBy = ColorBy.Data
-//                },
-//            }
-//    };
-//    #endregion
-//}
-
-//  return new()
-//  {
-//      Tooltip = new PanoramicData.ECharts.Tooltip
-//      {
-//          Trigger = TooltipTrigger.Axis,
-//          AxisPointer = new() { Type = AxisPointerType.Shadow }
-//      },
-//      Grid = new Grid { Left = "1%", Right = "1%", Bottom = "1%", Top = "1%", ContainLabel = true, ShadowBlur = 12, ShadowColor = ColorHex.MatrixGlow },
-//      XAxis = new XAxis { Type = AxisType.Time, AxisLabel = new AxisLabel() { Color = ColorHex.White } },
-//      // Four independent axes instead of one shared axis. Each series now carries its *true* value
-//      // (real %, real MB) plotted against its own scale, instead of being pre-multiplied into a
-//      // shared 0-CHART_MAX range just so the lines visually fit together — that pre-scaling is what
-//      // made the tooltip show "100,000%" for a real 10% CPU reading. Only the wait-rate axis (index 0)
-//      // is visible; the other three are Show = false so the panel still reads as one chart, but each
-//      // series' tooltip now reports its correct raw value via YAxisIndex below.
-//      YAxisList = new List<YAxis>
-//      {
-//          new YAxis { Type = AxisType.Value, Show = false,
-//          AxisLabel = new AxisLabel { Color = ColorHex.NeonLime } },                                     // 3: I/O Load
-// new YAxis { Type = AxisType.Value, Show = false,
-//          AxisLabel = new AxisLabel { Color = ColorHex.NeonLime } },                                    // 2: Memory (MB)
-// new YAxis { Type = AxisType.Value, Show = false, Min = 0, Max = 100,
-//          AxisLabel = new AxisLabel { Color = ColorHex.NeonLime } },               // 1: CPU %
-//          new YAxis { Type = AxisType.Value, AxisLabel = new AxisLabel() { Color = ColorHex.White } }, // 0: ms wait / sec
-//},
-//      DataZoom = new List<IDataZoom>
-//      {
-//          new InsideDataZoom(),
-//          new SliderDataZoom { Height = 20, Bottom = 10 }
-//      },
-//      Legend = new Legend
-//      {
-//          Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "ms wait / sec", },
-//          TextStyle = new() { Color = "#ccc" },
-//      },
-//      Series = new List<ISeries>
-//      {
-//          new LineSeries
-//          {
-//              Name = "I/O Load",
-//              YAxisIndex = 3,
-//              ShowSymbol = false,
-//              AreaStyle = new AreaStyle(),
-//              Data = new List<object>(),
-//              ItemStyle = new PanoramicData.ECharts.ItemStyle() { Color = JEO3.Core.ColorHex.CharcoalGray },
-//              Smooth = true,
-//              MarkLine = new MarkLine
-//              {
-//                  Data = new List<object> { new { yAxis = 200000, name = "game over" } },
-//                  LineStyle = new LineStyle
-//                  {
-//                      Color = JEO3.Core.ColorHex.Blurple,
-//                      Type = new PanoramicData.ECharts.LineType(LineTypeStyle.Dashed)
-//                  }
-//              },
-//              ColorBy = ColorBy.Data
-//          },
-//          new LineSeries
-//          {
-//              Name = "Memory (MB)",
-//              YAxisIndex = 2,
-//              ShowSymbol = false,
-//              AreaStyle = new AreaStyle(),
-//              Data = new List<object>(),
-//              ItemStyle = new PanoramicData.ECharts.ItemStyle() { Color = ColorHex.Purple },
-//              Smooth = true,
-//              MarkLine = new MarkLine
-//              {
-//                  Data = new List<object> { new { yAxis = 200000, name = "game over" } },
-//                  LineStyle = new LineStyle
-//                  {
-//                      Color = ColorHex.Yellow,
-//                      Type = new PanoramicData.ECharts.LineType(LineTypeStyle.Dashed)
-//                  }
-//              },
-//              ColorBy = ColorBy.Data
-//          },
-//          new LineSeries
-//          {
-//              Name = "CPU %",
-//              YAxisIndex = 1,
-//              ShowSymbol = false,
-//              AreaStyle = new AreaStyle(),
-//              Data = new List<object>(),
-//              Smooth = true,
-//              ItemStyle = new PanoramicData.ECharts.ItemStyle() { Color = ColorHex.Orange },
-//              MarkLine = new MarkLine
-//              {
-//                  Data = new List<object> { new { yAxis = 100, name = "game over" } },
-//                  LineStyle = new LineStyle
-//                  {
-//                      Color = ColorHex.DarkRed,
-//                      Type = new PanoramicData.ECharts.LineType(LineTypeStyle.Dashed)
-//                  }
-//              },
-//              ColorBy = ColorBy.Data
-//          },
-//          new LineSeries
-//          {
-//              Name = "ms wait / sec",
-//              YAxisIndex = 0,
-//              ShowSymbol = false,
-//              AreaStyle = new AreaStyle(),
-//              Data = new List<object>(),
-//              Smooth = true,
-//              ItemStyle = new PanoramicData.ECharts.ItemStyle() { Color = JEO3.Core.ColorHex.BrightLime },
-//              MarkLine = new MarkLine
-//              {
-//                  Data = new List<object> { new { yAxis = 10000000 * .3, name = "game over" } },
-//                  LineStyle = new LineStyle
-//                  {
-//                      Color = ColorHex.MatrixGreen,
-//                      Type = new PanoramicData.ECharts.LineType(LineTypeStyle.Dashed),
-//                  },
-//                  Label = new Label() { Color = ColorHex.MatrixGlow }
-//              },
-//              ColorBy = ColorBy.Data
-//          }
-//      }
-//  };
-
-
-//    return new ChartOptions()
-//    {
-//        Tooltip = new Tooltip
-//        {
-//            Trigger = TooltipTrigger.Axis,
-//            AxisPointer = new() { Type = AxisPointerType.Shadow }
-//        },
-//        Grid = new Grid { Left = "1%", Right = "1%", Bottom = "1%", Top = "1%", ContainLabel = true, ShadowBlur = 12, ShadowColor = ColorHex.MatrixGlow },
-//        XAxis = new XAxis { Type = AxisType.Time, AxisLabel = new AxisLabel() { Color = ColorHex.White } },
-//        YAxisList = new List<YAxis>
-//        {
-//            new YAxis { Type = AxisType.Value, Show = false, AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }, Min = 0, Max = 10000 },                                     // 3: I/O Load
-//   new YAxis { Type = AxisType.Value, Show = false, AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }, Min = 0, Max = 16000 },                                    // 2: Memory (MB)
-//   new YAxis { Type = AxisType.Value, Show = false,  Position = LeftOrRight.Left, AxisLabel = new AxisLabel { Color = ColorHex.NeonLime }, Min = 0, Max = 100,  },               // 1: CPU %
-//            new YAxis { Type = AxisType.Value, AxisLabel = new AxisLabel() { Color = ColorHex.White }, Min = 0, Max = 350000 }, // 0: ms wait / sec
-//  },
-//        DataZoom = new List<IDataZoom>
-//                {
-//                    new InsideDataZoom(),
-//                    new SliderDataZoom { Height = 20, Bottom = 0 }
-//                },
-//        Legend = new Legend
-//        {
-//            Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "ms wait / sec" },
-//            TextStyle = new() { Color = ColorHex.White },
-//            Orient = Orient.Horizontal
-//        },
-//        Series = new List<ISeries>
-//                {
-//                    new LineSeries
-//                    {
-//                        Name = "I/O Load",
-//                        YAxisIndex = 0,
-//                        ShowSymbol = false,
-//                        AreaStyle = new AreaStyle(),
-//                        Data = new List<object>(),
-//                        ItemStyle = new ItemStyle() { Color = ColorHex.Purple },
-//                        Smooth = true,
-//                        //MarkLine = new MarkLine
-//                        //{
-//                        //    Data = new List<object> { new { yAxis = 200000, name = "game over" } },
-//                        //    LineStyle = new LineStyle
-//                        //    {
-//                        //        Color = ColorHex.Blurple,
-//                        //        Type = new LineType(LineTypeStyle.Dashed)
-//                        //    }
-//                        //},
-//                        ColorBy = ColorBy.Data
-//                    },
-//                    new LineSeries
-//                    {
-//                        Name = "Memory (MB)",
-//                        YAxisIndex = 1,
-//                        ShowSymbol = false,
-//                        AreaStyle = new AreaStyle(),
-//                        Data = new List<object>(),
-//                        ItemStyle = new ItemStyle() { Color = ColorHex.NeonBlue },
-//                        Smooth = true,
-//                        //MarkLine = new MarkLine
-//                        //{
-//                        //    Data = new List<object> { new { yAxis = 200000, name = "game over" } },
-//                        //    LineStyle = new LineStyle
-//                        //    {
-//                        //        Color = ColorHex.Yellow,
-//                        //        Type = new LineType(LineTypeStyle.Dashed)
-//                        //    }
-//                        //},
-//                        ColorBy = ColorBy.Data
-//                    },
-//                    new LineSeries
-//                    {
-//                        Name = "CPU %",
-//                        YAxisIndex = 2,
-//                        ShowSymbol = false,
-//                        AreaStyle = new AreaStyle(),
-//                        Data = new List<object>(),
-//                        Smooth = true,
-//                        ItemStyle = new ItemStyle() { Color = ColorHex.Orange },
-//                        //MarkLine = new MarkLine
-//                        //{
-//                        //    Data = new List<object> { new { yAxis = 100, name = "game over" } },
-//                        //    LineStyle = new LineStyle
-//                        //    {
-//                        //        Color = ColorHex.DarkRed,
-//                        //        Type = new LineType(LineTypeStyle.Dashed)
-//                        //    }
-//                        //},
-//                        ColorBy = ColorBy.Data
-//                    },
-//                    new LineSeries
-//                    {
-//                        Name = "ms wait / sec",
-//                        YAxisIndex = 3,
-//                        ShowSymbol = false,
-//                        AreaStyle = new AreaStyle(),
-//                        Data = new List<object>(),
-//                        Smooth = true,
-//                        ItemStyle = new ItemStyle() { Color = ColorHex.BrightLime },
-//                        MarkLine = new MarkLine
-//                        {
-//                            Data = new List<object> { new { yAxis = 300000, name = "game over" } },
-//                            LineStyle = new LineStyle
-//                            {
-//                                Color = ColorHex.MatrixDark,
-//                                Type = new LineType(LineTypeStyle.Dashed),
-//                            },
-//                            Label = new Label() { Color = ColorHex.MatrixGlow }
-//                        },
-//                        ColorBy = ColorBy.Data
-//                    }
-
-//                }
-//    };
-//}
-
-#endregion

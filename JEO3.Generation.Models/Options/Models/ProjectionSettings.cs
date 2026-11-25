@@ -23,17 +23,19 @@
         /// Limits selection scopes to the first N columns from each table based on database ordinal positions.
         /// </summary>
         public int? ColumnsPerTableLimit { get; set; } = 200;
+        public bool IncludeCTEs { get; init; } = false;
 
         #endregion
 
         #region Initialization
 
-        public ProjectionSettings(TableSelectPolicy rootSelectPolicy, TableSelectPolicy joinSelectPolicy, bool leftJoinsOnly, int? columnsPerTableLimit)
+        public ProjectionSettings(TableSelectPolicy rootSelectPolicy, TableSelectPolicy joinSelectPolicy, bool leftJoinsOnly, int? columnsPerTableLimit, bool includeCTEs)
         {
             RootSelectPolicy = rootSelectPolicy;
             JoinSelectPolicy = joinSelectPolicy;
             LeftJoinsOnly = leftJoinsOnly;
             ColumnsPerTableLimit = columnsPerTableLimit;
+            IncludeCTEs = includeCTEs;
         }
 
         #endregion

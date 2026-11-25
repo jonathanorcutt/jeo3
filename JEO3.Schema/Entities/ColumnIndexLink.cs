@@ -36,14 +36,9 @@ namespace JEO3.Schema
         public bool IsPrimaryKey { get; internal init; }
         [JsonInclude]
         public bool IsUniqueConstraint { get; internal init; }
-        // ============================================================
-        // NAVIGATION
-        // ============================================================
 
         public IColumn? Column { get; internal set; }
-
         public IIndex? Index { get; internal set; }
-
         public ITable? Table { get; internal set; }
     }
 }

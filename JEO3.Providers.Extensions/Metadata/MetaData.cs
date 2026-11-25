@@ -8,8 +8,7 @@ namespace JEO3.Providers.Extensions
         internal static EntityDescriptor Scan<T>(bool includeCollections = false) where T : class
         {
             var type = typeof(T);
-            var tableAttr = type.GetCustomAttribute<JeoTable>()
-                ?? throw new InvalidOperationException($"Type {type.Name} is missing [{typeof(JeoTable).Name}].");
+            var tableAttr = type.GetCustomAttribute<JeoTable>() ?? throw new InvalidOperationException($"Type {type.Name} is missing [{typeof(JeoTable).Name}].");
             var columns = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                 .Where(p => p.CanRead && p.CanWrite && p.GetCustomAttributes().Any(v => v.GetType() == typeof(NotMappedAttribute)) == false
                     && (includeCollections == false ? p.PropertyType.IsGenericType == false : true)
@@ -22,7 +21,6 @@ namespace JEO3.Providers.Extensions
                     return new ColumnDescriptor
                     {
                         PropertyName = p.Name,
-                        // Fallback to property name if column name isn't explicitly defined
                         ColumnName = string.IsNullOrWhiteSpace(colAttr?.Name) ? p.Name : colAttr.Name,
                         ClrType = p.PropertyType,
                         IsNullable = isNullable,

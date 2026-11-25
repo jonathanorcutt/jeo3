@@ -2,7 +2,7 @@ using JEO3.Contracts;
 using JEO3.Logging;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class TaskRateChart : MonitorChartBase
     {

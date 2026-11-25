@@ -11,7 +11,6 @@ namespace JEO3.Schema
         public string OutputCSharpDefinition { get; set; } = string.Empty;
 
         public override IObject? Parent { get; internal set; }
-
         public override IEnumerable<IChildGrouping> Children => [];
     }
 }

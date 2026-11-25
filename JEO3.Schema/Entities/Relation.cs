@@ -19,6 +19,23 @@ namespace JEO3.Schema
         public bool IsInitiallyDeferred { get; internal init; }
         public bool IsEnforced { get; internal init; }
         public override IObject? Parent { get; internal set; }
-        public override IEnumerable<IChildGrouping> Children => Array.Empty<IChildGrouping>();
+        public override IEnumerable<IChildGrouping> Children
+        {
+            get
+            {
+                var cols = ColumnPairs
+                    .OrderBy(p => p.Ordinal)
+                    .SelectMany(p => new[] { p.ParentColumn, p.ReferencedColumn })
+                    .Where(c => c is not null)
+                    .DistinctBy(c => c!.Name, StringComparer.OrdinalIgnoreCase)
+                    .Cast<IColumn>()
+                    .ToList();
+
+                if (cols.Count > 0)
+                {
+                    yield return new ChildGrouping<IColumn>() { Name = "Columns", Children = cols };
+                }
+            }
+        }
     }
 }

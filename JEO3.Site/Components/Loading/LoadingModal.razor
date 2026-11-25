@@ -1,90 +1,109 @@
 ﻿@namespace JEO3.Site.Components
+@using System.Globalization
 @using JEO3.Site.Components.Icons
 @using JEO3.Site.Dashboard
-@inject IJSRuntime JS
+@inject LoadProgress Progress
+@implements IDisposable
 
-<div class="insane-loading-overlay">
-	<div class="insane-loading-card">
+<div class="jeo-load">
+	<div class="jeo-load-card">
 
-		<div class="insane-spinner"></div>
+		<div class="jeo-load-ring"></div>
 
-		<div class="hero-visual">
-			<div class="lazercube-container">
+		<div class="jeo-load-hero">
+			<div class="jeo-cube-stage">
 
-				<div class="lazercube-10w">
+				<div class="jeo-cube">
 
-					<div class="cube-face cube-front">
-						<div class="cube-content">
-							<span class="cube-label">JEO3</span>
-							<div class="cube-laser"></div>
+					<div class="jeo-cube-face jeo-cube-front">
+						<div class="jeo-cube-content">
+							<span class="jeo-cube-label">JEO3</span>
+							<div class="jeo-cube-laser"></div>
 						</div>
 					</div>
 
-					<div class="cube-face cube-back">
-						<div class="cube-content">
-							<span class="cube-label">CLR</span>
-							<div class="cube-laser"></div>
+					<div class="jeo-cube-face jeo-cube-back">
+						<div class="jeo-cube-content">
+							<span class="jeo-cube-label">CLR</span>
+							<div class="jeo-cube-laser"></div>
 						</div>
 					</div>
 
-					<div class="cube-face cube-right">
-						<div class="cube-content">
-							<span class="cube-label">SQL</span>
-							<div class="cube-laser"></div>
+					<div class="jeo-cube-face jeo-cube-right">
+						<div class="jeo-cube-content">
+							<span class="jeo-cube-label">SQL</span>
+							<div class="jeo-cube-laser"></div>
 						</div>
 					</div>
 
-					<div class="cube-face cube-left">
-						<div class="cube-content">
-							<span class="cube-label">C#</span>
-							<div class="cube-laser"></div>
+					<div class="jeo-cube-face jeo-cube-left">
+						<div class="jeo-cube-content">
+							<span class="jeo-cube-label">C#</span>
+							<div class="jeo-cube-laser"></div>
 						</div>
 					</div>
 
-					<div class="cube-face cube-top">
-						<div class="cube-content">
-							<span class="cube-label"></span>
-						</div>
+					<div class="jeo-cube-face jeo-cube-top">
+						<div class="jeo-cube-content"><span class="jeo-cube-label"></span></div>
 					</div>
 
-					<div class="cube-face cube-bottom">
-						<div class="cube-content">
-							<span class="cube-label"></span>
-						</div>
+					<div class="jeo-cube-face jeo-cube-bottom">
+						<div class="jeo-cube-content"><span class="jeo-cube-label"></span></div>
 					</div>
 
 				</div>
 
-				<div class="lazercube-pulse"></div>
-				<div class="lazercube-ring ring-1"></div>
-				<div class="lazercube-ring ring-2">
-				</div>
-				<div class="lazercube-ring ring-3"></div>
+				<div class="jeo-cube-pulse"></div>
+				<div class="jeo-cube-ring jeo-cube-ring-1"></div>
+				<div class="jeo-cube-ring jeo-cube-ring-2"></div>
+				<div class="jeo-cube-ring jeo-cube-ring-3"></div>
 
 			</div>
 		</div>
 
-		<div class="insane-loading-title">Loading</div>
-		<div class="insane-loading-subtitle">
-			<VSIcon Type="VSIconType.VSCodeGithub" Name="Consortium" Extension="ImageType.svg" Width="34" Height="34" class="fa-ml5 fa-mr7 spinner"></VSIcon>
-			<label>Preparing your workspace</label>
+		<div class="jeo-load-text">
+			<div class="jeo-load-title">@TitleText</div>
+			<div class="jeo-load-subtitle">
+				<VSIcon Type="VSIconType.VSCodeGithub" Name="Consortium" Extension="ImageType.svg" Width="35" Height="35" class="fa-mr15 spinner"></VSIcon>
+				<label>@SubtitleText</label>
+			</div>
+			@if (Determinate && !string.IsNullOrEmpty(Progress.Message))
+			{
+				<div class="jeo-load-detail">@Progress.Message</div>
+			}
 		</div>
-		<div class="insane-progress">
-			<div class="insane-progress-bar"></div>
+
+		<div class="jeo-load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@(Determinate ? (int)Progress.Percent : 0)">
+			<div class="jeo-load-bar-fill @(Determinate ? "determinate" : "")" style="@(Determinate ? $"width:{BarWidth}" : null)"></div>
 		</div>
-		 <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Success" Size="ProgressBarCircularSize.Medium" Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" AriaLabel="Danger loading" Style="color:lime !important;position:absolute;bottom:-2px;right:-1px;" />
+
+		<RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Success" Size="ProgressBarCircularSize.Medium" Value="@(Determinate ? Progress.Percent : 100)" ShowValue="false" Mode="@(Determinate ? ProgressBarMode.Determinate : ProgressBarMode.Indeterminate)" AriaLabel="Danger loading" Style="color:lime !important;position:absolute;bottom:-2px;right:-1px;" />
 	</div>
 </div>
-<script>
-</script>
+
 @code
 {
-	private bool rendered = false;
-	protected override async Task OnAfterRenderAsync(bool firstRender)
+	[Parameter] public bool ShowProgress { get; set; } = true;
+	private bool sawProgress;
+	private long lastTick;
+	private string lastStage = "";
+	// Stays determinate after Complete() so the bar holds at 100% until the parent removes the modal. A modal created while no progress is running stays indeterminate.
+	private bool Determinate => ShowProgress && sawProgress;
+	private string TitleText => Determinate ? $"Loading {(int)Progress.Percent}%" : "Loading";
+	private string SubtitleText => Determinate && !string.IsNullOrEmpty(Progress.Stage) ? Progress.Stage : "Preparing your workspace";
+	private string BarWidth => Progress.Percent.ToString("F1", CultureInfo.InvariantCulture) + "%";
+
+	protected override void OnInitialized() { sawProgress = Progress.IsActive; Progress.Changed += OnProgressChanged; }
+	public void Dispose() => Progress.Changed -= OnProgressChanged;
+
+	// A stage change or completion always renders. Updates inside a stage are capped at ~20/sec, since on Blazor Server every render is a SignalR round trip.
+	private async void OnProgressChanged()
 	{
-		if (firstRender)
-		{
-			rendered = true;
-		}
+		var now = Environment.TickCount64;
+		if (Progress.IsActive && Progress.Stage == lastStage && now - lastTick < 50) return;
+		lastTick = now;
+		lastStage = Progress.Stage;
+		if (Progress.IsActive) sawProgress = true;
+		try { await InvokeAsync(StateHasChanged); } catch (ObjectDisposedException) { }
 	}
 }

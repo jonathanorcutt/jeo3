@@ -1,17 +1,17 @@
-using JEO3.Contracts; // Required to catch the exact JS exception type
+using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class EGauge : MonitorChartBase
     {
         #region Properties
         [Parameter] public override string Width { get; set; } = "270px";
         [Parameter] public override string Height { get; set; } = "270px";
-        [Parameter] public string Title { get; set; } = "DB PRESSURE";
+        [Parameter] public string Title { get; set; } = "SQL WAIT TIME";
         private static double currentWaitPressure = 0;
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.EGauge_Options;
         #endregion
@@ -44,13 +44,12 @@ namespace JEO3.Monitor.ECharts
             {
                 if (IsDisposed) return;
 
-                // Pull the most recent value from the globally maintained WaitHistory
                 var latest = WaitHistory.OrderByDescending(v => v.Timestamp).FirstOrDefault();
                 currentWaitPressure = Math.Round(latest?.TotalWaitMsPerSec ?? 0);
 
                 if (Options.Series?.FirstOrDefault() is GaugeSeries gaugeSeries)
                 {
-                    gaugeSeries.Data = new List<object> { new { value = currentWaitPressure, name = "☢️" + Title } };
+                    gaugeSeries.Data = new List<object> { new { value = currentWaitPressure, name = Title } };
 
                     if (gaugeSeries.Progress?.ItemStyle != null)
                     {

@@ -1,11 +1,11 @@
 ﻿@page "/"
 
+@using JEO3.Charts.Generic
 @using JEO3.Schema
 @using JEO3.Site.Components
 @using JEO3.Site.Components.Charting
 @using JEO3.Site.Components.ECharts
 @using JEO3.Site.Components.Icons
-@using JEO3.Site.Components.Media
 @using JEO3.Site.Components.TileLayout
 @using JEO3.Site.Dashboard
 @namespace JEO3.Site.Dashboard
@@ -18,524 +18,642 @@
 
 @if (_rendered == false)
 {
-	<LoadingModal />
+	<LoadingModal ShowProgress="true" />
 	return;
 }
 
 <div class="dashboard dashboard-full-absolute">
 	<div class="dashboard-layout dashboard-layout-flex">
-		<RadzenSplitter Orientation="Orientation.Horizontal" class="splitter-full-hw-no-border">
-			<RadzenSplitterPane Size="275px" MinSize="100px" MaxSize="450px" Collapsible="true" Style=" transition: grid-template-rows 10.3s ease-in-out;">
+		<aside id="dashboard-nav-wrapper">
+			<nav class="dashboard-nav">
+				<ul class="dashboard-nav-menu">
+
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.Overview ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.Overview)">
+							<VSIcon Width="40" Height="40" Name="Users" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">Overview</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Landing ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Overview, NavViewType.Landing); })">
+									<VSIcon Width="20" Height="20" Name="file_type_affinitydesigner" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Overview</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Documentation ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Overview, NavViewType.Documentation); })">
+									<VSIcon Width="20" Height="20" Name="file_type_docz" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Docs</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.Cube3D ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.Cube3D)">
+							<VSIcon Width="40" Height="40" Name="Consortium" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">3D Graphs</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Cube3DSchema ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Cube3DSchema); })">
+									<VSIcon Width="20" Height="20" Name="file_type_rake" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">DB</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Cube3DTables ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Cube3DTables); })">
+									<VSIcon Width="20" Height="20" Name="file_type_design_tokens" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Table</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Globe3D ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Globe3D); })">
+									<VSIcon Width="20" Height="20" Name="file_type_map" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">3D Globe</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.Monitoring ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.Monitoring)">
+							<VSIcon Width="40" Height="40" Name="Process_Explorer" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">Monitoring</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.SqlMonitor ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Monitoring, NavViewType.SqlMonitor); })">
+									<VSIcon Width="20" Height="20" Name="file_type_opencl" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Live SQL</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.WMI ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Monitoring, NavViewType.WMI); })">
+									<VSIcon Width="20" Height="20" Name="file_type_prettier" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">WMI</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.Diagrams ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.Diagrams)">
+							<VSIcon Width="40" Height="40" Name="Logic_Apps" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">Diagrams</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram); })">
+									<VSIcon Width="20" Height="20" Name="file_type_light_cabal" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">ER</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.NodeDiagram ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.NodeDiagram); })">
+									<VSIcon Width="20" Height="20" Name="file_type_light_shaderlab" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Node</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.ClrDiagram ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.ClrDiagram); })">
+									<VSIcon Width="20" Height="20" Name="file_type_sequelize" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">CLR</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+					<li class="@(W.UI.Nav.SelectedView == NavViewType.GenerateCode ? "active" : string.Empty)">
+						<a @onclick="@(async () => { await SetCurrentView(NavType.GenerateCode, NavViewType.GenerateCode); })">
+							<VSIcon Width="40" Height="40" Name="file_type_csharp2" Type="VSIconType.VSCode" />
+							<span class="dashboard-nav-menu-item">Generate Code</span>
+						</a>
+					</li>
+					<li class="@(W.UI.Nav.SelectedView == NavViewType.EntityGrids ? "active" : string.Empty)">
+						<a @onclick="@(async () => { await SetCurrentView(NavType.EntityGrids, NavViewType.EntityGrids); })">
+							<VSIcon Width="40" Height="40" Name="Journey_Hub" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">Entities</span>
+						</a>
+					</li>
+					<li class="@(W.UI.Nav.SelectedView == NavViewType.DashboardBuilder ? "active" : string.Empty)">
+						<a @onclick="@(async () => { await SetCurrentView(NavType.DashboardBuilder, NavViewType.DashboardBuilder); })">
+							<VSIcon Width="40" Height="40" Name="VM_Images_(Classic)" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">Builder</span>
+						</a>
+					</li>
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.Charts ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.Charts)">
+							<VSIcon Width="40" Height="40" Name="InTune_Trends" Type="VSIconType.VSCodeGithub" />
+							<span class="dashboard-nav-menu-item">Charts</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.SchemaInternetGraph ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.SchemaInternetGraph); })">
+									<VSIcon Width="20" Height="20" Name="file_type_moleculer" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">DB Web</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.TableInternetGraph ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.TableInternetGraph); })">
+									<VSIcon Width="20" Height="20" Name="file_type_tfs" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Table Web</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.BarChart3D ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.BarChart3D); })">
+									<VSIcon Width="20" Height="20" Name="file_type_vba" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Bar 3D</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.SimplexNoise ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.SimplexNoise); })">
+									<VSIcon Width="20" Height="20" Name="file_type_elastic" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Scatter 3D</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.FlowSankey ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.FlowSankey); })">
+									<VSIcon Width="20" Height="20" Name="file_type_ensime" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Sankey</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.HierarchyTree ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.HierarchyTree); })">
+									<VSIcon Width="20" Height="20" Name="file_type_apib" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Tree</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.SchemaDepth ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.SchemaDepth); })">
+									<VSIcon Width="20" Height="20" Name="file_type_alchemy" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Data-Link</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.LesMiserables ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.LesMiserables); })">
+									<VSIcon Width="20" Height="20" Name="file_type_light_quasar" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Miserables</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Panoramic2D ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Panoramic2D); })">
+									<VSIcon Width="20" Height="20" Name="file_type_atom" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Panoramic</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Buildings3D ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Buildings3D); })">
+									<VSIcon Width="20" Height="20" Name="Controls" Type="VSIconType.VSCodeGithub" />
+									<span class="dashboard-nav-menu-item">Buildings</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Countour ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Countour); })">
+									<VSIcon Width="20" Height="20" Name="file_type_light_pnpm" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Countour</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.RadzenCharts ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.RadzenCharts); })">
+									<VSIcon Width="20" Height="20" Name="file_type_gnuplot" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Radzen</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.Maps ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.Maps)">
+							<VSIcon Width="40" Height="40" Name="file_type_coverage" Type="VSIconType.VSCode" />
+							<span class="dashboard-nav-menu-item">Maps</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Heatmap ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Heatmap); })">
+									<VSIcon Width="20" Height="20" Name="file_type_mojo" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Heatmap</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Treemaps ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Treemaps); })">
+									<VSIcon Width="20" Height="20" Name="file_type_cspell" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">Treemaps</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+					<li class="@(W.UI.Nav.SelectedCategory == NavType.About ? "active" : string.Empty)">
+						<a @onclick="() => SetCurrentCategory(NavType.About)">
+							<ImageIcon Width="50" Height="50" Category="ImageIcon.CategoryType.pacman" FileName="pacmanbob113.gif" Style="object-fit: contain; margin-top:-5px;margin-bottom:-5px" />
+							<span class="dashboard-nav-menu-item">About</span>
+						</a>
+						<ul>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.AboutSite ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.AboutSite); })">
+									<VSIcon Width="20" Height="20" Name="file_type_liara" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">About Site</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.JEO3Voxelized); })">
+									<VSIcon Width="20" Height="20" Name="file_type_affinityphoto" Type="VSIconType.VSCode" />
+									<span class="dashboard-nav-menu-item">JEO3</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Pacman); })">
+									<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" />
+									<span class="dashboard-nav-menu-item">Play</span>
+								</a>
+							</li>
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.BobAnimationTest ? "active" : string.Empty)">
+								<a @onclick="@(async () => { await SetCurrentView(NavViewType.BobAnimationTest); })">
+									<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif.gif" />
+									<span class="dashboard-nav-menu-item">Animation Tests</span>
+								</a>
+							</li>
+						</ul>
+					</li>
+				</ul>
+			</nav>
+		</aside>
+
+		<RadzenSplitter Orientation="Orientation.Horizontal"
+						class="dashboard-splitter-full-hw-no-border"
+						Collapse="@OnSplitterCollapse"
+						Expand="@OnSplitterExpand">
+			<RadzenSplitterPane Size="275px"
+								Min="100px"
+								Max="450px"
+								Collapsible="true"
+								Collapsed="@(!W.UI.Nav.ShowObjectExplorerPane)">
 				<div class="sidebar-pane-wrapper">
-					<TableNav OnGenerateSQLProceduresToEditor="@GenerateSQLProceduresToEditor" OnGenerateAllDatabaseIndexesToEditor="GenerateAllDatabaseIndexesToEditor" OnGenerateMissingDatabaseIndexesToEditor="GenerateMissingDatabaseIndexesToEditor" OnArchiveGeneratorSelected="@ArchiveGeneratorSelected" />
+					<TableNav OnGenerateSQLProceduresToEditor="@GenerateSQLProceduresToEditor"
+							  OnGenerateAllDatabaseIndexesToEditor="GenerateAllDatabaseIndexesToEditor"
+							  OnGenerateMissingDatabaseIndexesToEditor="GenerateMissingDatabaseIndexesToEditor"
+							  OnArchiveGeneratorSelected="@ArchiveGeneratorSelected"
+							  OnTreeObjectSelectedToEditor="@TreeObjectSelectedToEditor" />
 				</div>
 			</RadzenSplitterPane>
+
 			<RadzenSplitterPane>
 				<div class="main-content-pane-wrapper">
-					<RadzenTabs RenderMode="TabRenderMode.Server"
-								TabPosition="TabPosition.Left" @bind-SelectedIndex="@this.W.UI.Nav.SelectedTabIndex" @bind-SelectedIndex:after="OnNavTabIndexChanged"
-								class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
-						<Tabs>
 
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_opencl" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Live
-								</Template>
-								<ChildContent>
-									<MonitorDashboard></MonitorDashboard>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<ImageIcon Width="34" Height="28" Category="ImageIcon.CategoryType.pacman" FileName="pacmanbob113.gif" Class="fa-mr2" Style="margin-left:-5px" />Diagram
-								</Template>
-								<ChildContent>
+					@* Hero *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Landing)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Landing ? "flex" : "none")">
+							<Landing @ref="_landing" OnTableClicked="@SelectedTableChanged" OnNavigate="@LandingNavigate" />
+						</div>
+					}
 
-									<DashboardTopBar @ref="@dashboardTopBar"
-													 OnStressTest="GenerateTraffic"
-													 OnGenerateAllCSharpClasses="GenerateAllTableClassesToEditor"
-													 OnGenerateDbContext="GenerateDbContextToEditor"
-													 OnGenerateProcedures="GenerateSQLProceduresToEditor"
-													 OnGenerateTableClass="GenerateTableClassToEditor"
-													 OnGenerateMissingIndexes="GenerateMissingDatabaseIndexesToEditor"
-													 OnGenerateAllIndexes="GenerateAllDatabaseIndexesToEditor" />
+					@* Hero *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Documentation)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Documentation ? "flex" : "none")">
+							<Documentation></Documentation>
+						</div>
+					}
 
-									<RadzenSplitter @ref="@outerSplitter" Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
-										<RadzenSplitterPane Size="100%">
-											<RadzenSplitter @ref="@innerSplitter" class="splitter-full-hw">
-												<RadzenSplitterPane Size="55%">
-													<div class="diagram-pane-wrapper">
-														<DiagramViewerDatabase @ref="diagramViewer" OnDiagramSettingChanged="GenerationSettingChanged" />
-													</div>
-												</RadzenSplitterPane>
-												<RadzenSplitterPane Size="@(W.UI.Appearance.IsPaneFullScreenQueryEditor ? "100%" : "45%")">
-													<QueryEditor @ref="@queryEditor" Id="txtQueryEditor" OnGenerationSettingChanged="GenerationSettingChanged" />
-												</RadzenSplitterPane>
-											</RadzenSplitter>
+					@* Cube Graph 3D *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Cube3DSchema)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Cube3DSchema ? "flex" : "none")">
+							<CubeSchema3D @ref="_cubesSchema" Tables="@W.Context.Tables" Root="@W.Result.Databars?.Results?.OrderByDescending(v => v.Tracker.Nodes.Count).FirstOrDefault()?.Tracker?.Root?.Table" Height="100%" Width="100%" />
+						</div>
+					}
+
+					@* Cube Graph 3D *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Cube3DTables)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Cube3DTables ? "flex" : "none")">
+							<CubeTables3D @ref="_cubesTables" Tracker="@W.Result?.DiagramResultDatabase?.Tracker" OnTableClicked="SelectedTableChanged" Height="100%" Width="100%" />
+						</div>
+					}
+
+					@* SQL Monitor *@
+					@if (W.UI.Nav.SelectedView == NavViewType.SqlMonitor)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.SqlMonitor ? "flex" : "none")">
+							<SqlMonitor />
+						</div>
+					}
+
+					@* WMI *@
+					@if (W.UI.Nav.SelectedView == NavViewType.WMI)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.WMI ? "flex" : "none")">
+							<WmiDisplay></WmiDisplay>
+						</div>
+					}
+
+					@* Entity Relation Diagram *@
+					@if (W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram ? "flex" : "none")">
+							<DashboardTopBar OnStressTest="GenerateTraffic" />
+
+							<RadzenSplitter @ref="@outerSplitter" Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
+								<RadzenSplitterPane Size="100%">
+									<RadzenSplitter @ref="@innerSplitter" class="splitter-full-hw">
+										<RadzenSplitterPane Size="55%">
+											<div class="diagram-pane-wrapper">
+												<DiagramViewerDatabase @ref="diagramViewer" OnDiagramSettingChanged="GenerationSettingChanged" />
+											</div>
+										</RadzenSplitterPane>
+										<RadzenSplitterPane Size="@(W.UI.Appearance.IsPaneFullScreenQueryEditor ? "100%" : "45%")">
+											<QueryEditor @ref="@queryEditor" Id="txtQueryEditor" OnGenerationSettingChanged="GenerationSettingChanged" />
 										</RadzenSplitterPane>
 									</RadzenSplitter>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									@* <ImageIcon Width="22" Height="22" Category="ImageIcon.CategoryType.pacman" FileName="pacman_ghost_15.png" Class="fa-mr7 fa-ml2" />Nodes *@
-									@* <VSIcon Width="22" Height="22" Name="file_type_numpy" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Nodes *@
-									<ImageIcon Width="34" Height="28" Category="ImageIcon.CategoryType.pacman" FileName="pacmanbob117.gif" Class="fa-mr2" Style="margin-left:-5px" />Nodes
-								</Template>
-								<ChildContent>
-									<div class="diagram-pane-wrapper">
-										<DiagramViewerJarvis @ref="diagramViewer2" OnDiagramSettingChanged="GenerationSettingChanged" />
-									</div>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_liara" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" />
-									Builder
-								</Template>
-								<ChildContent>
+								</RadzenSplitterPane>
+							</RadzenSplitter>
+						</div>
+					}
+
+					@* Node Diagram *@
+					@if (W.UI.Nav.SelectedView == NavViewType.NodeDiagram)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.NodeDiagram ? "flex" : "none")">
+							<div class="diagram-pane-wrapper">
+								<DiagramViewerJarvis @ref="diagramViewer2" OnDiagramSettingChanged="GenerationSettingChanged" />
+							</div>
+						</div>
+					}
+
+					@* CLR Diagram *@
+					@if (W.UI.Nav.SelectedView == NavViewType.ClrDiagram)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.ClrDiagram ? "flex" : "none")">
+							<div class="diagram-pane-wrapper">
+								<ClrDiagramTopBar></ClrDiagramTopBar>
+								<DiagramViewerCLR @ref="diagramViewer3" Assembly="@_assembly" OnDiagramSettingChanged="GenerationSettingChanged" />
+							</div>
+						</div>
+					}
+
+					@* Generate Code *@
+					@if (W.UI.Nav.SelectedView == NavViewType.GenerateCode)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.GenerateCode ? "flex" : "none")">
+							<ActionDashboard />
+						</div>
+					}
+
+					@* Dashboard Builder *@
+					@if (W.UI.Nav.SelectedView == NavViewType.DashboardBuilder)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.DashboardBuilder ? "flex" : "none")">
+							@if (W.UI.Appearance.IsSchemaLoaded)
+							{
+								<TileLayoutDashboard />
+							}
+						</div>
+					}
+
+					@* 3D Globe *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Globe3D)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Globe3D ? "flex" : "none")">
+							<PanoramicRelations3D Title="Simulated Database Traffic Between Tables On a 3D Globe" Tables="@W.Context?.Tables" />
+						</div>
+					}
+
+					@* Entity Grids *@
+					@if (W.UI.Nav.SelectedView == NavViewType.EntityGrids)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.EntityGrids ? "flex" : "none")">
+							<EntityDisplay OnDrillDownTableSelected="DrillDownTableSelected" OnHandleTableGridDrillDown="HandleTableGridDrillDown"></EntityDisplay>
+						</div>
+					}
+
+					@* Bar Chart 3D *@
+					@if (W.UI.Nav.SelectedView == NavViewType.BarChart3D)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.BarChart3D ? "flex" : "none")">
+							<RadzenTabs RenderMode="TabRenderMode.Client" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
+								<Tabs>
+									<RadzenTabsItem>
+										<Template>
+											<VSIcon Width="18" Height="18" Name="file_type_pulumi" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Heatmap 3D
+										</Template>
+										<ChildContent>
+											<BarChart3D TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
+														CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
+										</ChildContent>
+									</RadzenTabsItem>
+
+									<RadzenTabsItem>
+										<Template>
+											<VSIcon Width="18" Height="18" Name="file_type_mojo" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Testing
+										</Template>
+										<ChildContent>
+											<BarChart3D2 TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
+														 CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
+										</ChildContent>
+									</RadzenTabsItem>
+								</Tabs>
+							</RadzenTabs>
+						</div>
+					}
+					@* SchemaInternetGraph *@
+					@if (W.UI.Nav.SelectedView == NavViewType.SchemaInternetGraph)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.SchemaInternetGraph ? "flex" : "none")">
+							<SchemaInternetGraph Tables="@W.Context.Tables" />
+						</div>
+					}
+
+					@* TableInternetGraph *@
+					@if (W.UI.Nav.SelectedView == NavViewType.TableInternetGraph)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.TableInternetGraph ? "flex" : "none")">
+							<TableInternetGraph />
+						</div>
+					}
+
+					@* Contour *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Countour)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Countour ? "flex" : "none")">
+							<ContourDisplay />
+						</div>
+					}
+
+					@* Hierarchy Tree *@
+					@if (W.UI.Nav.SelectedView == NavViewType.HierarchyTree)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.HierarchyTree ? "flex" : "none")">
+							<JEO3Tree />
+						</div>
+					}
+
+					@* Flow Sankey *@
+					@if (W.UI.Nav.SelectedView == NavViewType.FlowSankey)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.FlowSankey ? "flex" : "none")">
+							<Sankey />
+						</div>
+					}
+
+					@* Schema Depth *@
+					@if (W.UI.Nav.SelectedView == NavViewType.SchemaDepth)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.SchemaDepth ? "flex" : "none")">
+							<JEO3SchemaDepth />
+						</div>
+					}
+
+					@* Simplex Noise (Scatter 3D) *@
+					@if (W.UI.Nav.SelectedView == NavViewType.SimplexNoise)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.SimplexNoise ? "flex" : "none")">
+							<SimplexNoise3D />
+						</div>
+					}
+
+					@* Panoramic 2D *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Panoramic2D)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Panoramic2D ? "flex" : "none")">
+							<PanoramicRelations2D Tables="W.Context.Tables" />
+						</div>
+					}
+
+					@* Les Miserables *@
+					@if (W.UI.Nav.SelectedView == NavViewType.LesMiserables)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.LesMiserables ? "flex" : "none")">
+							<JEO3Circular />
+						</div>
+					}
+
+					@* Radzen Charts *@
+					@if (W.UI.Nav.SelectedView == NavViewType.RadzenCharts)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.RadzenCharts ? "flex" : "none")">
+							<ChartsDisplay />
+						</div>
+					}
+
+					@* Buildings *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Buildings3D)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Buildings3D ? "flex" : "none")">
+							@if (W.UI.Appearance.IsSchemaLoaded)
+							{
+								<PanoramicBuildings3D TRow="ITable"
+													  Rows="@W.Context?.Tables"
+													  TargetMetric="@(MetricNames.FirstOrDefault() ?? "Complexity")"
+													  RowLabelSelector="@(t => t.TablePath)"
+													  CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))"
+													  Title="Schema 3D Metropolis" />
+							}
+						</div>
+					}
+
+					@* Heatmap *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Heatmap)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Heatmap ? "flex" : "none")">
+							@if (W.UI.Appearance.IsSchemaLoaded)
+							{
+								<Heatmap TItem="ITable" Items="@W.Context?.Tables" Title="Schema Heat Map"
+										 LabelSelector="@(t => t.TablePath)" CellWidth="346" CellHeight="46" />
+							}
+						</div>
+					}
+
+
+					@* Treemaps *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Treemaps)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Treemaps ? "flex" : "none")">
+							<RadzenTabs RenderMode="TabRenderMode.Client" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
+								<Tabs>
 									@if (W.UI.Appearance.IsSchemaLoaded)
 									{
-										<TileLayoutDashboard />
+										<RadzenTabsItem>
+											<Template>
+												<VSIcon Width="18" Height="18" Name="file_type_coverage" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Treemaps
+											</Template>
+											<ChildContent>
+												<GenericTreeMap TItem="ITable" Data="@_treeTables" LabelSelector="@(t => t.TablePath)" ValueSelector="@(t => (double)(t.Rows ?? 0))"
+																SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))" GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
+
+											</ChildContent>
+										</RadzenTabsItem>
 									}
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_zizmor" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Entities
-								</Template>
-								<ChildContent>
-									<RadzenTabs RenderMode="TabRenderMode.Client" SelectedIndexChanged="UpdateEntitiesNavTabChanged" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
-										<Tabs>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> DrillDown
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOGridDrillDown DataTable="@W.Result.Databars?.Tables" ChildDataTable="@W.Result.Databars?.Columns"
-																		  OnRowClick="@HandleTableGridDrillDown" OnTableSelectionChanged="@OnDrillDownTableSelected"
-																		  AllowVirtualization="true" PrimaryColumnWidth="300" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Process_Explorer" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Tables
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-
-														<JEOGrid DataTable="@W.Result.Databars?.Tables" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Cubes" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Columns
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-
-														<JEOGrid DataTable="@W.Result.Databars?.Columns" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Relays" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Procedures
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<ProcedureEntityViewer />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Azure_Blockchain_Service" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Views
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<ViewEntityViewer />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Workload_Orchestration" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Functions
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<FunctionEntityViewer />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Service_Health" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Indexes
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<JEOGrid DataTable="@W.Result.Databars?.Indexes" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Metrics" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Statistics
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<JEOGrid DataTable="@W.Result.Databars?.Statistics" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Workflow" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> UDT's'
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<JEOGrid DataTable="@W.Result.Databars?.UDTs" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Power" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Triggers
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<JEOGrid DataTable="@W.Result.Databars?.Triggers" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Service_Groups" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Extended Properties
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<JEOGrid DataTable="@W.Result.Databars?.ExtendedProperties" PrimaryKeyColumn="PrimaryKeyColumn"
-																 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
-																 AllowVirtualization="true" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-										</Tabs>
-									</RadzenTabs>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_csharp" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Code
-								</Template>
-								<ChildContent>
-									<ActionDashboard />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_cabal" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Density
-								</Template>
-								<ChildContent>
-									<ContourTemplateDisplay />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									@* <VSIcon Width="22" Height="22" Name="Bonsai" Type="VSIconType.VSCodeGithub" Class="fa-mr7 fa-ml2" /> Ancestry *@
-									<VSIcon Width="22" Height="22" Name="file_type_favicon" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Ancestry
-								</Template>
-								<ChildContent>
-									<JEO3Tree></JEO3Tree>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="Journey_Hub" Type="VSIconType.VSCodeGithub" Class="fa-mr7 fa-ml2" /> Flow
-								</Template>
-								<ChildContent>
-									<JEO3Sankey></JEO3Sankey>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="Intune_Trends" Type="VSIconType.VSCodeGithub" Class="fa-mr7 fa-ml2" /> Depth
-								</Template>
-								<ChildContent>
-									<JEO3SchemaDepth></JEO3SchemaDepth>
-								</ChildContent>
-							</RadzenTabsItem>
-
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_pytest" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Simplex
-								</Template>
-								<ChildContent>
-									<!-- Simply call the component and feed it an image path! -->
-									<SimplexNoise3D></SimplexNoise3D>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_reactjs" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Cycles
-								</Template>
-								<ChildContent>
-									<JEO3Circular></JEO3Circular>
-								</ChildContent>
-							</RadzenTabsItem>
-
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_pulumi" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Heat 3D
-								</Template>
-								<ChildContent>
-									<SimplexNoise3D2 Width="1530px" Height="900px" TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
-													 CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
-								</ChildContent>
-							</RadzenTabsItem>
-
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_mojo" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Heat
-								</Template>
-								<ChildContent>
-									@if (W.UI.Appearance.IsSchemaLoaded)
-									{
-										<Heatmap TItem="ITable" Items="@W.Context?.Tables" Title="Schema Heat Map"
-												 LabelSelector="@(t => t.TablePath)" CellWidth="291" CellHeight="46" />
-									}
-								</ChildContent>
-							</RadzenTabsItem>
-
-							<RadzenTabsItem>
-								<Template>
-									<span class="fa-mr5" style="font-size:14pt">⭐</span> Stars
-								</Template>
-								<ChildContent>
-									<PanoramicRelations2D Tables="W.Context.Tables" />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_coverage" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Treemaps
-								</Template>
-								<ChildContent>
-									<RadzenTabs RenderMode="TabRenderMode.Client" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
-										<Tabs>
+									<RadzenTabsItem>
+										<Template>
+											<VSIcon Width="18" Height="18" Name="file_type_dylan" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Emap
+										</Template>
+										<ChildContent>
 											@if (W.UI.Appearance.IsSchemaLoaded)
 											{
-												<RadzenTabsItem>
-													<Template>
-														<VSIcon Width="22" Height="22" Name="file_type_coverage" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Treemaps
-													</Template>
-													<ChildContent>
-														<GenericTreeMap TItem="ITable" Data="@treeTables" LabelSelector="@(t => t.TablePath)" ValueSelector="@(t => (double)(t.Rows ?? 0))"
-																		SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))" GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
-
-													</ChildContent>
-												</RadzenTabsItem>
+												<TreemapEChart TItem="ITable"
+															   Data="@W.Context.Tables"
+															   LabelSelector="@(t => t.TablePath)"
+															   ValueSelector="@(t => (double)(t.Rows ?? 0))"
+															   SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))"
+															   GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
 											}
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="file_type_dylan" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Emap
-												</Template>
-												<ChildContent>
-													@if (W.UI.Appearance.IsSchemaLoaded)
-													{
-														<TreemapEChart TItem="ITable"
-																	   Data="@W.Context.Tables"
-																	   LabelSelector="@(t => t.TablePath)"
-																	   ValueSelector="@(t => (double)(t.Rows ?? 0))"
-																	   SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))"
-																	   GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
-													}
-												</ChildContent>
-											</RadzenTabsItem>
-										</Tabs>
-									</RadzenTabs>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_pytest" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Radzen
-								</Template>
-								<ChildContent>
-									<ChartsTemplateDisplay />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="SQL_Database" Type="VSIconType.VSCodeGithub" Class="fa-mr7 fa-ml2" /> Data
-								</Template>
-								<ChildContent>
-									<DataDisplay />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_dtd" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> About
-								</Template>
-								<ChildContent>
-									<RadzenTabs RenderMode="TabRenderMode.Client" SelectedIndexChanged="UpdateEntitiesNavTabChanged" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
-										<Tabs>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="file_type_dtd" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> About
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<About Text="Jonathan Orcutt" DatabaseName="@W.Context?.Provider?.Connection?.Database" ShowDatabase="true"></About>
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
+										</ChildContent>
+									</RadzenTabsItem>
+								</Tabs>
+							</RadzenTabs>
+						</div>
+					}
 
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="file_type_genstat" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Slide
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper">
-														<JEO3Slideshow />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											@*<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="file_type_opentofu" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Timeline
-												</Template>
-												<ChildContent>
-													<div style="display: flex; justify-content: center;">
-														<Timelapse />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem> *@
-										</Tabs>
-									</RadzenTabs>
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="StatusWarning_exp_16x" Type="VSIconType.VSIcons" Extension="ImageType.png" Class="fa-mr7 fa-ml2" /> Warning!
-								</Template>
-								<ChildContent>
-									<GPUWarning />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<ImageIcon Category="ImageIcon.CategoryType.vs_icons" FileName="Graphics3D_16x.png" Width="22" Height="22" Style="object-fit: contain;" Class="fa-mr7 fa-ml2"></ImageIcon> Globe
-								</Template>
-								<ChildContent>
-									<PanoramicRelations3D Title="Welcome. Feel free to explore." Tables="@W.Context?.Tables" />
-								</ChildContent>
-							</RadzenTabsItem>
-							<RadzenTabsItem>
-								<Template>
-									<ImageIcon Category="ImageIcon.CategoryType.branding" FileName="logo-2.png" Width="75" Height="16" Style="object-fit: contain;" Class="fa-mr5 fa-ml7"></ImageIcon>
-								</Template>
-								<ChildContent>
-									<!-- Simply call the component and feed it an image path! -->
-									<VoxChart3D Title="Voxel Asset Blueprint" ImageUrl="../../img/branding/vox.jpg" />
-								</ChildContent>
-							</RadzenTabsItem>
+					@* About Site *@
+					@if (W.UI.Nav.SelectedView == NavViewType.AboutSite)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.AboutSite ? "flex" : "none")">
+							<RadzenTabs RenderMode="TabRenderMode.Client" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
+								<Tabs>
+									<RadzenTabsItem>
+										<Template>
+											<VSIcon Width="18" Height="18" Name="file_type_dtd" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> About
+										</Template>
+										<ChildContent>
+											<div class="tab-pane-wrapper">
+												<About Text="Jonathan Orcutt" DatabaseName="@W.Context?.Provider?.Connection?.Database" ShowDatabase="true"></About>
+											</div>
+										</ChildContent>
+									</RadzenTabsItem>
+@* 									<RadzenTabsItem>
+										<Template>
+											<VSIcon Width="18" Height="18" Name="file_type_genstat" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Slide
+										</Template>
+										<ChildContent>
+											<div class="tab-pane-wrapper">
+												<JEO3Slideshow />
+											</div>
+										</ChildContent>
+									</RadzenTabsItem> *@
+								</Tabs>
+							</RadzenTabs>
+						</div>
+					}
 
-							<RadzenTabsItem>
-								<Template>
-									<span class="fa-mr5" style="font-size:17pt">🕹️</span>Play
-								</Template>
-								<ChildContent>
-									<PacmanGame />
-								</ChildContent>
-							</RadzenTabsItem>
+					@* JEO3 Voxelized *@
+					@if (W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized ? "flex" : "none")">
+							<VoxChart3D Title="Voxel Asset Blueprint" ImageUrl="../../img/branding/vox.jpg" />
+						</div>
+					}
+					@* Bob Animation Test *@
+					@if (W.UI.Nav.SelectedView == NavViewType.BobAnimationTest)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.BobAnimationTest ? "flex" : "none")">
+							<AnimationTests />
+						</div>
+					}
 
-							@* 	<RadzenTabsItem>
-								<Template>
-									<VSIcon Width="22" Height="22" Name="file_type_numpy" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> WMI
-								</Template>
-								<ChildContent>
-									<RadzenTabs RenderMode="TabRenderMode.Client" SelectedIndexChanged="UpdateEntitiesNavTabChanged" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
-										<Tabs>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Databases
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOWmiGrid WmiType="Monitor.WmiDataType.Databases" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Exceptions
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOWmiGrid WmiType="Monitor.WmiDataType.Exceptions" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Locks
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOWmiGrid WmiType="Monitor.WmiDataType.Locks" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Memory
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOWmiGrid WmiType="Monitor.WmiDataType.Memory" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Query Store
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOWmiGrid WmiType="Monitor.WmiDataType.QueryStore" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-											<RadzenTabsItem>
-												<Template>
-													<VSIcon Width="22" Height="22" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> WebService
-												</Template>
-												<ChildContent>
-													<div class="tab-pane-wrapper" style="height: 100%; width: 100%; display: flex; flex-direction: column; overflow: hidden; position: relative;">
-														<JEOWmiGrid WmiType="Monitor.WmiDataType.WebService" />
-													</div>
-												</ChildContent>
-											</RadzenTabsItem>
-										</Tabs>
-									</RadzenTabs>
-								</ChildContent>
-							</RadzenTabsItem> *@
-						</Tabs>
-					</RadzenTabs>
+					@* JEO3 Voxelized *@
+					@if (W.UI.Nav.SelectedView == NavViewType.Pacman)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Pacman ? "flex" : "none")">
+							<PacmanGame></PacmanGame>
+						</div>
+					}
+
 				</div>
 			</RadzenSplitterPane>
 		</RadzenSplitter>

@@ -1,0 +1,31 @@
+﻿@using JEO3.Charts
+@using JEO3.Site.Components
+@using JEO3.Site.Dashboard
+@inject WSWorkspace W
+@inject IJSRuntime JS
+
+@namespace JEO3.Site.Dashboard
+
+<ProgressBarGrid DataTable="@W.Result.Databars?.Procedures" PrimaryKeyColumn="PrimaryKeyColumn"
+		 OnRowClick="@(async ((object? a, string? b) row) => { await updateProcsQuery((row.a, row.b)); })"
+		 AllowVirtualization="true" />
+		 
+<div class="dashboard-query-editor-container" style="min-height:300px">
+
+	<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }">
+		<GenericEditor @ref="@queryEditorProcedures" Title="Procedure SQL Text" DefaultText="Select a procedure" DefaultLanguage="MonacoLanguageType.SQL"></GenericEditor>
+	</div>
+
+</div>
+
+@code {
+	private GenericEditor queryEditorProcedures;
+
+	async Task updateProcsQuery((object? a, object? b) x)
+	{
+		if (queryEditorProcedures == null) { return; }
+		var proc = W.Context.Procedures.FirstOrDefault(v => x.b.ToString().EndsWith(v.Name));
+		await queryEditorProcedures.UpdateEditorQuery(proc?.Definition ?? string.Empty);
+	}
+
+}

@@ -10,10 +10,10 @@ namespace JEO3.Engine.Models
         public int ObjectId { get; private set; }
 
         [JsonInclude]
-        public string KeyName { get; private set; } = string.Empty;
+        public string KeyName { get; private set; }
 
         [JsonInclude]
-        public string KeyType { get; private set; } = string.Empty;
+        public string KeyType { get; private set; }
 
         [JsonInclude]
         public DateTime CreatedDate { get; private set; }
@@ -21,45 +21,45 @@ namespace JEO3.Engine.Models
         public DateTime ModifiedDate { get; private set; }
 
         [JsonInclude]
-        public string DeleteAction { get; private set; } = string.Empty;
+        public string DeleteAction { get; private set; }
         [JsonInclude]
-        public string UpdateAction { get; private set; } = string.Empty;
+        public string UpdateAction { get; private set; }
 
         // Table Keys
         [JsonInclude]
-        public string PrimaryTablePath { get; private set; } = string.Empty; // CONCAT(SP.name,'.',TP.name,'.',CP.name) AS PrimaryColumnPath,
+        public string PrimaryTablePath { get; private set; }
         [JsonInclude]
-        public string ForeignTablePath { get; private set; } = string.Empty; //  (CASE WHEN SF.name = 'dbo' THEN TF.name ELSE SF.name + '.' + TF.name END) AS ForeignTablePathDisplay,
+        public string ForeignTablePath { get; private set; }
 
         // Column Keys
         [JsonInclude]
-        public string PrimaryColumnPath { get; private set; } = string.Empty; // CONCAT(SP.name,'.',TP.name,'.',CP.name) AS PrimaryColumnPath,
+        public string PrimaryColumnPath { get; private set; }
         [JsonInclude]
-        public string ForeignColumnPath { get; private set; } = string.Empty; // CONCAT(SF.name,'.',TF.name,'.',CF.name) AS ForeignColumnPath,
+        public string ForeignColumnPath { get; private set; }
 
         // Schema Name
         [JsonInclude]
-        public string PrimarySchema { get; private set; } = string.Empty;
+        public string PrimarySchema { get; private set; }
         [JsonInclude]
-        public string ForeignSchema { get; private set; } = string.Empty;
+        public string ForeignSchema { get; private set; }
 
         // Table Name
         [JsonInclude]
-        public string PrimaryTableName { get; private set; } = string.Empty;
+        public string PrimaryTableName { get; private set; }
         [JsonInclude]
-        public string ForeignTableName { get; private set; } = string.Empty;
+        public string ForeignTableName { get; private set; }
 
         // Column Name
         [JsonInclude]
-        public string PrimaryColumnName { get; private set; } = string.Empty;
+        public string PrimaryColumnName { get; private set; }
         [JsonInclude]
-        public string ForeignColumnName { get; private set; } = string.Empty;
+        public string ForeignColumnName { get; private set; }
 
         // DataType -> Delete Later
         [JsonInclude]
-        public string PrimaryDataType { get; private set; } = string.Empty;
+        public string PrimaryDataType { get; private set; }
         [JsonInclude]
-        public string ForeignDataType { get; private set; } = string.Empty;
+        public string ForeignDataType { get; private set; }
 
         // Aux Data
         [JsonInclude]

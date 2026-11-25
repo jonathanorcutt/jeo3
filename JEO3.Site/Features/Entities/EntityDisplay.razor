@@ -1,0 +1,170 @@
+﻿@namespace JEO3.Site.Dashboard
+@using JEO3.Charts
+@using JEO3.Site.Components.Icons
+@inject WSWorkspace W
+
+<RadzenTabs RenderMode="TabRenderMode.Client" class="main-nav-tabs" Style="background: var(--jeo-primary-rz) !important; color: var(--rz-white) !important;">
+	<Tabs>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Web_Slots" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> DrillDown
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGridDrillDown DataTable="@W.Result.Databars?.Tables" ChildDataTable="@W.Result.Databars?.Columns"
+												  OnRowClick="@HandleTableGridDrillDown" OnTableSelectionChanged="@DrillDownTableSelected"
+												  AllowVirtualization="true" PrimaryColumnWidth="260" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Process_Explorer" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Tables
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGrid DataTable="@W.Result.Databars?.Tables" PrimaryKeyColumn="PrimaryKeyColumn"
+										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
+										 AllowVirtualization="true" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Cubes" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Columns
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGrid DataTable="@W.Result.Databars?.Columns" PrimaryKeyColumn="PrimaryKeyColumn"
+										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
+										 AllowVirtualization="true" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Relays" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Procedures
+			</Template>
+			<ChildContent>
+				<div class="entity-tab-pane-wrapper">
+					<ProcedureEntityViewer />
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Azure_Blockchain_Service" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Views
+			</Template>
+			<ChildContent>
+				<div class="entity-tab-pane-wrapper">
+					<ViewEntityViewer />
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Workload_Orchestration" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Functions
+			</Template>
+			<ChildContent>
+				<div class="entity-tab-pane-wrapper">
+					<FunctionEntityViewer />
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Power" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Triggers
+			</Template>
+			<ChildContent>
+				<div class="entity-tab-pane-wrapper">
+					<TriggerEntityViewer />
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Service_Health" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Indexes
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGrid DataTable="@W.Result.Databars?.Indexes" PrimaryKeyColumn="PrimaryKeyColumn"
+										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
+										 AllowVirtualization="true" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Metrics" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Statistics
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGrid DataTable="@W.Result.Databars?.Statistics" PrimaryKeyColumn="PrimaryKeyColumn"
+										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
+										 AllowVirtualization="true" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Workflow" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> UDT's
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGrid DataTable="@W.Result.Databars?.UDTs" PrimaryKeyColumn="PrimaryKeyColumn"
+										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
+										 AllowVirtualization="true" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+		<RadzenTabsItem>
+			<Template>
+				<VSIcon Width="18" Height="18" Name="Service_Groups" Type="VSIconType.VSCodeGithub" Class="fa-mr5 fa-ml7" Extension="ImageType.svg"></VSIcon> Extended Properties
+			</Template>
+			<ChildContent>
+				<div class="dashboard-pane-container">
+					<div class="dashboard-pane-body-container-scroll">
+						<ProgressBarGrid DataTable="@W.Result.Databars?.ExtendedProperties" PrimaryKeyColumn="PrimaryKeyColumn"
+										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
+										 AllowVirtualization="true" />
+					</div>
+				</div>
+			</ChildContent>
+		</RadzenTabsItem>
+	</Tabs>
+</RadzenTabs>
+@code
+{
+	[Parameter] public EventCallback<(object?, string?)> OnHandleTableGridDrillDown { get; set; }
+	[Parameter] public EventCallback<JEO3.Schema.ITable> OnDrillDownTableSelected { get; set; }
+
+	private async Task DrillDownTableSelected(object x)
+	{
+		if (typeof(int).IsAssignableFrom(x?.GetType()) == false) { return; }
+		var table = W.UI.Grids.Core.Tables.FirstOrDefault(v => v.ObjectId == (int)x);
+		if (OnDrillDownTableSelected.HasDelegate)
+		{
+			await OnDrillDownTableSelected.InvokeAsync(table);
+		}
+	}
+
+	private async Task HandleTableGridDrillDown((object? Id, string? Name) args)
+	{
+		if (OnHandleTableGridDrillDown.HasDelegate)
+		{
+			await OnHandleTableGridDrillDown.InvokeAsync(args);
+		}
+	}
+}

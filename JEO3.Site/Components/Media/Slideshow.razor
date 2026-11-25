@@ -1,29 +1,62 @@
-﻿@using System.Timers
-@implements IDisposable
+@using System.Timers
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
-<div class="slideshow-container">
-    <!-- CRITICAL FIX: Adding @key forces the animation to re-trigger on index change -->
-    <div @key="currentImageIndex" class="slide fade-in">
-        <img src="@Images[currentImageIndex]" alt="Slideshow Image" />
-        @if (ShowCaptions && Captions?.Length > currentImageIndex)
+<div class="slideshow" @ref="_root">
+    <div class="slideshow-container" style="aspect-ratio: @AspectRatio">
+        @if (Images.Count > 0)
         {
-            <div class="caption">@Captions[currentImageIndex]</div>
+            <button type="button" class="slide-zoom" title="Click to enlarge" aria-label="Enlarge image" @onclick="OpenLightbox">
+                <img @key="_index" class="slide fade-in" src="@Images[_index]" alt="@AltFor(_index)" loading="lazy" decoding="async" draggable="false" />
+            </button>
+
+            @if (ShowCaptions && Captions?.Length > _index)
+            {
+                <div class="caption">@Captions[_index]</div>
+            }
+
+            @if (Images.Count > 1)
+            {
+                <button type="button" class="prev" aria-label="Previous image" @onclick="PreviousSlide">&#10094;</button>
+                <button type="button" class="next" aria-label="Next image" @onclick="NextSlide">&#10095;</button>
+
+                <div class="dots-container">
+                    @for (int i = 0; i < Images.Count; i++)
+                    {
+                        int index = i;
+                        <span class="dot @(index == _index ? "active" : "")" @onclick="() => JumpToSlide(index)"></span>
+                    }
+                </div>
+            }
         }
     </div>
 
-    <!-- Navigation Arrows -->
-    <button class="prev" @onclick="PreviousSlide">❮</button>
-    <button class="next" @onclick="NextSlide">❯</button>
+    @if (_lightbox && Images.Count > 0)
+    {
+        <div class="lightbox" @ref="_lightboxEl" tabindex="0" role="dialog" aria-modal="true" aria-label="Image viewer"
+             @onclick="CloseLightbox" @onkeydown="OnLightboxKey">
+            <button type="button" class="lb-close" aria-label="Close" @onclick="CloseLightbox" @onclick:stopPropagation="true">&#10005;</button>
 
-    <!-- Indicator Dots -->
-    <div class="dots-container">
-        @for (int i = 0; i < Images.Count; i++)
-        {
-            int index = i;
-            <span class="dot @(index == currentImageIndex ? "active" : "")"
-                  @onclick="() => JumpToSlide(index)"></span>
-        }
-    </div>
+            @if (Images.Count > 1)
+            {
+                <button type="button" class="lb-nav lb-prev" aria-label="Previous image" @onclick="PreviousSlide" @onclick:stopPropagation="true">&#10094;</button>
+                <button type="button" class="lb-nav lb-next" aria-label="Next image" @onclick="NextSlide" @onclick:stopPropagation="true">&#10095;</button>
+            }
+
+            <img class="lb-img" src="@Images[_index]" alt="@AltFor(_index)" @onclick:stopPropagation="true" />
+
+            <div class="lb-meta" @onclick:stopPropagation="true">
+                @if (ShowCaptions && Captions?.Length > _index)
+                {
+                    <span>@Captions[_index]</span>
+                }
+                @if (Images.Count > 1)
+                {
+                    <span class="lb-count">@(_index + 1) / @Images.Count</span>
+                }
+            </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -31,71 +64,154 @@
     [Parameter] public string[]? Captions { get; set; }
     [Parameter] public int IntervalSeconds { get; set; } = 4;
     [Parameter] public bool ShowCaptions { get; set; } = true;
+    /// <summary>Every slideshow stage uses this ratio, so all cards are the same size no matter which image is showing.</summary>
+    [Parameter] public string AspectRatio { get; set; } = "16 / 10";
+    [Parameter] public string Alt { get; set; } = "Slideshow image";
 
-    private int currentImageIndex = 0;
-    private Timer? timer;
+    private ElementReference _root;
+    private ElementReference _lightboxEl;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<Slideshow>? _self;
+    private Timer? _timer;
+    private int _index;
+    private bool _visible = true;
+    private bool _lightbox;
+    private bool _focusLightbox;
+    private bool _disposed;
 
-    protected override void OnInitialized()
+    private string AltFor(int index) => Captions?.Length > index ? Captions[index] : $"{Alt} ({index + 1} of {Images.Count})";
+
+    protected override void OnParametersSet()
     {
-        if (Images.Any())
+        if (_index >= Images.Count) _index = 0;
+        UpdateTimer();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
         {
-            timer = new Timer(IntervalSeconds * 1000);
-            timer.Elapsed += OnTimerElapsed;
-            timer.AutoReset = true;
-            timer.Start();
+            try
+            {
+                _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/slideshow-visibility.js");
+                _self = DotNetObjectReference.Create(this);
+                await _module.InvokeVoidAsync("observe", _root, _self);
+            }
+            catch (JSException) { }
+            catch (JSDisconnectedException) { }
+        }
+
+        if (_focusLightbox)
+        {
+            _focusLightbox = false;
+            await _lightboxEl.FocusAsync();
+        }
+    }
+
+    // Called from JS when the card scrolls into or out of view. Off-screen slideshows don't tick.
+    [JSInvokable]
+    public void SetVisible(bool visible)
+    {
+        if (_visible == visible) return;
+        _visible = visible;
+        UpdateTimer();
+    }
+
+    private void UpdateTimer()
+    {
+        if (_disposed) return;
+
+        bool shouldRun = Images.Count > 1 && _visible && !_lightbox;
+        if (shouldRun)
+        {
+            if (_timer == null)
+            {
+                _timer = new Timer(IntervalSeconds * 1000) { AutoReset = true };
+                _timer.Elapsed += OnTimerElapsed;
+            }
+            _timer.Start();
+        }
+        else
+        {
+            _timer?.Stop();
         }
     }
 
     private void OnTimerElapsed(object? sender, ElapsedEventArgs e)
     {
-        InvokeAsync(() =>
+        if (_disposed) return;
+        _ = InvokeAsync(() =>
         {
-            NextSlideWithoutReset();
+            if (_disposed) return;
+            Advance(1);
             StateHasChanged();
         });
     }
 
-    // Separated method for timer to prevent recursive loop
-    private void NextSlideWithoutReset()
+    private void Advance(int step)
     {
-        if (!Images.Any()) return;
-        currentImageIndex = (currentImageIndex + 1) % Images.Count;
+        if (Images.Count == 0) return;
+        _index = (_index + step + Images.Count) % Images.Count;
     }
 
-    private void NextSlide()
+    private void RestartTimer()
     {
-        NextSlideWithoutReset();
-        ResetTimer(); // Reset so it doesn't instantly change again
+        if (_timer == null || !_timer.Enabled) return;
+        _timer.Stop();
+        _timer.Start();
     }
 
-    private void PreviousSlide()
+    private void NextSlide() { Advance(1); RestartTimer(); }
+
+    private void PreviousSlide() { Advance(-1); RestartTimer(); }
+
+    private void JumpToSlide(int index) { _index = index; RestartTimer(); }
+
+    private void OpenLightbox()
     {
-        if (!Images.Any()) return;
-        currentImageIndex = (currentImageIndex - 1 + Images.Count) % Images.Count;
-        ResetTimer(); // Reset so it doesn't instantly change again
+        _lightbox = true;
+        _focusLightbox = true;
+        UpdateTimer();
     }
 
-    private void JumpToSlide(int index)
+    private void CloseLightbox()
     {
-        currentImageIndex = index;
-        ResetTimer();
+        _lightbox = false;
+        UpdateTimer();
     }
 
-    private void ResetTimer()
+    private void OnLightboxKey(KeyboardEventArgs e)
     {
-        if (timer != null)
+        switch (e.Key)
         {
-            timer.Stop();
-            timer.Start();
+            case "Escape": CloseLightbox(); break;
+            case "ArrowRight": NextSlide(); break;
+            case "ArrowLeft": PreviousSlide(); break;
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        if (timer != null)
+        _disposed = true;
+
+        if (_timer != null)
         {
-            timer.Elapsed -= OnTimerElapsed;
-            timer.Dispose();
+            _timer.Elapsed -= OnTimerElapsed;
+            _timer.Stop();
+            _timer.Dispose();
         }
+
+        try
+        {
+            if (_module != null)
+            {
+                await _module.InvokeVoidAsync("unobserve", _root);
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+
+        _self?.Dispose();
     }
 }

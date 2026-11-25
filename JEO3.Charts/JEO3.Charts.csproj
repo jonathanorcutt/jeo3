@@ -21,9 +21,12 @@
 		<ProjectReference Include="..\JEO3.Contracts\JEO3.Contracts.csproj" />
 		<ProjectReference Include="..\JEO3.Extensions\JEO3.Extensions.csproj" />
 		<ProjectReference Include="..\JEO3.Logging\JEO3.Logging.csproj" />
+		<ProjectReference Include="..\JEO3.Schema\JEO3.Schema.csproj" />
+		<ProjectReference Include="..\JEO3.Wmi\JEO3.Wmi.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
+		<Folder Include="Monitoring\Service\Interfaces\" />
 		<Folder Include="wwwroot\" />
 	</ItemGroup>
 

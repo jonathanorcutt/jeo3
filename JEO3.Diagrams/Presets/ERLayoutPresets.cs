@@ -35,7 +35,7 @@
             Registry[(GraphLayoutShape.Sugiyama, LayoutPresetType.HighDensityCompact)] = new SugiyamaParameters { LayerGap = 35, SliceGap = 20, MinimizeEdgeLength = true };
 
             // --- KAMADA KAWAI PRESETS ---
-            Registry[(GraphLayoutShape.KamadaKawai, LayoutPresetType.JEO)] = new KkParameters { K = 1, LengthFactor = 2, DisconnectedMultiplier = 1, MaxIterations = 1000 };
+            Registry[(GraphLayoutShape.KamadaKawai, LayoutPresetType.JEO)] = new KkParameters { K = 1, LengthFactor = 4, DisconnectedMultiplier = 3, MaxIterations = 1000 };
             Registry[(GraphLayoutShape.KamadaKawai, LayoutPresetType.BalancedDefault)] = new KkParameters { K = 2.0, LengthFactor = 4, MaxIterations = 1000 };
             Registry[(GraphLayoutShape.KamadaKawai, LayoutPresetType.StrongCouplingClustered)] = new KkParameters { K = 3.5, LengthFactor = 3, MaxIterations = 1000 };
             Registry[(GraphLayoutShape.KamadaKawai, LayoutPresetType.LooseSprawlingExploration)] = new KkParameters { K = 4.5, LengthFactor = 6, MaxIterations = 1000 };

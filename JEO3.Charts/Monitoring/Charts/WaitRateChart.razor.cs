@@ -3,7 +3,7 @@ using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class WaitRateChart : MonitorChartBase
     {
@@ -11,7 +11,6 @@ namespace JEO3.Monitor.ECharts
         [Parameter] public override string Width { get; set; } = "100%";
         [Parameter] public override string Height { get; set; } = "100%";
 
-        // Separate lists for each series
         private readonly List<object> _ioData = new(MaxRetention);
         private readonly List<object> _memoryData = new(MaxRetention);
         private readonly List<object> _cpuData = new(MaxRetention);
@@ -124,7 +123,6 @@ namespace JEO3.Monitor.ECharts
             {
                 if (Options.Series != null && Options.Series.Count >= 4)
                 {
-                    // Map each separate list to its specific line series
                     ((LineSeries)Options.Series[0]).Data = _ioData.ToArray();
                     ((LineSeries)Options.Series[1]).Data = _memoryData.ToArray();
                     ((LineSeries)Options.Series[2]).Data = _cpuData.ToArray();

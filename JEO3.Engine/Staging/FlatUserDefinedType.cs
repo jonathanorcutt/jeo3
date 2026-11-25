@@ -12,10 +12,6 @@ namespace JEO3.Engine.Models
         public string FullName { get; private set; }
         [JsonInclude]
         public int SchemaId { get; private set; }
-        [JsonInclude]
-        /// Possible values:
-        /// CLR_UDT, TABLE_TYPE, or ALIAS_UDT.
-        /// </summary>
         public string FunctionType { get; private set; }
         [JsonInclude]
         public DateTime? CreateDate { get; private set; }
@@ -64,20 +60,11 @@ namespace JEO3.Engine.Models
         [JsonInclude]
         public byte[]? DefinitionHash { get; private set; }
 
-        public static List<FlatUserDefinedType> Create(
-            IEnumerable<FlatUserDefinedTypeDefinition> definitions,
-            IEnumerable<FlatUserDefinedTypeColumn> columns)
+        public static List<FlatUserDefinedType> Create(IEnumerable<FlatUserDefinedTypeDefinition> definitions, IEnumerable<FlatUserDefinedTypeColumn> columns)
         {
-            return definitions.GroupJoin(
-                columns,
-                d => d.ObjectId,
-                c => c.ObjectId,
-                (definition, columnGroup) => new { definition, columnGroup })
-            .SelectMany(
-                x => x.columnGroup.DefaultIfEmpty(), // Performs a clean Left Join pattern
-                (x, column) => new FlatUserDefinedType
+            return definitions.GroupJoin(columns, d => d.ObjectId, c => c.ObjectId, (definition, columnGroup) => new { definition, columnGroup })
+            .SelectMany(x => x.columnGroup.DefaultIfEmpty(), (x, column) => new FlatUserDefinedType
                 {
-                    // Definition/Base Metadata (Always Populated)
                     ObjectId = x.definition.ObjectId,
                     DefinitionName = x.definition.Name,
                     DefinitionHash = x.definition.DefinitionHash,
@@ -96,21 +83,17 @@ namespace JEO3.Engine.Models
                     IsReplicated = x.definition.IsReplicated,
                     WithCheckOption = x.definition.WithCheckOption,
                     Definition = x.definition.Definition,
-
-                    // Column Specific Data (Uses fallbacks when mapping an Alias/CLR type)
-                    Name = column?.Name ?? x.definition.Name, // Fallback to type name if no distinct column exists
+                    Name = column?.Name ?? x.definition.Name,
                     OrdinalPosition = column?.OrdinalPosition ?? 0,
-                    DataType = column?.DataType ?? x.definition.ReturnType, // Uses underlying system type if alias
+                    DataType = column?.DataType ?? x.definition.ReturnType,
                     ProviderDataType = column?.ProviderDataType ?? x.definition.ProviderReturnType,
                     MaxLength = x.definition?.MaxLength ?? 0,
                     Precision = x.definition?.Precision ?? 0,
                     Scale = x.definition?.Scale ?? 0,
                     IsOutput = column?.IsOutput ?? false,
                     IsNullable = column?.IsNullable ?? false,
-                    DefaultValue = column?.DefaultValue,
-                    // Identifier
-                })
-            .ToList();
+                    DefaultValue = column?.DefaultValue
+                }).ToList();
         }
     }
 }

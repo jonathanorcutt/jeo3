@@ -9,7 +9,7 @@ namespace JEO3.Site.Extensions
     {
         internal static QueryGenerationOptions Clone(this QueryGenerationOptions options, GenerationMethod newMethod)
         {
-            var newOptions = new QueryGenerationOptions(newMethod, options.EnableGraphGeneration, options.IncludeCTEs, options.RoutingMode, new ProjectionSettings(options.Retrieval.RootSelectPolicy, options.Retrieval.JoinSelectPolicy, options.Retrieval.LeftJoinsOnly, options.Retrieval.ColumnsPerTableLimit),
+            var newOptions = new QueryGenerationOptions(newMethod, options.EnableGraphGeneration, options.Retrieval.IncludeCTEs, options.RoutingMode, new ProjectionSettings(options.Retrieval.RootSelectPolicy, options.Retrieval.JoinSelectPolicy, options.Retrieval.LeftJoinsOnly, options.Retrieval.ColumnsPerTableLimit, options.Retrieval.IncludeCTEs),
                 new FormattingSettings(options.Formatting.AdvancedAnnotations, options.Formatting.SingleLinePerTable, options.Formatting.BreadcrumbPaddingRight),
                 new TraversalSettings(options.Traversal.LevelsUp, options.Traversal.LevelsDown, options.Traversal.StopOnCycles, options.Traversal.IgnoreNullableForeignKeys, options.Traversal.IgnoreTablesWithZeroRows, options.Traversal.PreventRootTypeRecursion, options.Traversal.StrictIndexMatchingOnly, options.Traversal.BiasSmallerTableScans, options.Traversal.OmitFromSelectsList, options.Traversal.RelationConstraints));
 
@@ -23,7 +23,7 @@ namespace JEO3.Site.Extensions
                 strategy: method,
              enableGraphGeneration: settings.FlagAutoGenerateQueries,
              routingMode: ExecutionRoutingMode.EnforceSelectedUiSettings, // Every engine call is direct now
-             retrieval: new ProjectionSettings(settings.RootSelectPolicy, settings.JoinSelectPolicy, settings.LeftJoinsOnly, settings.ColumnsPerTableLimit),
+             retrieval: new ProjectionSettings(settings.RootSelectPolicy, settings.JoinSelectPolicy, settings.LeftJoinsOnly, settings.ColumnsPerTableLimit, settings.IncludeCTEs),
              formatting: new FormattingSettings(settings.AdvancedAnnotations, settings.PutTableSelectsSingleLinePerTable, settings.BreadcrumbPaddingRight),
              traversal: new TraversalSettings(
                  levelsUp: settings.LevelsUp,

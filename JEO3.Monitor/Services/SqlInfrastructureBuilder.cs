@@ -11,7 +11,6 @@ namespace JEO3.Monitor.Services.API
         private MonitorSettings _settings { get; set; } = new();
         private const string MonitorDbName = "Monitor";
 
-
         internal SqlInfrastructureBuilder(MonitorSettings settings)
         {
             _settings = settings;
@@ -46,8 +45,6 @@ namespace JEO3.Monitor.Services.API
             var masterProvider = DatabaseProvider.From(_settings.ProviderName, masterConnString);
             await masterProvider.ExecuteNonQuery(string.Format(SqlScaffoldingQueries.CreateDatabaseQuery, MonitorDbName));
 
-            // --------------------------------------------
-
             // Update Monitor Instance Properties
             DateTime startTime = DateTime.UtcNow;
             _settings.TimestampLastActive = startTime;
@@ -55,7 +52,6 @@ namespace JEO3.Monitor.Services.API
             // Create Schema Names
             var queries = new string[]
             {
-                //string.Format(SqlScaffoldingQueries.DropDatabaseQuery, MonitorDbName),
                 string.Format(SqlScaffoldingQueries.CreateDatabaseQuery, MonitorDbName)
             }.ToList();
             foreach (var query in queries)

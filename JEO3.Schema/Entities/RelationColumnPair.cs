@@ -14,14 +14,8 @@ namespace JEO3.Schema
         public string? ParentTableName { get; internal init; }
         public string? ReferencedTableName { get; internal init; }
 
-        // ============================================================
-        // NAVIGATION
-        // ============================================================
-
         public IColumn? ParentColumn { get; set; }
-
         public IColumn? ReferencedColumn { get; set; }
-
         public IForeignKey? ForeignKey { get; internal set; }
     }
 }

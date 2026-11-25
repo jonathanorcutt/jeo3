@@ -7,11 +7,11 @@ namespace JEO3.Schema
         public IDatabaseProvider Provider { get; internal init; }
         public IDatabase Database { get; internal init; }
         public IReadOnlyList<ISchema> Schemas { get; internal init; } = Array.Empty<ISchema>();
-        public IReadOnlyList<ITable> Tables { get; internal init; } = Array.Empty<ITable>();
+        public IReadOnlyList<ITable> Tables => Schemas.SelectMany(v => v.Tables).ToList();
         public IReadOnlyList<IColumn> Columns { get; internal init; } = Array.Empty<IColumn>();
-        public IReadOnlyList<IView> Views { get; internal init; } = Array.Empty<IView>();
-        public IReadOnlyList<IProcedure> Procedures { get; internal init; } = Array.Empty<IProcedure>();
-        public IReadOnlyList<IFunction> Functions { get; internal init; } = Array.Empty<IFunction>();
+        public IReadOnlyList<IView> Views => Database.Schemas.SelectMany(v => v.Views).ToList();
+        public IReadOnlyList<IProcedure> Procedures => Database.Schemas.SelectMany(v => v.Procedures).ToList();
+        public IReadOnlyList<IFunction> Functions => Database.Schemas.SelectMany(v => v.Functions).ToList();
         public IReadOnlyList<IUserDefinedType> UserDefinedTypes { get; internal init; } = Array.Empty<IUserDefinedType>();
         public IReadOnlyList<IRelation> Relations { get; internal init; } = Array.Empty<IRelation>();
         public IReadOnlyList<IForeignKey> ForeignKeys { get; internal init; } = Array.Empty<IForeignKey>();

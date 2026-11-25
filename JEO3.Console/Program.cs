@@ -5,6 +5,7 @@ using JEO3.Generation;
 using JEO3.Generation.Models;
 using JEO3.IO.Directory;
 using JEO3.Providers;
+using JEO3.Schema;
 
 namespace JEO3.Console
 {
@@ -26,11 +27,10 @@ namespace JEO3.Console
             var queries = results.Select(v => v.GeneratedQuery).ToList();
 
             // Create Code Generator
-            var gen = new CodeContextGenerator(ctx, "JEO3", results.ToList());
+            var gen = new CodeContextGenerator(ctx, results.ToList());
 
             // Create Db Context Code
             string dbContextResult = gen.Generate();
-            var stop = true;
         }
     }
 }

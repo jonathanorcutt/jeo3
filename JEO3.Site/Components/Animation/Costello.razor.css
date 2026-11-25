@@ -1,4 +1,13 @@
+.costello-trigger-container {
+    margin-right: 10px;
+}
 
+    .costello-trigger-container button {
+        outline: none;
+        border: none;
+        font-size: 14pt;
+        cursor: pointer;
+    }
 
 /* moved from jeo3.css */
 .costello-swarm-container {

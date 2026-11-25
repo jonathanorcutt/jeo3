@@ -65,7 +65,6 @@ namespace JEO3.Schema
         [JsonInclude]
         public decimal Score => (UserSeeks ?? 0m) * (AvgTotalUserCost ?? 0m) * (AvgUserImpact ?? 0m) / 100m;
 
-        // Canonical navigation
         public ITable? Table { get; internal set; }
         public override IObject? Parent { get; internal set; }
         public override IEnumerable<IChildGrouping> Children { get; } = Array.Empty<IChildGrouping>();

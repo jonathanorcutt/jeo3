@@ -1,20 +1,15 @@
 @inherits MonitorChartBase
 
-@namespace JEO3.Monitor.ECharts
+@namespace JEO3.Charts.Monitoring
 
 <div class="monitor-panel">
-
 	@if (LabelText != string.Empty)
 	{
-		<div class="monitor-panel-title">
-			<label class="dashboard-monitor-label">
-				<img src="../img/vs_icons/Hourglass_16x.png" width="18" height="18" class="fa-mr-7" />
-				@LabelText
-			</label>
-		</div>
+		@LabelFragment
 	}
-
-	<div class="echart-container">
-		<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
+	<div class="echart-container-wrapper">
+		<div class="echart-container">
+			<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
+		</div>
 	</div>
 </div>

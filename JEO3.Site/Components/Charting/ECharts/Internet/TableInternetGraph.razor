@@ -1,0 +1,166 @@
+﻿@namespace JEO3.Site.Components.Charting
+@using JEO3.Generation.Models
+@using JEO3.Schema
+@inherits EChartBase
+
+<div id="@_containerId" class="table-internet-graph" style="width: @(Width); height: @(Height); position:absolute;">
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Database Table — Large Internet";
+    private IQueryTracker Tracker { get { return W.Result.DiagramResultDatabase.Tracker; } }
+
+    private readonly string _containerId = $"chart-table-internet-{Guid.NewGuid():N}";
+    protected override string? ContainerId => _containerId;
+    protected override string JavascriptFilePath { get; set; } =  "./js/echarts/charts2d.js";
+    private IJSObjectReference? _module;
+    private IQueryTracker? _renderedTracker;
+
+    public TableInternetGraph() { Height = "100%"; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Registers the container with the shared ResizeObserver.
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (IsDisposed) return;
+
+        try
+        {
+            _module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", JavascriptFilePath);
+
+            if (IsDisposed) return;
+
+            // Only (re)build when a different tracker arrives, not on every render.
+            if (!ReferenceEquals(Tracker, _renderedTracker))
+            {
+                _renderedTracker = Tracker;
+                await BuildSchemaGraphAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"TableInternetGraph initialization failed: {ex}");
+        }
+    }
+
+    private async Task BuildSchemaGraphAsync()
+    {
+        if (IsDisposed || _module == null || Tracker == null)
+            return;
+
+        var root = Tracker.Root;
+
+        if (root?.Table == null)
+            return;
+
+        // Preserve traversal instances for relationship construction.
+        var queryTables = new[] { root }
+            .Concat(Tracker.Nodes)
+            .Where(t => t?.Table != null &&
+                        !string.IsNullOrWhiteSpace(t.Table.TablePath))
+            .ToList();
+
+        if (queryTables.Count == 0)
+            return;
+
+        // One graph node per physical database table.
+        var tables = queryTables
+            .DistinctBy(t => t.TableObjectId)
+            .ToList();
+
+        var nodesPayload = tables.Select(table => new
+        {
+            id = table.TableObjectId.ToString(),
+            name = table.Table.TablePath,
+            rows = table.Table.Rows ?? 0,
+            totalSpaceKB = table.Table.TotalSpaceKB,
+            foreignKeyCount = table.Table.ForeignKeys?.Count ?? 0,
+            isView = table.Table.IsView,
+            isSystemObject = table.Table.IsSystemObject
+        }).ToList();
+
+        // Build edges from the actual QueryTable parent/child relationships.
+        var linksPayload = new List<object>();
+
+        var seenRelationships = new HashSet<string>();
+
+        foreach (var queryTable in queryTables)
+        {
+            var parent = queryTable.Parent;
+            var relationship = queryTable.Relationship;
+
+            if (parent?.Table == null || relationship == null)
+                continue;
+
+            var sourceId = parent.TableObjectId.ToString();
+            var targetId = queryTable.TableObjectId.ToString();
+
+            if (sourceId == targetId)
+                continue;
+
+            var relationshipKey =
+                relationship.RelationId?.ToString()
+                ?? $"{sourceId}:{targetId}:{relationship.KeyName}";
+
+            if (!seenRelationships.Add(relationshipKey))
+                continue;
+
+            var isComposite =
+                relationship is IForeignKey fk && fk.IsComposite;
+
+            linksPayload.Add(new
+            {
+                source = sourceId,
+                target = targetId,
+                name = relationship.KeyName,
+                isDisabled = relationship.IsDisabled,
+                isComposite
+            });
+        }
+
+        try
+        {
+            await _module.InvokeVoidAsync(
+                "renderSchemaInternetGraph",
+                _containerId,
+                Title,
+                nodesPayload,
+                linksPayload);
+        }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"TableInternetGraph JS error: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"TableInternetGraph render failed: {ex}");
+        }
+    }
+
+    protected override async ValueTask OnDisposeAsync()
+    {
+        if (_module == null)
+            return;
+
+        try
+        {
+            await _module.InvokeVoidAsync("disposeSchemaInternetGraph", _containerId);
+        }
+        catch
+        {
+            // JS runtime may already be unavailable during circuit shutdown.
+        }
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch
+        {
+            // Ignore module disposal during shutdown.
+        }
+
+        _module = null;
+    }
+}

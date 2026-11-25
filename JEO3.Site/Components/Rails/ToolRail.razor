@@ -1,0 +1,35 @@
+﻿@namespace JEO3.Site.Components.Navigation
+
+<div class="jeo-tool-rail @(Dock == RailDock.Right ? "rail-right" : "rail-left")" style="@Style">
+    @foreach (var item in Items)
+    {
+        <button type="button"
+                class="jeo-tool-rail-btn @(item.IsActive ? "active" : "")"
+                title="@item.Title"
+                @onclick="() => OnItemClick.InvokeAsync(item)">
+
+            @if (item.IconContent != null)
+            {
+                @item.IconContent
+            }
+            else if (!string.IsNullOrWhiteSpace(item.BadgeText))
+            {
+                <span class="jeo-rail-code-badge">@item.BadgeText</span>
+            }
+        </button>
+
+        @if (item.IsDividerAfter)
+        {
+            <div class="jeo-tool-rail-divider"></div>
+        }
+    }
+</div>
+
+@code {
+    public enum RailDock { Left, Right }
+
+    [Parameter] public RailDock Dock { get; set; } = RailDock.Left;
+    [Parameter, EditorRequired] public IEnumerable<ToolRailItem> Items { get; set; } = [];
+    [Parameter] public EventCallback<ToolRailItem> OnItemClick { get; set; }
+    [Parameter] public string? Style { get; set; }
+}

@@ -11,8 +11,6 @@ namespace JEO3.Providers.Extensions
         public bool IsForeignKey { get; set; }
         public bool IsDbGenerated { get; init; }
         public bool IsNullable { get; init; }
-
-        // Retained for fast value extraction/hydration in execution layer
         public PropertyInfo Property { get; init; } = default!;
     }
 }

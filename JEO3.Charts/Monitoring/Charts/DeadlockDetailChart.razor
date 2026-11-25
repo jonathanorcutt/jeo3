@@ -1,0 +1,41 @@
+﻿@namespace JEO3.Charts.Monitoring
+@using Microsoft.JSInterop
+@using PanoramicData.ECharts
+@inject IJSRuntime JS
+
+<div class="monitor-panel">
+	<div class="echart-container-wrapper">
+		<div class="echart-container">
+			@if (!string.IsNullOrWhiteSpace(DeadlockXml))
+			{
+				<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
+			}
+		</div>
+	</div>
+</div>
+
+@code {
+	[Parameter] public string Title { get; set; } = "";
+	[Parameter] public string Width { get; set; } = "100%";
+	[Parameter] public string Height { get; set; } = "100%";
+	[Parameter] public string? DeadlockXml { get; set; }
+	[Parameter] public ChartTheme Theme { get; set; } = new();
+
+	protected EChart? Chart;
+	protected ChartOptions Options { get; set; } = ChartOptionsLibrary.DeadlockDetailChart_Options;
+
+	private string? _lastAppliedXml;
+
+	public DeadlockDetailChart() { Height = "100%"; }
+
+	protected override async Task OnParametersSetAsync()
+	{
+		await base.OnParametersSetAsync();
+
+		if (!string.IsNullOrWhiteSpace(DeadlockXml) && DeadlockXml != _lastAppliedXml)
+		{
+			_lastAppliedXml = DeadlockXml;
+			DeadlockGraphBuilder.Apply(Options, Theme, DeadlockXml);
+		}
+	}
+}

@@ -71,12 +71,6 @@ namespace JEO3.Site.Layout
             W.UI.Appearance.IsSidebarExpandedLeft = isExpanded;
             StateHasChanged();
         }
-        private void OnNavItemSelected(MatrixNavAccordion.NavItem item)
-        {
-            W.UI.Nav.SelectedTabIndex = item.TabIndex;
-            W.UI.Nav.ExpandedGroupIndices.Add(WSNavGroupMap.GroupFor(item.TabIndex));
-            W.NotifyMainLayoutStateChanged();
-        }
         public void DashboardChanged()
         {
         }

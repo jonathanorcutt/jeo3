@@ -30,7 +30,6 @@
     public enum MonitorQueryType
     {
         ActiveRequestsQuery,
-        //DeadlockQuery, // Parameter Value Required sinceUtc
         WaitStatsSnapshotQuery,
         BlockingQuery,
         TopExpensiveQueryQuery,

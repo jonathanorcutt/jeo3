@@ -1,0 +1,129 @@
+﻿@using System.Data
+@using Radzen.Blazor
+@namespace JEO3.Charts
+
+<style>
+	.stupidgrid td span {
+		font-size: @(FontSize) !important;
+	}
+	.cell-bar-track{
+		box-shadow: @(ShowProgressBarShadow ? $"2px 2px 4px 0px rgba(100, 100, 100, .5)" : "none");
+	}
+</style>
+
+<div class="dashboard-pane-body-container-scroll stupidgrid full-height-width">
+	<RadzenDataGrid TItem="IDictionary<string, object>"
+					Data="@_gridData"
+					AllowSorting="@AllowSorting"
+					AllowFiltering="@AllowFiltering"
+					AllowColumnResize="@AllowColumnResize"
+					AllowVirtualization="@AllowVirtualization"
+					AllowColumnPicking="@AllowColumnPicking"
+					ShowMultiColumnSortingIndex="false"
+					AllowColumnReorder="@AllowColumnReorder"
+					AllowAlternatingRows="@AllowAlternatingRows"
+					AllowPaging="@AllowPaging"
+					PageSize="@PageSize"
+					Style="@Style" 
+					class="jeo-grid">
+		<Columns>
+			@if (DataTable != null && DataTable.Columns.Count > 0)
+			{
+				var columns = DataTable.Columns.Cast<DataColumn>().ToList();
+				int totalCols = columns.Count;
+
+				@for (int i = 0; i < totalCols; i++)
+				{
+					var col = columns[i];
+					var colName = col.ColumnName;
+					var columnColor = GetDynamicRainbowColor(i, totalCols);
+
+					// Check if this column is our designated Primary Key
+					bool isPrimaryKey = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+										colName.Equals(PrimaryKeyColumn, StringComparison.OrdinalIgnoreCase);
+					bool isTableName = colName.Equals(PrimaryKeyColumn, StringComparison.OrdinalIgnoreCase)
+						|| colName.Equals(DisplayNameColumn, StringComparison.OrdinalIgnoreCase);
+
+
+					var radzenSortType = col.DataType.IsValueType && Nullable.GetUnderlyingType(col.DataType) == null
+										 ? typeof(Nullable<>).MakeGenericType(col.DataType)
+										 : col.DataType;
+
+					<RadzenDataGridColumn TItem="IDictionary<string, object>"
+										  Title="@colName"
+										  Type="@radzenSortType"
+										  Property="@($"it[\"{colName}\"]")"
+										  Visible="@(!isPrimaryKey)"
+										  Width="@(isTableName ? $"{DisplayNameColumnWidth}px" : null)"
+										  MinWidth="@(isTableName ? $"{DisplayNameColumnWidth}px" : null)">
+
+						<Template Context="row">
+							@{
+								var cellValue = row.ContainsKey(colName) ? row[colName] : null;
+							}
+
+							@if (colName.Equals(DisplayNameColumn, StringComparison.OrdinalIgnoreCase))
+							{
+								// Grab the actual object_id from the dictionary to pass to the drill-down
+								var rowId = !string.IsNullOrEmpty(PrimaryKeyColumn) && row.ContainsKey(PrimaryKeyColumn)
+											? row[PrimaryKeyColumn]
+											: null;
+
+								<a class="link-bold-pointer" style="width:@(DisplayNameColumnWidth)px"
+								   @onclick="@(() => RowDisplayNameClick(rowId, cellValue?.ToString()))">
+									@cellValue
+								</a>
+							}
+							else if (cellValue != null && TryGetDouble(cellValue, out double val)
+								&& ColumnsToForcePlainText.Contains(colName) == false)
+							{
+								var cellValueString = val.ToString("#,##0.##");
+								var (min, max) = GetCachedColumnMinMax(colName);
+								var percentage = max == min ? 0 : ((val - min) / (max - min)) * 100;
+
+								if (ValuePosition == ProgressBarGridValuePosition.Right)
+								{
+									<div class="cell-bar-container">
+										<div class="cell-bar-track">
+											<div style="width: @(percentage)%; height: 100%; background-color: @columnColor;"></div>
+										</div>
+										<span class="cell-text-numeric">@cellValueString</span>
+									</div>
+								}
+								else if (ValuePosition == ProgressBarGridValuePosition.Left)
+								{
+									<div class="cell-bar-container">
+										<span class="cell-text-numeric">@cellValueString</span>
+										<div class="cell-bar-track">
+											<div style="width: @(percentage)%; height: 100%; background-color: @columnColor;"></div>
+										</div>
+									</div>
+								}
+								else if (ValuePosition == ProgressBarGridValuePosition.Below)
+								{
+									// TODO
+								}
+								else if (ValuePosition == ProgressBarGridValuePosition.Middle)
+								{
+									<div class="cell-bar-container">
+										<div class="cell-bar-track">
+											<div style="width: @(percentage)%; height: 100%; text-align: center; background-color: @columnColor;">
+											</div>
+											<div style="position: relative; top:-16px; left:0px; width:100%; text-align: center; color: white">
+												<span class="cell-text-numeric">@cellValueString</span>
+											</div>
+										</div>
+									</div>									 
+								}
+							}
+							else
+							{
+								<span class="cell-text-standard">@(cellValue?.ToString() ?? "")</span>
+							}
+						</Template>
+					</RadzenDataGridColumn>
+				}
+			}
+		</Columns>
+	</RadzenDataGrid>
+</div>

@@ -63,7 +63,7 @@ namespace JEO3.Diagrams
 
             // Overlap removal (FSA)
             var rectangles = algorithm.VerticesPositions.ToDictionary(
-                kvp => (TableNodeModel)kvp.Key,
+                kvp => (BaseNodeModel)kvp.Key,
                 kvp => new GraphShape.Rect(
                     kvp.Value.X,
                     kvp.Value.Y,
@@ -78,7 +78,7 @@ namespace JEO3.Diagrams
                 VerticalGap = 30
             };
 
-            var overlapAlgorithm = new FSAAlgorithm<TableNodeModel>(rectangles, overlapParameters);
+            var overlapAlgorithm = new FSAAlgorithm<BaseNodeModel>(rectangles, overlapParameters);
             await ComputeQueryNodeOverlapAlgorithm(overlapAlgorithm);
 
             // Commit positions

@@ -4,6 +4,7 @@ using System.Linq.Expressions;
 using System.Text;
 using JEO3.Extensions;
 using Microsoft.Data.Sqlite;
+
 namespace JEO3.Providers.Extensions.Sqlite
 {
     internal sealed class SqliteDatabaseProviderExtensions : IProviderExtensions

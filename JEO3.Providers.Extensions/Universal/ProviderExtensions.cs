@@ -20,7 +20,6 @@ namespace JEO3.Providers.Extensions
 
         public static Task<int?> ExecuteNonQuery(this IDatabaseProvider provider, string query, CommandType commandType = CommandType.Text) => Ops(provider).ExecuteNonQuery(provider, query, commandType);
         public static Task<int?> ExecuteScalar(this IDatabaseProvider provider, string query, CommandType commandType = CommandType.Text) => Ops(provider).ExecuteScalar(provider, query, commandType);
-
         public static Task<IReadOnlyList<T>> GetAll<T>(this IDatabaseProvider provider) where T : class, new() => Ops(provider).GetAll<T>(provider);
         public static Task<T?> GetById<T, K>(this IDatabaseProvider provider, K id) where T : class, new() => Ops(provider).GetById<T, K>(provider, id);
         public static Task<IReadOnlyList<T>> GetByIds<T, K>(this IDatabaseProvider provider, IEnumerable<K> ids) where T : class, new() => Ops(provider).GetByIds<T, K>(provider, ids);

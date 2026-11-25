@@ -8,17 +8,16 @@ namespace JEO3.Site.Components
         SQL,
         CSharp
     }
-    public static class MonacoHelpers
+    internal static class MonacoHelpers
     {
-        internal static StandaloneEditorConstructionOptions EditorOptions(StandaloneCodeEditor editor, MonacoLanguageType language, string entityName)
+        internal static StandaloneEditorConstructionOptions EditorOptions(StandaloneCodeEditor editor, MonacoLanguageType language, string defaultText = "")
         {
             var br = "\r\n";
-            var defaultText = br + br + br + br + br + $"\t// Click on a {entityName} to get started :) ...  " + br + br + br + br + br
-                + string.Join(br, A5C11.GetAsciiArt("JEO3.com", false).Split('\n').Select(v => " " + v.Replace("\r", "").Replace(" ", " ")));
+            var text = string.Join(br, A5C11.GetAsciiArt(defaultText, true).Split('\n').Select(v => " " + v.Replace("\r", "").Replace(" ", " ")));
             return new StandaloneEditorConstructionOptions
             {
                 AutomaticLayout = true,
-                Value = defaultText,
+                Value = text,
                 Minimap = new EditorMinimapOptions { Enabled = false },
                 FontSize = 14,
                 FontFamily = "Consolas, Cascadia Mono, Cascadia Code, Courier New, monospace",
@@ -30,7 +29,28 @@ namespace JEO3.Site.Components
                 MouseWheelZoom = true,
                 CodeLens = false,
                 SnippetSuggestions = "none",
-                QuickSuggestions = new QuickSuggestionsOptions { Other = "false", Comments = "false", Strings = "false" }
+                QuickSuggestions = new QuickSuggestionsOptions { Other = "false", Comments = "false", Strings = "false" },
+                ScrollBeyondLastLine = false
+            };
+        }
+
+        internal static MonacoThemeData GetTheme()
+        {
+            return new MonacoThemeData
+            {
+                Base = "vs-dark",
+                Inherit = true,
+                Colors = new Dictionary<string, string>
+            {
+                { "editor.background", "#000000" },
+                { "editor.foreground", "#00FF00" },
+                { "editorCursor.foreground", "#00FF00" },
+                { "editor.lineHighlightBackground", "#000000" }
+            },
+                Rules = new List<MonacoTokenRule>
+            {
+            new MonacoTokenRule { Token = "", Foreground = "00FF00" }
+            }
             };
         }
     }

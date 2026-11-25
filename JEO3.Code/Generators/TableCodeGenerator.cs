@@ -12,106 +12,172 @@ namespace JEO3.Code
     {
         #region Properties
         private Dictionary<(string Schema, string Name), string> tableAliases { get; set; } = [];
-        private string _nameSpace;
         private ITable _table;
-        private bool _useAttributes;
+        private CodeGenerationSettings _settings;
         private IDatabaseContext _ctx;
         #endregion
 
         #region Initialization
-        public TableCodeGenerator(IDatabaseContext context, ITable table, string nameSpace, bool useAttributes = false)
+        public TableCodeGenerator(IDatabaseContext context, ITable table, CodeGenerationSettings settings)
         {
             _ctx = context;
-            _nameSpace = nameSpace;
+            _settings = settings;
             _table = table;
-            _useAttributes = useAttributes;
         }
         #endregion
 
         #region Generate - TODO: Consolidate Overlap Between This And ContectCodeGenerator.cs
+
         public string GenerateTableCode(QueryGenerationResult result)
         {
             try
             {
-                tableAliases = _ctx.Tables.ToDictionary(
-                    t => (t.SchemaName, t.Name),
-                    t => t.Columns.Any(c => c.Name == t.Name) ? t.Name.Replace(".", "_") + "Entity" : t.Name.Replace(".", "_"));
-
-                string replaceBad(string s)
+                tableAliases = _ctx.Tables
+                    .ToDictionary(t => (t.SchemaName, t.Name), t => t.Columns.Any(c => c.Name == t.Name) ? t.Name.Replace(".", "_") + "Entity" : t.Name.Replace(".", "_"));
+                string replaceBad(string s) { return s.Replace(new string[] { ".", "-" }, "_"); }
+                string StripIdSuffix(string name)
                 {
-                    return s.Replace(new string[] { ".", "-" }, "_");
+                    if (name.EndsWith("ID", StringComparison.OrdinalIgnoreCase))
+                        return name[..^2];
+
+                    return name;
+                }
+
+                string GetUniqueName(string name, HashSet<string> taken)
+                {
+                    var candidate = name;
+                    if (taken.Contains(candidate))
+                    {
+                        candidate += "Nav";
+                        var suffix = 2;
+                        while (taken.Contains(candidate))
+                            candidate = name + "Nav" + suffix++;
+                    }
+
+                    taken.Add(candidate);
+                    return candidate;
                 }
 
                 var usings = GetUsings(_table);
-                var ns = $"{usings}\r\n\r\n{GetNamespaceProperty(_table)}";
+                var nsDeclaration = GetNamespaceProperty(_table);
                 var cls = GetTableProperty(_table, result);
                 var columns = _table.Columns.Select(v => GetColumnProperty(v)).ToList();
 
                 var sb = new StringBuilder();
-                sb.Append($"using {_nameSpace};\r\n\r\n{ns}\r\n{{\r\n{Indent(cls, 1, true).TrimEnd('\t')}{Indent(string.Join("\r\n", columns), 2, true)}\r\n\r\n");
 
-                // HERE WE NEED TO SUFFIX # FOR MULTIPLE SAME TYPE RELATIONS
+                // Namespace
+                sb.Append($"{nsDeclaration}\r\n{{\r\n");
+
+                // Usings
+                sb.Append(Indent($"using {_settings.Namespace};", 1, true)).Append("\r\n");
+
+                if (!string.IsNullOrWhiteSpace(usings))
+                {
+                    sb.Append(Indent(usings, 1, true)).Append("\r\n\r\n");
+                }
+
+                // Class and columns
+                sb.Append($"{Indent(cls, 1, true).TrimEnd('\t')}").Append(Indent(string.Join("\r\n", columns), 2, true)).Append("\r\n\r\n");
+
                 var takenNames = new HashSet<string>(_table.Columns.Select(c => c.Name));
 
-                var parentNavLines = _table.ForeignKeys.Select(v =>
+                // Parent navigation properties. One navigation per FK relationship. ParentTable = PK side. ReferencedTable = FK-holding side.
+                if (_settings.IncludeParentNavigationProperties)
                 {
-                    var typeName = tableAliases[(v.ParentTable.SchemaName, v.ParentTable.Name)];
-                    var propName = typeName;
+                    var parentRelations = _table.ParentRelations;
 
-                    if (_table.ForeignKeys.Count(x => x.ParentTable.Name == v.ParentTable.Name) > 1)
-                        propName = replaceBad(v.ColumnPairs.First().ReferencedColumnName.Replace("ID", "").Replace("Id", ""));
+                    var parentNavLines = parentRelations.Where(v => v.ParentTable != null).Select(v =>
+                        {
+                            var parent = v.ParentTable!;
+                            var typeName = tableAliases[(parent.SchemaName, parent.Name)];
+                            var propName = typeName;
 
-                    if (takenNames.Contains(propName)) propName += "Nav";
-                    takenNames.Add(propName);
+                            // Multiple FKs to the same parent table must have distinct navigation names.
+                            var multipleRelations = parentRelations.Count(x =>
+                                x.ParentTable != null &&
+                                x.ParentTable.SchemaName == parent.SchemaName &&
+                                x.ParentTable.Name == parent.Name) > 1;
 
-                    return $"public virtual {_nameSpace}.{v.ParentTable.SchemaName}.{typeName} {propName} {{ get; set; }}";
-                });
-                sb.Append(Indent(string.Join("\r\n", parentNavLines), 2, true)).Append("\r\n");
+                            if (multipleRelations)
+                            {
+                                // ReferencedColumnName is the local FK column
+                                var localColumnName = v.ColumnPairs.FirstOrDefault()?.ReferencedColumnName;
 
-                var childNavLines = _table.ReferencedByForeignKeys.SelectMany(v => v.ColumnPairs).Select(v =>
-                {
-                    try
+                                if (!string.IsNullOrWhiteSpace(localColumnName))
+                                    propName = replaceBad(StripIdSuffix(localColumnName));
+                            }
+
+                            propName = GetUniqueName(propName, takenNames);
+                            return $"public virtual {_settings.Namespace}.{parent.SchemaName}.{typeName} {propName} {{ get; set; }}";
+                        }).ToList();
+
+                    if (_settings.IncludeParentNavigationPropertyAttribute && parentNavLines.Count > 0)
                     {
-                        var typeName = tableAliases[(v.ReferencedColumn.Table.SchemaName, v.ReferencedColumn.Table.Name)];
-                        var propName = replaceBad(v.ReferencedTableName) + "s";
-
-                        if (_table.ReferencedByForeignKeys.Count(x => x.ReferencedTable?.Name == v.ReferencedTableName) > 1)
-                            propName = replaceBad(v.ReferencedColumnName.Replace("ID", "").Replace("Id", "")) + replaceBad(v.ReferencedTableName) + "s";
-
-                        if (takenNames.Contains(propName)) propName += "Nav";
-                        takenNames.Add(propName);
-                        return $"public virtual ICollection<{_nameSpace}.{v.ReferencedColumn?.SchemaName}.{typeName}> {propName} {{ get; set; }}";
+                        sb.Append(Indent("[JeoParent]", 2, true)).Append("\r\n");
                     }
-                    catch (Exception ex)
+
+                    sb.Append(Indent(string.Join("\r\n", parentNavLines), 2, true)).Append("\r\n");
+                }
+
+                // Child navigation properties One collection per FK relationship. Do NOT SelectMany(ColumnPairs): composite FKs represent one relationship, not multiple relationships.
+                var childRelations = _table.ChildRelations;
+                var childNavLines = childRelations.Where(v => v.ReferencedTable != null)
+                    .Select(v =>
                     {
-                        return "// SKIPPING: Likely UDT Issue: " + ex.Message;
-                    }
+                        try
+                        {
+                            var child = v.ReferencedTable!;
+                            var typeName = tableAliases[(child.SchemaName, child.Name)];
 
-                });
+                            var propName = replaceBad(child.Name) + "s";
+                            var multipleRelations = childRelations.Count(x =>
+                                x.ReferencedTable != null &&
+                                x.ReferencedTable.SchemaName == child.SchemaName &&
+                                x.ReferencedTable.Name == child.Name) > 1;
 
-                sb.Append(Indent(string.Join("\r\n", childNavLines), 2, true))
-                  .Append(Indent("\r\n}", 1, true).TrimEnd('\n'))
-                  .Append("\r\n}".TrimEnd('\n'));
+                            if (multipleRelations)
+                            {
+                                var localColumnName = v.ColumnPairs.FirstOrDefault()?.ReferencedColumnName;
+
+                                if (!string.IsNullOrWhiteSpace(localColumnName))
+                                {
+                                    propName =
+                                        replaceBad(StripIdSuffix(localColumnName)) +
+                                        replaceBad(child.Name) + "s";
+                                }
+                            }
+
+                            propName = GetUniqueName(propName, takenNames);
+
+                            return $"public virtual ICollection<{_settings.Namespace}.{child.SchemaName}.{typeName}> {propName} {{ get; set; }}";
+                        }
+                        catch (Exception ex)
+                        {
+                            return "// SKIPPING: Likely UDT Issue: " + ex.Message;
+                        }
+                    }).ToList();
+
+                sb.Append(Indent(string.Join("\r\n", childNavLines), 2, true)).Append(Indent("\r\n}", 1, true).TrimEnd('\n')).Append("\r\n}".TrimEnd('\n'));
 
                 var code = string.Join("\r\n", sb.ToString().Split('\n').Select(v => v.TrimEnd()).Where(v => v != string.Empty)) + "\r\n\r\n";
                 return code;
             }
             catch (Exception ex)
             {
-                return $" EXCEPTION: {_table.Name}: {ex.ToString()}";
+                return $" EXCEPTION: {_table.Name}: {ex}";
             }
         }
 
         public GeneratedClassCode GenerateTableModule(QueryGenerationResult result)
         {
             var code = GenerateTableCode(result);
-            var namespaceName = $"{_nameSpace}.{_table.SchemaName}";
+            var namespaceName = $"{_settings.Namespace}.{_table.SchemaName}";
             var properTableName = _table.Columns.Any(v => v.Name == _table.Name) ? _table.Name + "Entity" : _table.Name;
             var className = properTableName.Replace(".", "_");
 
             var usingNamespaces = new List<string>
             {
-                _nameSpace
+                _settings.Namespace
             };
 
             usingNamespaces.AddRange(
@@ -130,10 +196,7 @@ namespace JEO3.Code
         {
             var module = GenerateTableModule(result);
 
-            return new GeneratedNamespaceCode(
-                module.Namespace,
-                module.UsingNamespaces,
-                [module]);
+            return new GeneratedNamespaceCode(module.Namespace, module.UsingNamespaces, [module]);
         }
 
         public string GenerateTableAnnotationOnly(QueryGenerationResult result, string prefix = "// ")
@@ -174,26 +237,26 @@ namespace JEO3.Code
         private string GetUsings(ITable tbl, string prefix = "")
         {
             var usings = tbl.ChildRelations
-                .Select(v => $"{prefix}using {_nameSpace}.{v.ColumnPairs.First().ReferencedColumn?.SchemaName};")
-                .Concat(tbl.ParentRelations.Select(v => $"{prefix}using {_nameSpace}.{v.ColumnPairs.First().ParentColumn?.SchemaName};"))
+                .Select(v => $"{prefix}using {_settings.Namespace}.{v.ColumnPairs.First().ReferencedColumn?.SchemaName};")
+                .Concat(tbl.ParentRelations.Select(v => $"{prefix}using {_settings.Namespace}.{v.ColumnPairs.First().ParentColumn?.SchemaName};"))
                 .Distinct()
-                .Where(v => v != $"{prefix}using {_nameSpace}.{tbl.SchemaName};");
+                .Where(v => v != $"{prefix}using {_settings.Namespace}.{tbl.SchemaName};");
 
             return string.Join("\r\n", usings);
         }
 
         private string GetNamespaceProperty(ITable tbl)
         {
-            return $"namespace {_nameSpace}.{tbl.SchemaName}";
+            return $"namespace {_settings.Namespace}.{tbl.SchemaName}";
         }
 
         public string GetTableProperty(ITable tbl, QueryGenerationResult result, bool isCode = true)
         {
             var properTableName = tbl.Columns.Any(v => v.Name == tbl.Name) ? tbl.Name + "Entity" : tbl.Name;
-            var cls = $"{GetTableAnnotations(tbl, result)}\r\n";
-            if (_useAttributes)
+            var cls = (_settings.IncludeTableMetadata ? $"{GetTableAnnotations(tbl, result)}" : string.Empty) + "\r\n";
+            if (_settings.IncludeTableKeyAttributes)
             {
-                cls += $"[JeoTable(\"{tbl.Name}\", Schema = \"{tbl.SchemaName}\")]\r\npublic class {properTableName.Replace(".", "_")}\r\n{{\r\n";
+                cls += $"[JeoTable(Schema = \"{tbl.SchemaName}\", Name = \"{tbl.Name}\")]\r\npublic class {properTableName.Replace(".", "_")}\r\n{{\r\n";
             }
             else if (isCode)
             {
@@ -209,8 +272,10 @@ namespace JEO3.Code
             var properTableName = tbl.Columns.Any(v => v.Name == tbl.Name) ? tbl.Name + "Entity" : tbl.Name;
 
             var sb = new StringBuilder();
-            sb.Append($"{prefix}{tbl.SchemaName}.{tbl.Name}      (object_id = {tbl.ObjectId})\r\n");
-            sb.Append($"{prefix}Columns: {tbl.Columns.Count}  -   Rows:{tbl.Rows}  -  Created Date: {tbl.CreatedDate.ToString()}  -  Last Modified: {tbl.DateLastModified.ToString()}\r\n");
+            var tblName = $"{prefix}{tbl.SchemaName}.{tbl.Name}";
+            sb.Append($"{tblName}\r\n"); // + "".PadRight(Math.Max(0, 23 - tblName.Length), ' ')+ $" (object_id = {tbl.ObjectId})\r\n");//
+            sb.Append($"{prefix}{"Created Date:".PadRight(padding, ' ')}{tbl.CreatedDate.ToString()}  -  Last Modified: {tbl.DateLastModified.ToString()}\r\n");
+            sb.Append($"{prefix}Columns: {tbl.Columns.Count}" + "".PadRight(11 - tbl.Columns.Count.ToString().Length, ' ') + $"Rows:{tbl.Rows}\r\n");//  -  Created Date: {tbl.CreatedDate.ToString()}  -  Last Modified: {tbl.DateLastModified.ToString()}\r\n");
 
             if (tbl.ParentRelations.Count > 0)
                 sb.Append($"{prefix}{"Parents:".PadRight(padding, ' ')}{string.Join(", ", tbl.ParentRelations.Select(v => "(" + string.Join(", ", v.ColumnPairs.Select(x => (x.ParentTableName + "." + x.ParentColumnName) ?? string.Empty)) + ")"))}\r\n");
@@ -228,12 +293,12 @@ namespace JEO3.Code
                 sb.Append($"{prefix}{"Missing Indexes:".PadRight(padding, ' ')}{string.Join(", ", tbl.MissingIndexes.Select(v => v.SuggestedKeyColumns + ", " + v.IncludedColumns) + ")")}\r\n");
 
             if (result.Metrics.AverageTraversalDepth > 1)
-                sb.Append($"{prefix}Average Depth:   {Math.Round(result.Metrics.AverageTraversalDepth, 5)}\r\n");
+                sb.Append($"{prefix}Average Depth:      {Math.Round(result.Metrics.AverageTraversalDepth, 5)}\r\n");
 
             if (result.ExecutionNodes?.Count >= 2)
-                sb.Append($"{prefix}Linear Unique Table Join Count: {result.ExecutionNodes?.Count}      - Total Reach: {coverage.ReachableTableCount}  ({coverage.ReachablePercentage}%)\r\n");
+                sb.Append($"{prefix}Linear Unique Table Join Count: {result.ExecutionNodes?.Count}  -  Total Reach: {coverage.ReachableTableCount}  ({coverage.ReachablePercentage}%)\r\n");
 
-            sb.Append($"{prefix}Connected Tables: {coverage.ReachableTables.Count}  -   Disconnected Tables: {coverage.DisconnectedTables.Count}");
+            sb.Append($"{prefix}Connected Tables:   {coverage.ReachableTables.Count}  -  Disconnected Tables: {coverage.DisconnectedTables.Count}");
             return sb.ToString();
         }
 
@@ -247,8 +312,16 @@ namespace JEO3.Code
             var determinedCType = SQLTypeMapper.SqlTypeToClr(col.DataType, col.IsNullable);
             determinedCType = determinedCType == "object" ? SQLTypeMapper.SqlTypeToClr(col.SystemDataType, col.IsNullable) : determinedCType;
 
-            var prop = new StringBuilder(); if (_useAttributes) { var isKey = col.IsPrimaryKey || col.IsForeignKey; if (isKey) { prop.Append("[JeoKey(").Append(col.IsPrimaryKey ? "IsPrimaryKey=true" : "IsForeignKey=true").Append(col.IsIdentity ? ", IsDbGenerated=true" : "").Append(")]\r\n"); } }
-            prop.Append($"public {determinedCType} {SanitizeIdentifier(col.Name)} {{ get; set; }} {(isUDT ? "// UDT Type: " + col.DataType : "")}"); return prop.ToString();
+            var prop = new StringBuilder();
+            if (_settings.IncludeTableKeyAttributes)
+            {
+                var isKey = col.IsPrimaryKey || col.IsForeignKey;
+                if (isKey)
+                {
+                    prop.Append("[JeoKey(").Append(col.IsPrimaryKey ? "IsPrimaryKey=true" : "IsForeignKey=true").Append(col.IsGenerated ? ", IsDbGenerated=true" : "").Append(")]\r\n");
+                }
+            }
+            prop.Append($"public {determinedCType} {SanitizeIdentifier(col.Name)} {{ get; set; }} " + $"{(isUDT ? "// UDT Type: " + col.DataType : "")}"); return prop.ToString();
         }
         #endregion
 

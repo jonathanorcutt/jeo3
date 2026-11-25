@@ -67,7 +67,7 @@ namespace JEO3.Generation
 
             //query = tracker.ReclaimAliases(query);
 
-            if (_options.IncludeCTEs)
+            if (_options.Retrieval.IncludeCTEs)
             {
                 query += Environment.NewLine + Environment.NewLine + CompileCteQuery(tracker.Nodes, _options);
             }

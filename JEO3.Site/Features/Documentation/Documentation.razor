@@ -1,0 +1,636 @@
+﻿@using System.Text
+@namespace JEO3.Site.Dashboard
+
+<div class="doc-container">
+    <header class="doc-header">
+        <div class="doc-header-title">
+            <span class="doc-eyebrow">JEO3 / KNOWLEDGE BASE</span>
+            <h1>Documentation</h1>
+            <p>Technical reference, guides, and resources for working with JEO3.</p>
+        </div>
+
+        <div class="doc-search">
+            <span class="doc-search-icon">⌕</span>
+            <input type="search"
+                   placeholder="Search documentation..."
+                   @bind="_search"
+                   @bind:event="oninput" />
+            @if (!string.IsNullOrWhiteSpace(_search))
+            {
+                <button class="doc-search-clear" @onclick="() => _search = string.Empty">×</button>
+            }
+            <span class="doc-search-shortcut">SEARCH</span>
+        </div>
+    </header>
+
+    <div class="doc-layout">
+        <aside class="doc-sidebar">
+            <div class="doc-sidebar-heading">DOCUMENTATION</div>
+
+            @foreach (var group in FilteredGroups)
+            {
+                <section class="doc-nav-group">
+                    <button class="doc-nav-group-title"
+                            @onclick="() => ToggleGroup(group.Id)">
+                        <span>@group.Title</span>
+                        <span class="doc-nav-chevron">@(_expandedGroups.Contains(group.Id) ? "−" : "+")</span>
+                    </button>
+
+                    @if (_expandedGroups.Contains(group.Id))
+                    {
+                        <div class="doc-nav-items">
+                            @foreach (var docArticle in group.Articles)
+                            {
+                                <button class="doc-nav-item @(docArticle.Id == _selectedArticle ? "active" : "")"
+                                        @onclick="() => SelectArticle(docArticle.Id)">
+                                    @docArticle.Title
+                                </button>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
+            <div class="doc-sidebar-footer">
+                <span class="doc-status-indicator"></span>
+                <span>Documentation preview</span>
+            </div>
+        </aside>
+
+        <main class="doc-content">
+            @if (CurrentArticle is { } article)
+            {
+                <div class="doc-breadcrumbs">
+                    <span>Documentation</span>
+                    <span class="doc-breadcrumb-separator">/</span>
+                    <span>@article.Category</span>
+                    <span class="doc-breadcrumb-separator">/</span>
+                    <span class="doc-breadcrumb-current">@article.Title</span>
+                </div>
+
+                <article class="doc-article">
+                    <div class="doc-article-meta">
+                        <span class="doc-article-category">@article.Category</span>
+                        <span class="doc-article-type">REFERENCE GUIDE</span>
+                    </div>
+
+                    <h1 class="doc-article-title">@article.Title</h1>
+                    <p class="doc-article-description">@article.Description</p>
+
+                    <div class="doc-article-divider"></div>
+
+                    @foreach (var section in article.Sections)
+                    {
+                        <section class="doc-section" id="@section.Id">
+                            <h2>@section.Title</h2>
+
+                            @foreach (var block in section.Blocks)
+                            {
+                                @switch (block.Type)
+                                {
+                                    case "paragraph":
+                                        <p>@block.Content</p>
+                                        break;
+
+                                    case "list":
+                                        <ul class="doc-list">
+                                            @foreach (var item in block.Items)
+                                            {
+                                                <li>@item</li>
+                                            }
+                                        </ul>
+                                        break;
+
+                                    case "code":
+                                        <div class="doc-code-block">
+                                            <div class="doc-code-header">
+                                                <span>@block.Label</span>
+                                                <span>@block.Language</span>
+                                            </div>
+                                            <pre><code>@block.Content</code></pre>
+                                        </div>
+                                        break;
+
+                                    case "callout":
+                                        <div class="doc-callout">
+                                            <span class="doc-callout-label">@block.Label</span>
+                                            <p>@block.Content</p>
+                                        </div>
+                                        break;
+
+                                    case "table":
+                                        <div class="doc-table-wrapper">
+                                            <table class="doc-table">
+                                                <thead>
+                                                    <tr>
+                                                        @foreach (var heading in block.Headers)
+                                                        {
+                                                            <th>@heading</th>
+                                                        }
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var row in block.Rows)
+                                                    {
+                                                        <tr>
+                                                            @foreach (var cell in row)
+                                                            {
+                                                                <td>@cell</td>
+                                                            }
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        break;
+                                }
+                            }
+                        </section>
+                    }
+
+                    <div class="doc-article-divider"></div>
+
+                    <div class="doc-article-navigation">
+                        <div>
+                            <span class="doc-navigation-label">PREVIOUS</span>
+                            @if (PreviousArticle is { } previous)
+                            {
+                                <button @onclick="() => SelectArticle(previous.Id)">← @previous.Title</button>
+                            }
+                        </div>
+                        <div class="doc-next">
+                            <span class="doc-navigation-label">NEXT</span>
+                            @if (NextArticle is { } next)
+                            {
+                                <button @onclick="() => SelectArticle(next.Id)">@next.Title →</button>
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+            else
+            {
+                <div class="doc-empty">
+                    <span class="doc-empty-icon">⌕</span>
+                    <h2>No documentation found</h2>
+                    <p>Try another search term.</p>
+                    <button @onclick="() => _search = string.Empty">Clear search</button>
+                </div>
+            }
+        </main>
+    </div>
+</div>
+
+@code {
+    private string _search = string.Empty;
+    private string _selectedArticle = "introduction";
+
+    private readonly HashSet<string> _expandedGroups = new()
+    {
+        "overview", "database", "visualization", "reference"
+    };
+
+    private sealed class DocGroup
+    {
+        public string Id { get; init; } = "";
+        public string Title { get; init; } = "";
+        public List<DocArticle> Articles { get; init; } = new();
+    }
+
+    private sealed class DocArticle
+    {
+        public string Id { get; init; } = "";
+        public string Title { get; init; } = "";
+        public string Category { get; init; } = "";
+        public string Description { get; init; } = "";
+        public List<DocSection> Sections { get; init; } = new();
+    }
+
+    private sealed class DocSection
+    {
+        public string Id { get; init; } = "";
+        public string Title { get; init; } = "";
+        public List<DocBlock> Blocks { get; init; } = new();
+    }
+
+    private sealed class DocBlock
+    {
+        public string Type { get; init; } = "";
+        public string Content { get; init; } = "";
+        public string Label { get; init; } = "";
+        public string Language { get; init; } = "";
+        public List<string> Items { get; init; } = new();
+        public List<string> Headers { get; init; } = new();
+        public List<List<string>> Rows { get; init; } = new();
+    }
+
+    private readonly List<DocGroup> _groups = new()
+    {
+        new()
+        {
+            Id = "overview",
+            Title = "Overview",
+            Articles =
+            {
+                new()
+                {
+                    Id = "introduction",
+                    Title = "Introduction",
+                    Category = "Overview",
+                    Description = "An introduction to JEO3 and its database exploration capabilities.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "what-is-jeo3",
+                            Title = "What is JEO3?",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "JEO3 is a database exploration and visualization environment designed to expose the structure, relationships, and behavior of relational databases through an interactive interface." },
+                                new() { Type = "paragraph", Content = "Rather than limiting database exploration to individual tables and queries, JEO3 provides a broader view of the database as an interconnected object model." },
+                                new() { Type = "list", Items = { "Explore database schemas and objects.", "Discover relationships between tables.", "Visualize connected database structures.", "Inspect data through interactive grids.", "Generate and explore database object representations.", "Monitor SQL Server activity and performance." } }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "design",
+                            Title = "Design Philosophy",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "JEO3 emphasizes visibility and exploration. Database structures should be navigable, relationships should be discoverable, and complex schemas should be understandable without manually assembling information from disconnected tools." },
+                                new() { Type = "callout", Label = "CORE CONCEPT", Content = "Point JEO3 at a database and explore its structure as a connected system of objects, relationships, and data." }
+                            }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "getting-started",
+                    Title = "Getting Started",
+                    Category = "Overview",
+                    Description = "An introduction to connecting to a database and beginning an exploration session.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "first-connection",
+                            Title = "Establishing a Connection",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "JEO3 begins with a database connection. Once a connection is established, the application can retrieve metadata and construct an object representation of the database." },
+                                new() { Type = "list", Items = { "Select or configure a database connection.", "Establish the connection using the appropriate provider.", "Load database metadata.", "Navigate the resulting database objects and relationships." } },
+                                new() { Type = "callout", Label = "NOTE", Content = "Available database functionality depends on the configured provider and its implementation." }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "exploration",
+                            Title = "Beginning an Exploration",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "After metadata has been loaded, begin with the database explorer. Select objects, inspect their properties, and follow their relationships to discover the surrounding schema." }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        new()
+        {
+            Id = "database",
+            Title = "Database Exploration",
+            Articles =
+            {
+                new()
+                {
+                    Id = "database-objects",
+                    Title = "Database Objects",
+                    Category = "Database Exploration",
+                    Description = "Understanding the objects that make up a relational database.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "object-types",
+                            Title = "Object Types",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "A relational database contains more than tables. JEO3 exposes database metadata as objects that can be inspected and navigated." },
+                                new() { Type = "table", Headers = { "Object", "Description" }, Rows = { new() { "Tables", "Relational structures containing records." }, new() { "Columns", "Individual fields belonging to a table." }, new() { "Relationships", "Foreign-key associations between tables." }, new() { "Views", "Database-defined query projections." }, new() { "Indexes", "Structures supporting data access." }, new() { "Stored procedures", "Executable database routines." }, new() { "Functions", "Database-defined functions." }, new() { "User-defined types", "Custom database data types." } } }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "metadata",
+                            Title = "Metadata",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Metadata describes the database independently of its actual row data. It provides the foundation for discovering object definitions, constraints, relationships, and other structural information." }
+                            }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "relationships",
+                    Title = "Relationships",
+                    Category = "Database Exploration",
+                    Description = "Discovering and navigating foreign-key relationships.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "foreign-keys",
+                            Title = "Foreign Keys",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Foreign keys define associations between relational tables. These associations form the navigable structure connecting otherwise independent database objects." },
+                                new() { Type = "list", Items = { "Identify the referenced table.", "Inspect the columns participating in the relationship.", "Navigate from one object to another.", "Explore relationship chains across multiple tables." } }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "relationship-complexity",
+                            Title = "Complex Relationships",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Real-world schemas frequently contain composite keys, multiple relationships between the same tables, self-referencing relationships, and circular dependencies. These structures require more than simple parent-child navigation." }
+                            }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "object-model",
+                    Title = "Database Object Model",
+                    Category = "Database Exploration",
+                    Description = "Understanding the object model used to represent database structure.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "model-overview",
+                            Title = "Model Overview",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "The Database Object Model provides an object-oriented representation of database metadata. It separates the representation of database structure from the application-specific experiences built on top of it." },
+                                new() { Type = "callout", Label = "ARCHITECTURE", Content = "The database object model was designed to be provider agnostic. It has metadata support written to facilitate SQL, Oracle and Postgres connections." }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "model-navigation",
+                            Title = "Object Navigation",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Objects can be explored through their structural properties and relationships, allowing consumers to traverse a database as a connected model rather than a collection of isolated definitions." }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        new()
+        {
+            Id = "visualization",
+            Title = "Visualization",
+            Articles =
+            {
+                new()
+                {
+                    Id = "schema-visualization",
+                    Title = "Schema Visualization",
+                    Category = "Visualization",
+                    Description = "Visual exploration of database structure and relationships.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "visual-model",
+                            Title = "Visual Models",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Schema visualization translates database metadata into a graphical representation. Tables and their relationships become visual elements that can be explored spatially." },
+                                new() { Type = "list", Items = { "Inspect table structures.", "Identify connected objects.", "Follow relationship paths.", "Explore large schema structures through visual navigation." } }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "graph-structures",
+                            Title = "Graph Structures",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "A database schema can be represented as a graph, with tables serving as nodes and relationships serving as edges. This representation makes connectivity and structural complexity easier to examine." }
+                            }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "three-dimensional",
+                    Title = "3D Visualization",
+                    Category = "Visualization",
+                    Description = "Explore database structures through spatial and three-dimensional representations.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "spatial-exploration",
+                            Title = "Spatial Exploration",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Three-dimensional visualization introduces spatial layouts for exploring database objects and their connections. It provides an alternative perspective for navigating larger and more interconnected schemas." },
+                                new() { Type = "paragraph", Content = "Visual presentation can incorporate different node shapes, connection styles, lighting, camera positioning, and environmental effects." }
+                            }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "data-exploration",
+                    Title = "Data Exploration",
+                    Category = "Visualization",
+                    Description = "Inspect database records and navigate data through interactive interfaces.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "interactive-data",
+                            Title = "Interactive Data",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Database exploration extends beyond metadata. Interactive data grids provide a way to inspect actual records and move between related objects." },
+                                new() { Type = "list", Items = { "Browse table records.", "Inspect individual columns.", "Navigate related data.", "Compare connected objects.", "Explore results through multiple views." } }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        new()
+        {
+            Id = "monitoring",
+            Title = "Monitoring",
+            Articles =
+            {
+                new()
+                {
+                    Id = "sql-monitoring",
+                    Title = "SQL Server Monitoring",
+                    Category = "Monitoring",
+                    Description = "Understanding SQL Server activity, performance, and operational metrics.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "monitoring-overview",
+                            Title = "Monitoring Overview",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "JEO3 includes SQL Server monitoring capabilities designed to expose server activity and performance information through a live operational interface." },
+                                new() { Type = "list", Items = { "Monitor active requests.", "Inspect expensive queries.", "Observe blocking activity.", "Review historical performance information.", "Track resource and workload behavior." } }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "live-monitoring",
+                            Title = "Live Monitoring",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Live monitoring uses recurring collection and snapshot updates to provide visibility into changing server activity. Historical information can be used to place current activity in a broader time context." }
+                            }
+                        },
+                        new()
+                        {
+                            Id = "blocking",
+                            Title = "Blocking and Deadlocks",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "Blocking occurs when a session must wait for resources held by another session. Deadlocks occur when sessions form a cycle of dependencies that prevents progress." },
+                                new() { Type = "paragraph", Content = "Monitoring these events helps identify contention, investigate query behavior, and understand workload interactions." }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        new()
+        {
+            Id = "reference",
+            Title = "Reference",
+            Articles =
+            {
+                new()
+                {
+                    Id = "terminology",
+                    Title = "Terminology",
+                    Category = "Reference",
+                    Description = "Definitions of common database and JEO3 terminology.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "definitions",
+                            Title = "Definitions",
+                            Blocks =
+                            {
+                                new() { Type = "table", Headers = { "Term", "Definition" }, Rows = { new() { "Schema", "The logical organization of database objects." }, new() { "Metadata", "Information describing database structure and properties." }, new() { "Foreign Key", "A constraint defining a relationship between tables." }, new() { "Object Model", "An object-oriented representation of database structures." }, new() { "Graph", "A structure consisting of nodes and their connections." }, new() { "Blocking", "A condition where a database session waits for another session." }, new() { "Deadlock", "A circular dependency between sessions that prevents progress." }, new() { "Provider", "A component responsible for communicating with a particular database system." } } }
+                            }
+                        }
+                    }
+                },
+                new()
+                {
+                    Id = "architecture",
+                    Title = "Architecture",
+                    Category = "Reference",
+                    Description = "A high-level overview of JEO3's architectural concepts.",
+                    Sections =
+                    {
+                        new()
+                        {
+                            Id = "separation",
+                            Title = "Separation of Concerns",
+                            Blocks =
+                            {
+                                new() { Type = "paragraph", Content = "JEO3 is composed of distinct responsibilities for database access, metadata retrieval, object representation, application services, visualization, and user interaction." },
+                                new() { Type = "paragraph", Content = "This separation allows individual capabilities to evolve independently while sharing a consistent understanding of database structure." }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    };
+
+    private IEnumerable<DocGroup> FilteredGroups
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_search))
+                return _groups;
+
+            var term = _search.Trim();
+
+            return _groups
+                .Select(group => new DocGroup
+                {
+                    Id = group.Id,
+                    Title = group.Title,
+                    Articles = group.Articles
+                        .Where(article =>
+                            article.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            article.Description.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            article.Sections.Any(section =>
+                                section.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                                section.Blocks.Any(block =>
+                                    block.Content.Contains(term, StringComparison.OrdinalIgnoreCase))))
+                        .ToList()
+                })
+                .Where(group => group.Articles.Count > 0);
+        }
+    }
+
+    private IEnumerable<DocArticle> AllArticles =>
+        _groups.SelectMany(group => group.Articles);
+
+    private DocArticle? CurrentArticle =>
+        AllArticles.FirstOrDefault(article => article.Id == _selectedArticle);
+
+    private DocArticle? PreviousArticle
+    {
+        get
+        {
+            var articles = AllArticles.ToList();
+            var index = articles.FindIndex(article => article.Id == _selectedArticle);
+            return index > 0 ? articles[index - 1] : null;
+        }
+    }
+
+    private DocArticle? NextArticle
+    {
+        get
+        {
+            var articles = AllArticles.ToList();
+            var index = articles.FindIndex(article => article.Id == _selectedArticle);
+            return index >= 0 && index < articles.Count - 1 ? articles[index + 1] : null;
+        }
+    }
+
+    private void SelectArticle(string id)
+    {
+        _selectedArticle = id;
+
+        var group = _groups.FirstOrDefault(g =>
+            g.Articles.Any(a => a.Id == id));
+
+        if (group is not null)
+            _expandedGroups.Add(group.Id);
+    }
+
+    private void ToggleGroup(string id)
+    {
+        if (!_expandedGroups.Add(id))
+            _expandedGroups.Remove(id);
+    }
+}

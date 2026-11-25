@@ -1,0 +1,239 @@
+/* LoadingModal.razor.css (scoped).
+   Every class uses the jeo- prefix, so the old global .insane-* / .cube-* / .lazercube-* / .hero-visual rules never match
+   these elements and no !important is needed. Animations reuse the existing global keyframes:
+   insane-spin, insane-text, insane-progress, cube-rotate, laser-pulse, pulse-expand, ring-expand. */
+
+/* ---------- Full-screen layer ---------- */
+
+.jeo-load {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    /*background: #030303;*/
+    background-image: url('../img/theme/splash-background.webp');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.jeo-load-card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    text-align: center;
+}
+
+/* Big rotating arcs behind the cube */
+.jeo-load-ring {
+    position: absolute;
+    top: 25px;
+    left: 50%;
+    width: 850px;
+    height: 850px;
+    transform: translateX(-50%);
+    border: 2.5px solid transparent;
+    border-top-color: #9b5cff;
+    border-right-color: #00e5ff;
+    border-radius: 50%;
+    opacity: .35;
+    pointer-events: none;
+    animation: insane-spin 2s linear infinite;
+}
+
+/* The cube sits dead center of the screen */
+.jeo-load-hero {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---------- Text block, anchored to the bottom (replaces the old margin-top: -230px hack) ---------- */
+
+.jeo-load-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: clamp(90px, 14vh, 160px);
+    padding: 0 20px;
+}
+
+.jeo-load-title {
+    font: bold 22px Consolas, Monaco, monospace;
+    font-variant: small-caps;
+    letter-spacing: .14em;
+    background: linear-gradient(90deg, #fff, #b98cff, #65edff, #fff);
+    background-size: 300% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: insane-text 2s linear infinite;
+}
+
+.jeo-load-subtitle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 15px;
+    font: 18px Consolas, Monaco, monospace;
+    color: rgba(255, 255, 255, .55);
+}
+
+/* Current item (table name, stage detail) under the stage label */
+.jeo-load-detail {
+    margin: 6px auto 0;
+    max-width: 80vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 14px Consolas, Monaco, monospace;
+    color: rgba(255, 255, 255, .4);
+}
+
+/* ---------- Progress bar along the bottom edge ---------- */
+
+.jeo-load-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+}
+
+.jeo-load-bar-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #7b2cff, #00e5ff, #ff3cac);
+    box-shadow: 0 0 12px #9b5cff, 0 0 25px rgba(0, 229, 255, .5);
+    animation: insane-progress 2s ease-in-out infinite;
+}
+
+    /* Determinate: stop the looping animation, the inline width drives the bar and eases between reports */
+    .jeo-load-bar-fill.determinate {
+        animation: none;
+        transition: width .3s ease-out;
+    }
+
+/* ---------- Cube ---------- */
+
+.jeo-cube-stage {
+    position: relative;
+    width: 480px;
+    height: 480px;
+    perspective: 1000px;
+}
+
+.jeo-cube {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    animation: cube-rotate 4s linear infinite;
+}
+
+.jeo-cube-face {
+    position: absolute;
+    left: 70px;
+    top: 40px;
+    width: 280px;
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(22, 31, 45, .9);
+    border: 2px solid var(--accent-fk, #4fd1c5);
+    box-shadow: 0 0 38px rgba(0, 255, 0, .28);
+    backface-visibility: visible;
+}
+
+.jeo-cube-front { transform: translateZ(140px); }
+.jeo-cube-back { transform: rotateY(180deg) translateZ(140px); }
+.jeo-cube-right { transform: rotateY(90deg) translateZ(140px); }
+.jeo-cube-left { transform: rotateY(-90deg) translateZ(140px); }
+.jeo-cube-top { transform: rotateX(90deg) translateZ(140px); }
+.jeo-cube-bottom { transform: rotateX(-90deg) translateZ(140px); }
+
+.jeo-cube-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+}
+
+.jeo-cube-label {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: bolder;
+    font-size: 80pt;
+    color: var(--accent-fk, #4fd1c5);
+    text-shadow: 0 0 10px rgba(79, 209, 197, .5);
+}
+
+.jeo-cube-laser {
+    width: 60px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, lime, green, lime);
+    box-shadow: 0 0 15px lime;
+    animation: laser-pulse 1.3s ease-in-out infinite;
+}
+
+.jeo-cube-pulse {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    width: 450px;
+    height: 450px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(79, 209, 197, .4) 0%, transparent 70%);
+    animation: pulse-expand 2s ease-out infinite;
+}
+
+.jeo-cube-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border: 2px solid var(--accent-fk, #4fd1c5);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    /*animation: ring-expand 3s ease-out infinite;*/
+}
+
+.jeo-cube-ring-1 { width: 250px; height: 250px; animation-delay: 0s; }
+.jeo-cube-ring-2 { width: 300px; height: 300px; animation-delay: 1.3s; }
+.jeo-cube-ring-3 { width: 350px; height: 350px; animation-delay: 2.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .jeo-load-bar-fill.determinate { transition: none; }
+}
+
+
+
+@keyframes laser-pulse {
+    0%, 100% {
+        opacity: 0.7;
+        transform: scaleX(0.3);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scaleX(1.6);
+    }
+}
+@keyframes pulse-expand {
+    0% {
+        transform: translate(-50%, -50%) scale(0.8);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(1.5);
+        opacity: 0;
+    }
+}

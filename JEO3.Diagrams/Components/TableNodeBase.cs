@@ -1,25 +1,21 @@
-﻿namespace JEO3.Diagrams
+﻿using Microsoft.AspNetCore.Components;
+
+namespace JEO3.Diagrams
 {
-    using Microsoft.AspNetCore.Components;
-
-    public class TableNodeBase<TItem> : ComponentBase
+    public class TableNodeBase<TNode> : ComponentBase where TNode : BaseNodeModel
     {
-        #region Properties
+        [Parameter]
+        public TNode Node { get; set; } = default!;
 
         [Parameter]
-        public TItem? NodeData { get; set; }
-
-        [Parameter]
-        public EventCallback<TItem> OnNodeSelected { get; set; }
+        public EventCallback<TNode> OnNodeSelected { get; set; }
 
         protected async Task HandleSelection()
         {
-            if (NodeData is not null)
+            if (Node is not null)
             {
-                await OnNodeSelected.InvokeAsync(NodeData);
+                await OnNodeSelected.InvokeAsync(Node);
             }
         }
-
-        #endregion
     }
 }

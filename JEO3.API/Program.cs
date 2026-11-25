@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using JEO3.API.Endpoints;
+using JEO3.Api.Endpoints;
 using JEO3.Core;
 using JEO3.Monitor;
 using JEO3.Providers;
@@ -8,7 +8,7 @@ using JEO3.Providers.Extensions;
 using Microsoft.Extensions.Caching.Hybrid;
 using Scalar.AspNetCore;
 
-namespace JEO3.API
+namespace JEO3.Api
 {
     public class Program
     {

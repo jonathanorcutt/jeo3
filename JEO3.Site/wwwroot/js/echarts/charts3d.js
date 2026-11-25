@@ -1,5 +1,4 @@
-﻿
-// ---------------------------------------------------------------------------------
+﻿// ---------------------------------------------------------------------------------
 // Contour / Schema Complexity Bar Chart
 export function renderPanoramic3DChart(containerId, title, xAxisTitle, yAxisTitle, intensityLabel, xAxisData, yAxisData, chartData) {
     var chartContainer = document.getElementById(containerId);
@@ -48,8 +47,14 @@ export function renderPanoramic3DChart(containerId, title, xAxisTitle, yAxisTitl
             type: "category",
             data: xAxisData,
             name: xAxisTitle,
-            nameTextStyle: { color: "#00ff41", fontFamily: "Consolas, monospace" },
-            axisLabel: { show: true, color: "#ffffff", fontFamily: "Consolas, monospace", interval: 0 }
+            axisLabel: {
+                color: '#bcbcbc',
+                interval: 0,
+                rotate: 25
+            },
+            axisLine: {
+                lineStyle: { color: '#666666' }
+            }
         },
         yAxis3D: {
             type: "category",
@@ -69,11 +74,15 @@ export function renderPanoramic3DChart(containerId, title, xAxisTitle, yAxisTitl
         grid3D: {
             boxWidth: 160,
             boxHeight: 65,
-            boxDepth: 180,
-            top: -70,
-            bottom: 0,
+            boxDepth: 220,
+            // top: 0,
+            bottom: 100,
             shading: "lambert",
-            viewControl: { autoRotate: false, alpha: 25, beta: 40, distance: 190 },
+            viewControl: {
+                autoRotate: false, alpha: 27, beta: 40, distance: 320,
+                //autoRotate: true, autoRotateSpeed: 1, distance: 300,
+                minDistance: 125, maxDistance: 700,
+            },
             light: {
                 main: { intensity: 1.3, shadow: true, alpha: 40, beta: 40 },
                 ambient: { intensity: 0.4 }
@@ -307,7 +316,7 @@ export function renderRelations3DFlights(containerId, title, tablesNodes, foreig
 
     var texture = '../../img/branding/world.topo.bathy.200401.jpg';
     var bath = '../../img/branding/bathymetry_bw_composite_4k.jpg';
-    var star = '../../img/branding/jeo3.png';
+    var star = '../../img/branding/jeo3.webp';
 
     /* 4. Options */
     const option = {
@@ -356,7 +365,7 @@ export function renderRelations3DFlights(containerId, title, tablesNodes, foreig
                 }
             },
             viewControl: {
-                autoRotate: true, autoRotateSpeed: 1, distance: 300, minDistance: 125, maxDistance: 500,
+                autoRotate: true, autoRotateSpeed: 1, distance: 200, minDistance: 125, maxDistance: 500,
                 alpha: 12, beta: 67
                 // alpha: 0, beta: 0
             },
@@ -453,10 +462,9 @@ export function disposeRelations3D(containerId) {
 }
 
 
-
 // ---------------------------------------------------------------------------------
 
-// Scatter 3D Simplex
+// Scatter 3D
 export function renderQuerySchemaDepth3D(containerId, title, payload) {
     const dom = document.getElementById(containerId);
     if (!dom || !payload?.length) return;
@@ -498,9 +506,11 @@ export function renderQuerySchemaDepth3D(containerId, title, payload) {
             max: maxCount,
             dimension: 2,
             calculable: true,
-            orient: 'horizontal',
-            left: 'center',
-            bottom: 12,
+            orient: "vertical",
+            type: "continuous",
+            orient: "vertical",
+            right: "3%",
+            bottom: "38%",
             textStyle: { color: '#ddd' },
             inRange: {
                 color: ['#163b65', '#167d9a', '#e6b94a', '#fff0a8']
@@ -528,6 +538,8 @@ export function renderQuerySchemaDepth3D(containerId, title, payload) {
             nameTextStyle: { color: '#e6b94a' }
         },
         grid3D: {
+            top: 0,
+            bottom: 0,
             boxWidth: 180,
             boxDepth: 100,
             viewControl: {
@@ -535,7 +547,12 @@ export function renderQuerySchemaDepth3D(containerId, title, payload) {
                 autoRotate: false,
                 rotateSensitivity: 1,
                 zoomSensitivity: 1,
-                panSensitivity: 1
+                panSensitivity: 1,
+                alhpa: 10,
+                beta: 20,
+                distance: 240,
+                minDistance: 125,
+                maxDistance: 700
             },
             light: {
                 main: { intensity: 1.1, shadow: true },
@@ -606,7 +623,6 @@ export function renderPanoramicEntityHeatmap3D(
 
     chart.setOption({
         backgroundColor: 'transparent',
-
         title: {
             text: title,
             left: 'center',
@@ -619,21 +635,21 @@ export function renderPanoramicEntityHeatmap3D(
         },
 
         tooltip: {
+            trigger: "item",
+            backgroundColor: "rgba(10, 12, 16, 0.92)",
+            borderColor: "#00ff41",
+            borderWidth: 1,
+            textStyle: { color: "#ffffff", fontFamily: "Consolas, monospace", fontSize: 11 },
             formatter: function (params) {
-                const value = params.value;
-
-                if (!value || value.length < 3) {
-                    return '';
-                }
-
-                const entityType = xAxisCategories[value[0]] ?? value[0];
-                const table = yAxisCategories[value[1]] ?? value[1];
-                const count = value[2];
-
-                return `<strong>${table}</strong><br/>${entityType}: ${count}`;
+                var xName = xAxisCategories[params.value[0]] || params.value[0];
+                var yName = yAxisCategories[params.value[1]] || params.value[1];
+                var zVal = params.value[2].toFixed(3);
+                return '<strong>' + params.seriesName + '</strong><br/>' +
+                    xAxisTitle + ': ' + xName + '<br/>' +
+                    yAxisTitle + ': ' + yName + '<br/>' +
+                    intensityLabel + ': ' + zVal;
             }
         },
-
         visualMap: {
             show: true,
             min: 0,
@@ -642,15 +658,16 @@ export function renderPanoramicEntityHeatmap3D(
                 ...chartData.map(point => Number(point[2]) || 0)
             ),
             dimension: 2,
-            inRange: {
-                color: [
-                    '#163b65',
-                    '#167da8',
-                    '#36c5c0',
-                    '#f0d64e',
-                    '#ff8738'
-                ]
-            },
+            inRange: { color: ["#1e3a8a", "#2563eb", "#22c55e", "#facc15", "#ef4444"] },
+            // inRange: {
+            //     color: [
+            //         '#163b65',
+            //         '#167da8',
+            //         '#36c5c0',
+            //         '#f0d64e',
+            //         '#ff8738'
+            //     ]
+            // },
             textStyle: {
                 color: '#d0d0d0'
             },
@@ -667,7 +684,7 @@ export function renderPanoramicEntityHeatmap3D(
             axisLabel: {
                 color: '#bcbcbc',
                 interval: 0,
-                rotate: 25
+                rotate: 15
             },
             axisLine: {
                 lineStyle: { color: '#666666' }
@@ -680,7 +697,8 @@ export function renderPanoramicEntityHeatmap3D(
             data: yAxisCategories,
             nameTextStyle: { color: '#d0d0d0' },
             axisLabel: {
-                color: '#bcbcbc'
+                color: '#bcbcbc',
+                interval: 0
             },
             axisLine: {
                 lineStyle: { color: '#666666' }
@@ -704,7 +722,7 @@ export function renderPanoramicEntityHeatmap3D(
         },
 
         grid3D: {
-            top: -35,
+            top: 0,
             bottom: 0,
             left: 10,
             right: 75,
@@ -721,9 +739,11 @@ export function renderPanoramicEntityHeatmap3D(
                 rotateSensitivity: 1,
                 zoomSensitivity: 1,
                 panSensitivity: 1,
-                distance: 240,
-                alpha: 25,
-                beta: 40
+                distance: 340,
+                //autoRotate: true, autoRotateSpeed: 1, distance: 300,
+                minDistance: 125, maxDistance: 700,
+                alpha: 8,
+                beta: 12
             },
             light: {
                 main: {
@@ -744,11 +764,11 @@ export function renderPanoramicEntityHeatmap3D(
                 type: 'bar3D',
                 data: chartData,
                 shading: 'lambert',
-                barSize: 3.2,
+                barSize: 7.2,
                 bevelSize: 0.15,
                 minHeight: 0.2,
                 itemStyle: {
-                    opacity: 0.90
+                    opacity: 0.80
                 },
                 emphasis: {
                     itemStyle: {
@@ -774,9 +794,6 @@ export function disposePanoramicEntityHeatmap3D(containerId) {
 
 
 // ---------------------------------------------------------------------------------
-
-// North Atlantic Current / Like a Hurricane
-
 
 const relationCharts2D = new Map();
 
@@ -899,7 +916,6 @@ export function renderRelations2DFlights(
         animationDuration: 900,
         animationDurationUpdate: 900,
         animationEasingUpdate: "linear",
-
         title: {
             text: title || "Schema Relations — Traffic Flow",
             left: "center",
@@ -1168,11 +1184,176 @@ export function disposeRelations2D(containerId) {
 }
 
 
-
 // ---------------------------------------------------------------------------------
+// Buildings
+export async function renderPanoramicBuildings3D(containerId, title, geoJsonPath, tableMetrics) {
+    const chartContainer = document.getElementById(containerId);
+    if (!chartContainer || typeof echarts === "undefined") return;
+
+    const existing = echarts.getInstanceByDom(chartContainer);
+    if (existing) existing.dispose();
+    const chartInstance = echarts.init(chartContainer);
+
+    const metrics = Array.isArray(tableMetrics) ? tableMetrics : [];
+    let buildingsGeoJson = null;
+
+    // 1. Try external GeoJSON if provided
+    if (geoJsonPath) {
+        try {
+            const response = await fetch(geoJsonPath);
+            if (response.ok) {
+                buildingsGeoJson = await response.json();
+            }
+        } catch (e) {
+            console.warn("GeoJSON fetch failed, falling back to procedural schema city:", e);
+        }
+    }
+
+    // 2. Fallback: Build a procedural 3D city grid grouped by database schema
+    if (!buildingsGeoJson || !Array.isArray(buildingsGeoJson.features)) {
+        const bySchema = new Map();
+        for (const m of metrics) {
+            const path = m.tablePath || "dbo.Unknown";
+            const schema = path.includes(".") ? path.split(".")[0] : "dbo";
+            if (!bySchema.has(schema)) bySchema.set(schema, []);
+            bySchema.get(schema).push(m);
+        }
+
+        const features = [];
+        let blockIdx = 0;
+        const blocksPerRow = Math.max(1, Math.ceil(Math.sqrt(bySchema.size)));
+
+        for (const [schema, tables] of bySchema.entries()) {
+            const bx = (blockIdx % blocksPerRow) * 14;
+            const by = Math.floor(blockIdx / blocksPerRow) * 14;
+            const cols = Math.max(1, Math.ceil(Math.sqrt(tables.length)));
+
+            tables.forEach((t, i) => {
+                const x0 = bx + (i % cols) * 1.4;
+                const y0 = by + Math.floor(i / cols) * 1.4;
+                const w = 1.05;
+                const intensity = Math.max(0.05, Number(t.value) || 0.1);
+
+                features.push({
+                    type: "Feature",
+                    properties: {
+                        name: t.tablePath,
+                        schema: schema,
+                        height: 4 + intensity * 45
+                    },
+                    geometry: {
+                        type: "Polygon",
+                        coordinates: [[
+                            [x0, y0],
+                            [x0 + w, y0],
+                            [x0 + w, y0 + w],
+                            [x0, y0 + w],
+                            [x0, y0]
+                        ]]
+                    }
+                });
+            });
+            blockIdx++;
+        }
+
+        buildingsGeoJson = { type: "FeatureCollection", features };
+    }
+
+    const mapName = `jeo_buildings_${containerId}`;
+    echarts.registerMap(mapName, buildingsGeoJson);
+
+    const metricLookup = new Map(metrics.map(m => [m.tablePath, Number(m.value) || 0.1]));
+
+    const regionsData = buildingsGeoJson.features.map((feature, idx) => {
+        const props = feature.properties || {};
+        const name = props.name || `Building_${idx}`;
+        const fallbackMetric = metrics.length > 0 ? Number(metrics[idx % metrics.length].value) || 0.1 : 0.1;
+        const activeIntensity = metricLookup.has(name) ? metricLookup.get(name) : fallbackMetric;
+        const baseHeight = Number(props.height) || (4 + activeIntensity * 45);
+
+        return {
+            name: metricLookup.has(name) ? name : (metrics[idx % Math.max(1, metrics.length)]?.tablePath || name),
+            value: activeIntensity,
+            height: Math.max(1.5, baseHeight)
+        };
+    });
+
+    chartInstance.setOption({
+        backgroundColor: "#0a0c10",
+        title: {
+            text: title || "Schema 3D Metropolis",
+            left: "center",
+            top: 12,
+            textStyle: {
+                color: "#f8fafc",
+                fontFamily: "'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                fontSize: 20,
+                fontWeight: 600
+            }
+        },
+        tooltip: {
+            trigger: "item",
+            backgroundColor: "rgba(10, 12, 16, 0.94)",
+            borderColor: "#38bdf8",
+            textStyle: { color: "#f8fafc", fontFamily: "Consolas, monospace", fontSize: 12 },
+            formatter: p => `<b>${p.name}</b><br/>Intensity: ${(Number(p.value) || 0).toFixed(3)}`
+        },
+        visualMap: {
+            show: true,
+            min: 0.0,
+            max: 1.0,
+            calculable: true,
+            orient: "vertical",
+            right: 20,
+            bottom: "15%",
+            text: ["High", "Low"],
+            textStyle: { color: "#94a3b8", fontFamily: "'Segoe UI', Roboto, sans-serif" },
+            inRange: {
+                color: ["#1e3a8a", "#2563eb", "#22c55e", "#facc15", "#ef4444"]
+            }
+        },
+        series: [{
+            type: "map3D",
+            map: mapName,
+            shading: "lambert",
+            boxWidth: 140,
+            boxDepth: 140,
+            environment: "#0a0c10",
+            realisticMaterial: { roughness: 0.5, metalness: 0.1 },
+            postEffect: {
+                enable: true,
+                SSAO: { enable: true, radius: 2, intensity: 1.2 }
+            },
+            light: {
+                main: { intensity: 1.3, shadow: true, alpha: 45, beta: 35 },
+                ambient: { intensity: 0.45 }
+            },
+            viewControl: {
+                projection: "perspective",
+                alpha: 38,
+                beta: 35,
+                distance: 155,
+                minDistance: 40,
+                maxDistance: 400,
+                autoRotate: false
+            },
+            emphasis: {
+                label: {
+                    show: true,
+                    textStyle: { color: "#ffffff", backgroundColor: "rgba(0,0,0,0.75)", padding: [4, 8], borderRadius: 3 }
+                }
+            },
+            data: regionsData
+        }]
+    }, true);
+
+    requestAnimationFrame(() => {
+        if (!chartInstance.isDisposed()) chartInstance.resize();
+    });
+}
 
 // Buildings - Doesnt Currently Work
-export async function renderPanoramicBuildings3D(containerId, title, geoJsonPath, tableMetrics) {
+export async function renderPanoramicBuildings3D_Old(containerId, title, geoJsonPath, tableMetrics) {
     var chartContainer = document.getElementById(containerId);
     if (!chartContainer) return;
 
@@ -1220,7 +1401,7 @@ export async function renderPanoramicBuildings3D(containerId, title, geoJsonPath
                 max: 1.0,
                 orient: "vertical",
                 right: "3%",
-                bottom: "15%",
+                bottom: "5%",
                 text: ["High", "Low"],
                 textStyle: { color: "#00ff41", fontFamily: "Consolas, monospace" },
                 inRange: {
@@ -1255,3 +1436,404 @@ export async function renderPanoramicBuildings3D(containerId, title, geoJsonPath
     }
 }
 
+
+// ---------------------------------------------------------------------------------
+
+// WMI Bar Chart / Line Chart
+const charts = new Map();
+
+function getChart(containerId) {
+    const element = document.getElementById(containerId);
+
+    if (!element || !window.echarts)
+        return null;
+
+    let chart = charts.get(containerId);
+
+    if (!chart || chart.isDisposed()) {
+        chart = window.echarts.init(element);
+        charts.set(containerId, chart);
+
+        // Keep the chart responsive to its containing panel,
+        // not just browser-window resizing.
+        const observer = new ResizeObserver(() => {
+            if (!chart.isDisposed())
+                chart.resize();
+        });
+
+        observer.observe(element);
+        chart.__resizeObserver = observer;
+    }
+
+    return chart;
+}
+
+function getMaximum(values) {
+    const finiteValues = values
+        .flat(Infinity)
+        .filter(value => Number.isFinite(value));
+
+    const max = finiteValues.length
+        ? Math.max(...finiteValues)
+        : 0;
+
+    return max > 0 ? max * 1.10 : 1;
+}
+
+function axisLabelOptions(options = {}) {
+    return {
+        color: options.color ?? "#bcbcbc",
+        interval: options.interval ?? "auto",
+        rotate: options.rotate ?? 0,
+        hideOverlap: true,
+        ...options
+    };
+}
+
+function getLiveViewControl(chart) {
+    const defaults = { alpha: 10, beta: 90.01, distance: 200 };
+    if (!chart || chart.isDisposed()) return defaults;
+
+    // 1. Try reading directly from the active OrbitControl properties
+    const grid3DModel = chart.getModel()?.getComponent("grid3D");
+    const view = grid3DModel ? chart.getViewOfComponentModel(grid3DModel) : null;
+    const control = view?._control;
+
+    if (control && Number.isFinite(control.alpha)) {
+        return {
+            alpha: control.alpha,
+            beta: control.beta,
+            distance: control.distance
+        };
+    }
+
+    // 2. Fallback to the internal component model option (synced by echarts-gl on move)
+    const liveOpt = grid3DModel?.option?.viewControl;
+    if (liveOpt && Number.isFinite(liveOpt.alpha)) {
+        return {
+            alpha: liveOpt.alpha,
+            beta: liveOpt.beta,
+            distance: liveOpt.distance ?? defaults.distance
+        };
+    }
+
+    return defaults;
+}
+
+export function renderWmiBar3DChart(containerId, options) {
+    const chart = getChart(containerId);
+
+    if (!chart)
+        return;
+
+    const data = options.data ?? [];
+    const xCategories = options.xCategories ?? [];
+    const yCategories = options.yCategories ?? [];
+
+    const values = data.map(point => Number(point[2]) || 0);
+    const maximum = options.valueAxisMax ?? getMaximum(values);
+
+    const { alpha, beta, distance } = getLiveViewControl(chart);
+
+    chart.setOption({
+        backgroundColor: "transparent",
+
+        title: {
+            text: options.title ?? "",
+            left: "center",
+            top: 8,
+            textStyle: {
+                color: "#e0e0e0",
+                fontSize: 15,
+                fontWeight: "normal"
+            }
+        },
+
+        tooltip: {
+            trigger: "item",
+            backgroundColor: "rgba(10, 12, 16, 0.94)",
+            borderColor: "#00ff41",
+            borderWidth: 1,
+            textStyle: {
+                color: "#ffffff",
+                fontFamily: "Consolas, monospace",
+                fontSize: 11
+            },
+            formatter: params => {
+                const x = xCategories[params.value[0]] ?? params.value[0];
+                const y = yCategories[params.value[1]] ?? params.value[1];
+                const value = Number(params.value[2]);
+
+                return `<strong>${options.valueTitle ?? "Value"}</strong><br/>` +
+                    `${options.xAxisTitle ?? "X"}: ${x}<br/>` +
+                    `${options.yAxisTitle ?? "Y"}: ${y}<br/>` +
+                    `${options.valueTitle ?? "Value"}: ${value.toLocaleString(undefined, {
+                        maximumFractionDigits: 2
+                    })}`;
+            }
+        },
+
+        visualMap: {
+            show: options.showVisualMap ?? true,
+            min: 0,
+            max: maximum,
+            dimension: 2,
+            inRange: {
+                color: options.colors ?? [
+                    "#1e3a8a",
+                    "#2563eb",
+                    "#22c55e",
+                    "#facc15",
+                    "#ef4444"
+                ]
+            },
+            textStyle: {
+                color: "#d0d0d0"
+            },
+            calculable: true,
+            right: 5,
+            top: "middle"
+        },
+
+        xAxis3D: {
+            type: "category",
+            nameGap: 65,
+            name: options.xAxisTitle ?? "",
+            data: xCategories,
+            nameTextStyle: { color: "#d0d0d0" },
+            axisLabel: axisLabelOptions(options.xAxisLabel),
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            }
+        },
+
+        yAxis3D: {
+            type: "category",
+            nameGap: 100,
+            name: options.yAxisTitle ?? "",
+            data: yCategories,
+            nameTextStyle: { color: "#d0d0d0" },
+            axisLabel: axisLabelOptions(options.yAxisLabel),
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            }
+        },
+
+        zAxis3D: {
+            type: "value",
+            nameGap: 50,
+            name: options.valueTitle ?? "Value",
+            min: 0,
+            max: options.valueAxisMax ?? null,
+            nameTextStyle: { color: "#d0d0d0" },
+            axisLabel: {
+                color: "#bcbcbc",
+                interval: options.valueLabelInterval ?? "auto",
+                formatter: options.valueFormatter ?? null
+            },
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            },
+            splitLine: {
+                lineStyle: {
+                    color: "rgba(150,150,150,0.2)"
+                }
+            }
+        },
+
+        grid3D: {
+            top: 0,
+            bottom: 20,
+            left: 10,
+            right: 75,
+            boxWidth: options.boxWidth ?? 120,
+            boxDepth: Math.max(
+                100,
+                Math.min(1000, yCategories.length * 35)
+            ),
+            environment: "auto",
+
+            axisPointer: {
+                show: true,
+                lineStyle: { color: "#f0d64e" }
+            },
+
+            viewControl: {
+                projection: "perspective",
+                autoRotate: false,
+                rotateSensitivity: 1,
+                zoomSensitivity: 1,
+                panSensitivity: 1,
+                distance: distance,
+                minDistance: 125,
+                maxDistance: 700,
+                alpha: alpha,
+                beta: beta
+            },
+
+            light: {
+                main: {
+                    intensity: 1.2,
+                    shadow: true,
+                    alpha: 35,
+                    beta: 40
+                },
+                ambient: {
+                    intensity: 0.35
+                }
+            }
+        },
+
+        series: [{
+            name: options.valueTitle ?? "Value",
+            type: "bar3D",
+            data,
+            shading: "lambert",
+            barSize: options.barSize ?? 17.2,
+            bevelSize: 0.15,
+            minHeight: 0.2,
+            itemStyle: {
+                opacity: 0.70
+            },
+            emphasis: {
+                itemStyle: {
+                    opacity: 1
+                }
+            }
+        }]
+
+    }, true);
+
+    chart.resize();
+}
+
+export function renderWmiLineChart(containerId, options) {
+    const chart = getChart(containerId);
+
+    if (!chart)
+        return;
+
+    const xCategories = options.xCategories ?? [];
+    const series = options.series ?? [];
+
+    const allValues = series.flatMap(item =>
+        (item.data ?? []).filter(value =>
+            value !== null && value !== undefined && Number.isFinite(value)
+        )
+    );
+
+    const maximum = options.valueAxisMax ?? getMaximum(allValues);
+
+    chart.setOption({
+        backgroundColor: "transparent",
+
+        title: {
+            text: options.title ?? "",
+            left: "center",
+            top: 18,
+            textStyle: {
+                color: "#e0e0e0",
+                fontSize: 15,
+                fontWeight: "normal"
+            }
+        },
+
+        tooltip: {
+            trigger: "axis",
+            backgroundColor: "rgba(10, 12, 16, 0.94)",
+            borderColor: "#00ff41",
+            borderWidth: 1,
+            textStyle: {
+                color: "#ffffff",
+                fontFamily: "Consolas, monospace",
+                fontSize: 11
+            }
+        },
+
+        legend: {
+            type: "scroll",
+            bottom: 8,
+            textStyle: {
+                color: "#cccccc"
+            }
+        },
+
+        grid: {
+            left: 65,
+            right: 25,
+            top: 60,
+            bottom: 55,
+            containLabel: true
+        },
+
+        xAxis: {
+            type: "category",
+            name: options.xAxisTitle ?? "",
+            data: xCategories,
+            boundaryGap: false,
+            axisLabel: axisLabelOptions(options.xAxisLabel),
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            },
+            splitLine: {
+                show: false
+            }
+        },
+
+        yAxis: {
+            type: "value",
+            name: options.yAxisTitle ?? "",
+            min: 0,
+            max: options.valueAxisMax ?? null,
+            scale: false,
+            axisLabel: {
+                color: "#bcbcbc",
+                interval: options.valueLabelInterval ?? "auto",
+                formatter: options.valueFormatter ?? (value => `${value.toFixed(0)}%`)
+            },
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            },
+            splitLine: {
+                lineStyle: {
+                    color: "rgba(150,150,150,0.2)"
+                }
+            }
+        },
+
+        series: series.map(item => ({
+            name: item.name,
+            type: "line",
+            data: item.data,
+            smooth: options.smooth ?? true,
+            connectNulls: false,
+            showSymbol: options.showSymbols ?? false,
+            symbolSize: 6,
+            lineStyle: {
+                width: 2
+            },
+            emphasis: {
+                focus: "series"
+            }
+        }))
+
+    }, true);
+
+    chart.resize();
+}
+
+export function disposeWmiChart(containerId) {
+    const chart = charts.get(containerId);
+
+    if (chart) {
+        if (chart.__resizeObserver)
+            chart.__resizeObserver.disconnect();
+
+        if (!chart.isDisposed())
+            chart.dispose();
+
+        charts.delete(containerId);
+    }
+}
+
+// ---------------------------------------------------------------------------------

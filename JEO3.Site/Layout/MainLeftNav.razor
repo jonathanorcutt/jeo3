@@ -1,16 +1,18 @@
 ﻿@namespace JEO3.Site.Layout
 
-<div class="matrix-nav">
+<nav class="schema-nav">
+    <div class="schema-nav-section-title">AVAILABLE DATABASES</div>
     @foreach (var route in HardcodedRoutes)
     {
-        <div class="matrix-nav-group">
-            <a class="matrix-nav-header" href="/?View=@route.Path">
-                <span class="matrix-nav-header-icon">@route.Icon</span>
-                <span class="matrix-nav-header-label">@route.Label</span>
-            </a>
-        </div>
+        <a class="schema-nav-item"
+           href="/?View=@route.Path"
+           target="_blank"
+           rel="noopener noreferrer">
+            <span class="schema-nav-icon">@route.Icon</span>
+            <span class="schema-nav-label">@route.Label</span>
+        </a>
     }
-</div>
+</nav>
 
 @code {
     private static readonly List<RouteItem> HardcodedRoutes = new()

@@ -11,38 +11,38 @@ namespace JEO3.Diagrams
             if (!diagram.Nodes.Any()) return;
 
             // CONVERT BLAZOR.DIAGRAM TO A QUIKGRAPH STRUCTURE
-            var quikGraph = new BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>();
+            var quikGraph = new BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>();
 
             foreach (var node in diagram.Nodes)
             {
-                quikGraph.AddVertex((TableNodeModel)node);
+                quikGraph.AddVertex((BaseNodeModel)node);
             }
 
             foreach (var link in diagram.Links)
             {
                 // The base Anchor class exposes .Model (which is the NodeModel under the hood)
-                TableNodeModel? sourceNode = link.Source?.Model as TableNodeModel;
-                TableNodeModel? targetNode = link.Target?.Model as TableNodeModel;
+                BaseNodeModel? sourceNode = link.Source?.Model as BaseNodeModel;
+                BaseNodeModel? targetNode = link.Target?.Model as BaseNodeModel;
 
                 // Only establish a QuikGraph edge if both sides resolve to true structural database nodes
                 if (sourceNode != null && targetNode != null)
                 {
-                    quikGraph.AddEdge(new Edge<TableNodeModel>(sourceNode, targetNode));
+                    quikGraph.AddEdge(new Edge<BaseNodeModel>(sourceNode, targetNode));
                 }
             }
 
             // 2. PREPARE THE LAYOUT CONTEXT FOR GRAPHSAPE
             var positions = diagram.Nodes.ToDictionary(
-                node => (TableNodeModel)node,
+                node => (BaseNodeModel)node,
                 node => new GraphShape.Point(node.Position.X, node.Position.Y)
             );
 
             var sizes = diagram.Nodes.ToDictionary(
-                node => (TableNodeModel)node,
+                node => (BaseNodeModel)node,
                 node => new GraphShape.Size(node.Size?.Width ?? 100, node.Size?.Height ?? 40)
             );
 
-            var context = new LayoutContext<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>(
+            var context = new LayoutContext<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>>(
                 quikGraph,
                 positions,
                 sizes,
@@ -66,7 +66,7 @@ namespace JEO3.Diagrams
                 PositionMode = parameters.PositionMode
             };
 
-            var factory = new StandardLayoutAlgorithmFactory<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>();
+            var factory = new StandardLayoutAlgorithmFactory<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>>();
             var algorithm = factory.CreateAlgorithm("Sugiyama", context, parametersNew);
 
             await ComputeQueryNodeAlgorithm(algorithm);
@@ -76,7 +76,7 @@ namespace JEO3.Diagrams
             {
                 foreach (var kvp in algorithm.VerticesPositions)
                 {
-                    TableNodeModel uiComponentNode = kvp.Key;
+                    BaseNodeModel uiComponentNode = kvp.Key;
                     GraphShape.Point calculatedCoord = kvp.Value;
 
                     // SetPosition maps natively to Blazor.Diagrams 3.0 layout updates

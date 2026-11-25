@@ -4,6 +4,7 @@
     {
         DateTime Timestamp { get; set; }
         int SessionId { get; }
+        long DeadlockEventId { get; set; }
         string LoginName { get; }
         string HostName { get; }
         string ProgramName { get; }

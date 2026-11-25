@@ -2,7 +2,7 @@
 
 @if (Click.HasDelegate == false)
 {
-    <span class="vs-icon-container @(Class)" style="display: inline-block; width: @(Width)px; height: @(Height)px;">
+    <span class="vs-icon-container @(Class)" style="display: inline-block; width: @(Width)px; height: @(Height)px;" onclick="@Click">
         <img src="@FilePath" width="@Width" height="@Height"
             style="@(Style);object-fit: contain; pointer-events: none;"
             alt="@Name icon" />
@@ -10,7 +10,7 @@
 }
 else
 {
-    <span class="vs-icon-container @(Class)" style="display: inline-block; width: @(Width)px; height: @(Height)px;">
+    <span class="vs-icon-container @(Class)" style="display: inline-block; width: @(Width)px; height: @(Height)px;" onclick="@Click">
         <img src="@FilePath" width="@Width" height="@Height"
              style="@(Style);object-fit: contain; cursor: pointer;"
              alt="@Name icon" />

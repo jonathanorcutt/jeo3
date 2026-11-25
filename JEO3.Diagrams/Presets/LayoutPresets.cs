@@ -1,4 +1,6 @@
-﻿namespace JEO3.Diagrams
+﻿using GraphShape.Algorithms.Layout;
+
+namespace JEO3.Diagrams
 {
     public static class LayoutPresets
     {
@@ -52,15 +54,18 @@
             // Fallback safety infrastructure mapping
             return shape switch
             {
-                GraphLayoutShape.Sugiyama => new SugiyamaParameters(),
-                GraphLayoutShape.LinLog => new LinLogParameters(),
-                GraphLayoutShape.KamadaKawai => new KkParameters(),
+                GraphLayoutShape.CircularStar => new CircleStarParameters(),
+                GraphLayoutShape.EntityRelation => new ERParameters(),
+                GraphLayoutShape.FruchtermanReingold => new FruchtermanReingoldParameters(),
+                GraphLayoutShape.FruchtermanReingoldBounded => new FruchtermanReingoldParameters(),
                 GraphLayoutShape.ISOM => new IsomParameters(),
+                GraphLayoutShape.KamadaKawai => new KkParameters(),
+                GraphLayoutShape.LinLog => new LinLogParameters(),
+                GraphLayoutShape.Random => new RandomParameters(),
+                GraphLayoutShape.Sugiyama => new SugiyamaParameters(),
                 GraphLayoutShape.TreeSimple => new TreeSimpleParameters(),
                 GraphLayoutShape.TreeDouble => new TreeDoubleParameters(),
                 GraphLayoutShape.TreeBallon => new TreeBalloonParameters(),
-                GraphLayoutShape.Random => new RandomParameters(),
-                //GraphLayoutShape.EntityRelation => new ERParameters(),
                 _ => new FruchtermanReingoldParameters()
             };
         }

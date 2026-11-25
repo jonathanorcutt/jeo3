@@ -4,7 +4,6 @@ namespace JEO3.Engine.Models
 {
     public sealed class FlatStoredProcedure : FlatObject
     {
-        // Parameters
         [JsonInclude]
         public int OrdinalPosition { get; private set; }
         [JsonInclude]
@@ -27,8 +26,6 @@ namespace JEO3.Engine.Models
         public string? DefaultValue { get; private set; }
         [JsonInclude]
         public string? Identifier { get; private set; }
-
-        // Definition
         [JsonInclude]
         public string DefinitionName { get; private set; }
         [JsonInclude]
@@ -40,25 +37,15 @@ namespace JEO3.Engine.Models
         [JsonInclude]
         public bool IsExecutionReplicated { get; private set; }
         [JsonInclude]
-        // You can join with sys.sql_modules to get the actual definition/text
         public string Definition { get; private set; }
         [JsonInclude]
         public byte[]? DefinitionHash { get; private set; }
 
-        public static IReadOnlyList<FlatStoredProcedure> Create(
-            IEnumerable<FlatStoredProcedureDefinition> definitions,
-            IEnumerable<FlatStoredProcedureParameter> parameters)
+        public static IReadOnlyList<FlatStoredProcedure> Create(IEnumerable<FlatStoredProcedureDefinition> definitions, IEnumerable<FlatStoredProcedureParameter> parameters)
         {
-            return definitions.GroupJoin(
-                parameters,
-                d => d.ObjectId,
-                p => p.ObjectId,
-                (definition, paramGroup) => new { definition, paramGroup })
-            .SelectMany(
-                x => x.paramGroup.DefaultIfEmpty(), // Performs the Left Join behavior
-                (x, parameter) => new FlatStoredProcedure
+            return definitions.GroupJoin( parameters, d => d.ObjectId, p => p.ObjectId, (definition, paramGroup) => new { definition, paramGroup })
+            .SelectMany(x => x.paramGroup.DefaultIfEmpty(), (x, parameter) => new FlatStoredProcedure
                 {
-                    // Parent Procedure Info (Always populated)
                     ObjectId = x.definition.ObjectId,
                     DefinitionName = x.definition.Name,
                     FullName = x.definition.FullName,
@@ -70,8 +57,6 @@ namespace JEO3.Engine.Models
                     IsAutoExecuted = x.definition.IsAutoExecuted,
                     IsExecutionReplicated = x.definition.IsExecutionReplicated,
                     Definition = x.definition.Definition,
-
-                    // Parameter Info (Uses null-conditional operator to handle empty parameters safely)
                     Name = parameter?.Name,
                     OrdinalPosition = parameter?.OrdinalPosition ?? 0,
                     DataType = parameter?.DataType,
@@ -84,9 +69,7 @@ namespace JEO3.Engine.Models
                     IsReadOnly = parameter?.IsReadOnly ?? false,
                     DefaultValue = parameter?.DefaultValue,
                     DefinitionHash = x.definition.DefinitionHash,
-                    // Identifier = parameter.i
-                })
-            .ToList();
+                }).ToList();
         }
     }
 }

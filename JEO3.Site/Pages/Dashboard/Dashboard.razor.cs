@@ -1,22 +1,29 @@
 using System.Data;
 using System.Diagnostics;
+using System.Reflection;
 using System.Text;
 using JEO3.Code;
+using JEO3.Compiler;
 using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Extensions;
 using JEO3.Generation;
+using JEO3.Generation.DDL;
 using JEO3.Generation.Models;
 using JEO3.Logging;
 using JEO3.Providers;
 using JEO3.Providers.Extensions;
 using JEO3.Schema;
+using JEO3.Site.Components;
+using JEO3.Site.Components.Charting;
 using JEO3.Site.Extensions;
 using JEO3.Site.Infrastructure;
 using JEO3.Site.Models;
+using JEO3.Site.Pages.Dashboard.Models;
 using JEO3.Site.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using PanoramicData.ECharts;
 using Radzen;
 using Radzen.Blazor;
 
@@ -26,69 +33,67 @@ namespace JEO3.Site.Dashboard
     {
         #region Properties
 
-        // Test References
-        private const string defaultSelectedTableName = "salesorderdetail"; // AW2025
-        private const string defaultConnectionStringName = "adventureworks"; // enterprisetorture, adventureworks, sportsdb, graphtorture, graphintelligence, monitor, wwi
-
         [Parameter]
         [SupplyParameterFromQuery]
         public string? View { get; set; } = "";
-
         [Inject] private IJSRuntime JS { get; set; }
         [Inject] private DialogService DialogService { get; set; }
         [Inject] private NavigationManager UriHelper { get; set; }
         [Inject] private WSWorkspace W { get; set; } = new();
         [Inject] private ConnectionService ConnectionService { get; set; }
         [Inject] private ISchemaCacheService SchemaService { get; set; }
-
-        // Splitter Refs - Didnt Force Expansion Correction
-        private RadzenSplitter outerSplitter;
-        private RadzenSplitter innerSplitter;
+        [Inject] private IMonitorChartDataService DataService { get; set; } = default!;
+        [Inject] private LoadProgress Progress { get; set; }
 
         // Components
-        private DashboardTopBar dashboardTopBar;
+        private RadzenSplitter outerSplitter;
+        private RadzenSplitter innerSplitter;
         private QueryEditor queryEditor;
         private DiagramViewerDatabase diagramViewer;
         private DiagramViewerJarvis diagramViewer2;
-
-        // Tab Indexes
-        private int selectedEntitiesNavTabIndex = 0;
+        private DiagramViewerCLR diagramViewer3;
+        private CubeSchema3D _cubesSchema;
+        private CubeTables3D _cubesTables;
+        private Landing _landing;
 
         // Flags
-        private bool _isDisposed { get; set; }
         private bool _rendered { get; set; }
 
         // Charts
-        private List<ITable> treeTables = new();
-        [Inject] IMonitorChartDataService DataService { get; set; } = default!;
-        private bool _started;
+        private List<ITable> _treeTables { get; set; } = new();
+        private Assembly _assembly { get; set; }
+
+        // Default Database Properties 
+        private const string _defaultSelectedTableName = "salesorderdetail"; // AW2025
+        private const string _defaultConnectionStringName = "adventureworks"; // enterprisetorture, adventureworks, sportsdb, graphtorture, graphintelligence, monitor, wwi
+
         #endregion
 
         #region Initialization
-
         protected override async Task OnInitializedAsync()
         {
             W.OnMainLayoutStateChanged += OnGlobalWorkspaceUpdated;
+            // Weights are relative. These are guesses: run once, read the "[load]" lines in the Output window, then use the real milliseconds.
+            Progress.Begin(("Checking Connections", 1), ("Loading Database Metadata", 4), ("Generating Schema Metrics", 4), ("Generating CLR Assembly", 3), ("Hooking Up API", 1));
+            await Task.Yield(); // lets the modal render at 0% before any heavy work starts
 
-            // Primary Connection String
+            // Stage 1: connections
+            Progress.Report("Checking Connections", 0, "Validating connection settings");
             if (System.Configuration.ConfigurationManager.ConnectionStrings.Count == 0) throw new Exception("Exception: No Connection Strings.");
-            var defaultConn = ConnectionService.ConnectionSettings.FirstOrDefault(v => v.Name.ToLower() == (View ?? defaultConnectionStringName).ToLower());
+            var defaultConn = ConnectionService.ConnectionSettings.FirstOrDefault(v => v.Name.ToLower() == (View ?? _defaultConnectionStringName).ToLower());
             var prov = defaultConn?.ToDatabaseProvider();
-            if (prov == null)
-            {
-                UriHelper.NavigateTo("/not-found");
-                return;
-            }
+            if (prov == null) { Progress.Complete(); UriHelper.NavigateTo("/not-found"); return; } // never leave progress active on an early exit
+            Progress.Report("Checking Connections", 1, defaultConn!.Name);
 
             try
             {
-                // Validation
-                // Load Context :)
-                var context = await SchemaService.GetDatabaseSchemaAsync(prov);
-                W.LoadSchemaContext(context, prov);
+                // Set Default View
+                await SetCurrentView(NavType.Overview, NavViewType.Landing);
 
-                // Populate tables
-                await PopulateDatabarsGrids();
+                // Stages 2-4. StageAsync reports the start, yields so the UI paints it, runs the work, reports the end, and traces the time.
+                await Progress.StageAsync("Loading Database Metadata", async () => { var context = await SchemaService.GetDatabaseSchemaAsync(prov); W.LoadSchemaContext(context, prov); }, "Reading schema");
+                await Progress.StageAsync("Generating Schema Metrics", async () => await PopulateDatabarsGrids());
+                await Progress.StageAsync("Generating CLR Assembly", LoadCLRAssembly); // was fire-and-forget: it has no awaits inside, so it already ran inline, but now it's awaited and honest
             }
             catch (Exception ex)
             {
@@ -99,18 +104,22 @@ namespace JEO3.Site.Dashboard
         {
             if (firstRender)
             {
+                // Stage 5: the rest of the startup lives here because it needs the first render to have happened
+                Progress.Report("Hooking Up API", 0, "Selecting default table");
                 try
                 {
                     var defaultTbl = W.UI.Grids.Core.Tables.FirstOrDefault();
                     // Send Some Data To The Data Display Tab
-                    ITable? tbl = W.UI.Grids.Core.Tables.FirstOrDefault(v => v.Name.ToLower() == defaultSelectedTableName) ?? defaultTbl;
+                    ITable? tbl = W.UI.Grids.Core.Tables.FirstOrDefault(v => v.Name.ToLower() == _defaultSelectedTableName) ?? defaultTbl;
 
                     // AW Only
                     if (tbl != null)
                     {
                         await SelectedTableChanged(tbl);
-                        //await InvokeAsync(StateHasChanged);
                     }
+
+                    // Set Monaco Theme
+                    await this.SetTheme();
                 }
                 catch (Exception ex)
                 {
@@ -119,19 +128,33 @@ namespace JEO3.Site.Dashboard
                 finally
                 {
                     Trace.WriteLine($"DASHBOARD LOADED!");
+                    Progress.Report("Hooking Up API", 0.5, "Starting data service");
                     await DataService.EnsureStartedAsync();
-                    Trace.WriteLine($"DataService LOADED!");
-                    _started = true;
-
+                    Progress.Complete();
+                    await Task.Delay(250); // optional: lets the user actually see 100% before the modal goes away
                     _rendered = true;
-                    StateHasChanged();
+                    await InvokeAsync(StateHasChanged);
                 }
             }
         }
 
+        private async Task LoadCLRAssembly()
+        {
+            try
+            {
+                var settings = new CodeGenerationSettings() { IncludeTableKeyAttributes = true, IncludeParentNavigationProperties = true, IncludeParentNavigationPropertyAttribute = true };
+                var ctxGen = new CodeContextGenerator(W.Context, W.Result.Databars.Results, settings);
+                var code = ctxGen.Generate();
+
+                _assembly = new CodeCompiler().Compile(code);
+            }
+            catch (Exception ex)
+            {
+                await ExceptionUtility.LogExceptionAsync(ex);
+            }
+        }
         public void Dispose()
         {
-            _bobTimer?.Dispose();
             if (W != null)
             {
                 W.OnMainLayoutStateChanged -= OnGlobalWorkspaceUpdated;
@@ -140,11 +163,41 @@ namespace JEO3.Site.Dashboard
 
         #endregion
 
+        #region Monaco
+
+        private async Task SetTheme()
+        {
+            var as400Theme = GetTheme();
+
+            // Define the theme payload in JS and force the switch
+            await JS.InvokeVoidAsync("monacoInterop.defineAndSetTheme", "as400", as400Theme);
+        }
+
+        private MonacoThemeData GetTheme()
+        {
+            return new MonacoThemeData
+            {
+                Base = "vs-dark",
+                Inherit = true,
+                Colors = new Dictionary<string, string>
+                {
+                    { "editor.background", "#000000" },
+                    { "editor.foreground", "#00FF00" },
+                    { "editorCursor.foreground", "#00FF00" },
+                    { "editor.lineHighlightBackground", "#000000" }
+                },
+                Rules = new List<MonacoTokenRule>
+                {
+                    new MonacoTokenRule { Token = "", Foreground = "00FF00" }
+                }
+            };
+        }
+
+        #endregion
+
         #region Global Events
         private async void OnGlobalWorkspaceUpdated()
         {
-            if (_isDisposed) return;
-
             await SelectedTableChanged(W.SelectedTable);
             await InvokeAsync(StateHasChanged);
         }
@@ -173,38 +226,39 @@ namespace JEO3.Site.Dashboard
 
                 // If Selected Table Has Changed, Reset the options so we dont go berserk if this is a highly connected table
                 var selectedTableChanged = W.SelectedTable == null || selectedTable != W.SelectedTable;
-                if (selectedTableChanged)
-                {
-                    // W.UI.Grids.ActiveConstraints?.Clear();
-                }
 
                 // Run Engine
                 var options = W.UI.Settings.ToGenerationOptions(W.UI.Grids.ActiveConstraints);
                 var gen = new DiagramDrivenGraphGenerator();
-                var jarvisResult = gen.Generate(selectedTable, options);
-                if (jarvisResult == null) return;
 
                 // Set Database Result here - Other components / charts reference it.
                 // And with main vertical nav tab control rendermode set to Server...
                 // Doesnt reload diagram in component until Diagram tab opened. Revisit...
                 W.Result.DiagramResultDatabase = await Task.Run(() => gen.Generate(selectedTable, options));
 
-                jarvisResult.Coverage = CoverageCalculator.CalculateCoverage(selectedTable, W.Context.Tables, W.Context.Relations);
-                W.Result.QueryEditorResult = jarvisResult;
-                W.UI.Grids.ActiveConstraints = jarvisResult.ExecutionNodes.ToGraphRelationConstraintList();
-
-                if (W.UI.Appearance.IsMonacoEditorReady && W.UI.Appearance.IsSchemaLoaded)
+                if (W.UI.Appearance.IsSchemaLoaded)
                 {
-                    if (diagramViewer != null)
+                    if (diagramViewer != null && W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
                     {
                         await diagramViewer.ReloadDiagram(selectedTable, options);
                     }
-                    if (diagramViewer2 != null)
+                    if (diagramViewer3 != null && W.UI.Nav.SelectedView == NavViewType.ClrDiagram)
+                    {
+                        await diagramViewer3.ReloadDiagram();
+                    }
+                    if (diagramViewer2 != null && W.UI.Nav.SelectedView == NavViewType.NodeDiagram)
                     {
                         await diagramViewer2.ReloadDiagram(selectedTable, options);
                     }
-                    if (queryEditor != null)
+                    if (queryEditor != null && W.UI.Appearance.IsMonacoEditorReady && W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
                     {
+                        gen = new DiagramDrivenGraphGenerator();
+                        var jarvisResult = gen.Generate(selectedTable, options);
+                        if (jarvisResult == null) return;
+                        jarvisResult.Coverage = CoverageCalculator.CalculateCoverage(selectedTable, W.Context.Tables, W.Context.Relations);
+                        W.Result.QueryEditorResult = jarvisResult;
+                        W.UI.Grids.ActiveConstraints = jarvisResult.ExecutionNodes.ToGraphRelationConstraintList();
+
                         await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
                     }
                     //+"\r\n\r\n" + "-- GPT: " + selectedTable.Name + "\r\n\r\n--" + string.Join("\r\n", jarvisResult.Tracker.Events.OrderBy(v => v.Timestamp).Select(v => $"-- Time: {v.Timestamp.ToShortTimeString()} - Depth: {v.Depth} Direction: {v.Direction} From: {v.FromTableId} To: {v.ToTableId} Relation: {v.RelationId} Reason: {v.Reason}").ToList()));
@@ -221,42 +275,15 @@ namespace JEO3.Site.Dashboard
                     W.UI.Appearance.IsQueryBusy = false;
                     var nodeCount = W.Result.QueryEditorResult?.ExecutionNodes?.Count;
                     const int limit = 300;
-                    if (nodeCount > limit)
+                    if (nodeCount > limit && W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
                     {
                         await DialogService.Confirm($"You are getting close to the pre-defined traversal limits ({nodeCount} / {limit} nodes). Proceed with caution", "WARNING!");
                     }
                 }
 
-                await SelectTop1000(selectedTable);
+                //await SelectTop1000(selectedTable);
                 W.NotifyDashboardStateChanged();
                 StateHasChanged();
-            }
-        }
-        private async Task SelectTop1000(ITable selectedTable)
-        {
-            try
-            {
-                if (W.UI.Tabs.Tabs.Any(v => v.TableName == selectedTable.Name)) { return; }
-                if (string.IsNullOrWhiteSpace(selectedTable.SchemaName) || string.IsNullOrWhiteSpace(selectedTable.Name)) return;
-                var query = $"{SQLConstants.SelectTop1000} X.* FROM [{selectedTable.SchemaName}].[{selectedTable.Name}] X";
-                if (W.SelectedTable == null) { return; }
-
-                W.UI.Appearance.IsQueryBusy = true;
-
-                var dt = await W.Context.Provider.GetDataTable(query);
-                if (dt == null) { return; }
-
-                var tabId = this.W.UI.Tabs.NextTabId++;
-                await CreateNewQueryResultsTab(dt, tabId, selectedTable);
-            }
-            catch (Exception ex)
-            {
-                await ExceptionUtility.LogExceptionAsync(ex);
-            }
-            finally
-            {
-                W.UI.Appearance.IsQueryBusy = false;
-                await InvokeAsync(StateHasChanged);
             }
         }
         #endregion
@@ -269,46 +296,44 @@ namespace JEO3.Site.Dashboard
 
             try
             {
-                const int upLimit = 3;
-                const int downLimit = 3;
-                int idx = 0;
-                Parallel.ForEach(W.Context.Tables, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, async (tbl) =>
+                var tables = W.Context.Tables.Where(t => t.Columns.Any(c => !c.IsIdentity && !c.IsComputed)).ToList();
+                if (tables.Count < 2) { return; }
+
+                int completed = 0;
+                var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = 4 };
+
+                await System.Threading.Tasks.Parallel.ForEachAsync(tables, parallelOptions, async (tbl, token) =>
                 {
-                    idx++;
-                    int pctCompleted = (int)(((double)(idx) / (double)(W.Context.Tables.Count)) * 100);
-                    W.Observation.Traffic.CurrentTable = tbl.SchemaName + "." + tbl.Name;
-                    W.Observation.Traffic.PercentCompleted = pctCompleted + "%";
-                    W.NotifyDashboardStateChanged();
+                    int current = Interlocked.Increment(ref completed);
+                    int pctCompleted = (int)((double)current / tables.Count * 100);
+                    W.Observation.Traffic.CurrentTable = $"{tbl.SchemaName}.{tbl.Name}";
+                    W.Observation.Traffic.PercentCompleted = $"{pctCompleted}%";
+                    await InvokeAsync(StateHasChanged);
 
-                    for (var up = 1; up < upLimit; up++)
+                    // Pick a partner table (preferably linked via FK, or adjacent in list) to create an A->B vs B->A lock cycle
+                    var partner = tables[(current) % tables.Count];
+
+                    // Run two opposing workers simultaneously on (tbl, partner) and (partner, tbl)
+                    var workerA = TriggerCrossTableLockCycleAsync(tbl, partner);
+                    var workerB = TriggerCrossTableLockCycleAsync(partner, tbl);
+
+                    // Optional: Concurrent schema/index contention alongside DML transactions
+                    var indexWorker = Task.Run(() =>
                     {
-                        for (var down = 1; down < downLimit; down++)
+                        var idx = tbl.Indexes.FirstOrDefault();
+                        if (idx != null)
                         {
-                            var options = W.UI.Settings.ToGenerationOptions(new List<GraphRelationConstraint>(), GenerationMethod.PlanDrivenExecution);
-                            options.Traversal.LevelsUp = up;
-                            options.Traversal.LevelsDown = down;
-                            options.Retrieval.RootSelectPolicy = TableSelectPolicy.AllColumns;
-                            options.Retrieval.JoinSelectPolicy = TableSelectPolicy.AllColumns;
-                            options.Traversal.PreventRootTypeRecursion = true;
-                            pctCompleted = (int)(((double)(up * down) / (double)(upLimit * downLimit)) * 100);
-                            W.Observation.Traffic.PercentCompleted = pctCompleted + "%";
-                            await InvokeAsync(StateHasChanged);
-
-                            Parallel.ForEach(tbl.Indexes, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, (index) =>
+                            try
                             {
-                                string script = $"ALTER INDEX {index.Name} ON {tbl.SchemaName}.{tbl.Name} REBUILD WITH (ONLINE = ON);";
-                                W.Context.Provider.ExecuteNonQuery(script);
-                            });
-
-                            var gen = new PlanDrivenQueryGenerator();
-                            var result = gen.Generate(tbl, options);
-                            var dt = await W.Context.Provider.GetDataTable(result.GeneratedQuery);
-                            if (dt == null)
-                            {
-                                await Task.Delay(1250);
+                                // Offline rebuild acquires Sch-M lock, colliding with active DML locks
+                                string ddl = $"ALTER INDEX [{idx.Name}] ON [{tbl.SchemaName}].[{tbl.Name}] REBUILD;";
+                                W.Context.Provider.ExecuteNonQuery(ddl);
                             }
+                            catch { /* Expected deadlock victim (Error 1205) or lock timeout */ }
                         }
-                    }
+                    }, token);
+
+                    await Task.WhenAll(workerA, workerB, indexWorker);
                 });
             }
             catch (Exception ex)
@@ -319,6 +344,42 @@ namespace JEO3.Site.Dashboard
             {
                 W.Observation.Traffic.IsRunning = false;
                 await InvokeAsync(StateHasChanged);
+            }
+        }
+        private async Task TriggerCrossTableLockCycleAsync(ITable first, ITable second)
+        {
+            // Build a harmless self-assignment UPDATE on an existing column so no data is corrupted
+            var col1 = first.Columns.FirstOrDefault(c => !c.IsIdentity && !c.IsComputed && !c.IsPrimaryKey);
+            var col2 = second.Columns.FirstOrDefault(c => !c.IsIdentity && !c.IsComputed && !c.IsPrimaryKey);
+            if (col1 == null || col2 == null) { return; }
+
+            string deadlockSql = $@"
+        SET DEADLOCK_PRIORITY NORMAL;
+        BEGIN TRY
+            BEGIN TRAN;
+            UPDATE TOP (1) [{first.SchemaName}].[{first.Name}] WITH (UPDLOCK, ROWLOCK)
+            SET [{col1.Name}] = [{col1.Name}];
+
+            WAITFOR DELAY '00:00:01';
+
+            UPDATE TOP (1) [{second.SchemaName}].[{second.Name}] WITH (UPDLOCK, ROWLOCK)
+            SET [{col2.Name}] = [{col2.Name}];
+
+            COMMIT TRAN;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+            -- Swallow Error 1205 (Deadlock Victim) so traffic generator keeps hammering
+            IF ERROR_NUMBER() <> 1205 THROW;
+        END CATCH;";
+
+            try
+            {
+                await W.Context.Provider.GetDataTable(deadlockSql);
+            }
+            catch
+            {
+                // Expected when SQL Server kills this session as the deadlock victim
             }
         }
         #endregion
@@ -333,13 +394,17 @@ namespace JEO3.Site.Dashboard
             await W.Result.Databars.Populate();
 
             // Treemap
-            treeTables = W.Context.Tables.ToList();
+            _treeTables = W.Context.Tables.ToList();
         }
-        private async Task OnDrillDownTableSelected(object x)
+
+        private async Task DrillDownTableSelected(object x)
         {
             if (typeof(int).IsAssignableFrom(x?.GetType()) == false) { return; }
             var table = W.UI.Grids.Core.Tables.FirstOrDefault(v => v.ObjectId == (int)x);
-            await SelectedTableChanged(table);
+            if (table != null)
+            {
+                await SelectedTableChanged(table);
+            }
         }
         private async Task HandleTableGridDrillDown((object? Id, string? Name) args)
         {
@@ -353,6 +418,80 @@ namespace JEO3.Site.Dashboard
             if (table == null) { return; }
             W.SelectTable(table);
             await this.SelectedTableChanged(table);
+        }
+        #endregion
+
+        #region Navigation
+        private async Task SetCurrentCategory(NavType type)
+        {
+            W.UI.Nav.SelectedCategory = type;
+        }
+        private async Task SetCurrentView(NavViewType viewType)
+        {
+            await CheckGraphDestroyOrReInit(viewType);
+
+            if (W.UI.Nav.ViewInitializedStates[viewType] == false)
+            {
+                W.UI.Nav.ViewInitializedStates[viewType] = true;
+            }
+            W.UI.Nav.SelectedView = viewType;
+            W.UI.Nav.ShowObjectExplorerPane = WSNavState.ShouldShowObjectExplorer(viewType);
+        }
+        private async Task SetCurrentView(NavType type, NavViewType viewType)
+        {
+            await SetCurrentCategory(type);
+            await SetCurrentView(viewType);
+        }
+        private async Task CheckGraphDestroyOrReInit(NavViewType viewType)
+        {
+            if (W.UI.Nav.SelectedView == NavViewType.Landing && viewType != NavViewType.Landing
+                && W.UI.Nav.ViewInitializedStates[NavViewType.Landing] == true && _landing?.CubesTables?.IsPaused == false)
+            {
+                _landing?.CubesTables?.DestroyGraph();
+            }
+            else if (W.UI.Nav.SelectedView != NavViewType.Landing && viewType == NavViewType.Landing
+                && W.UI.Nav.ViewInitializedStates[NavViewType.Landing] == true && _landing?.CubesTables?.IsPaused == true)
+            {
+                _landing?.CubesTables?.BuildCubeTreeAsync();
+            }
+
+            if (W.UI.Nav.SelectedView == NavViewType.Cube3DSchema && viewType != NavViewType.Cube3DSchema
+                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DSchema] == true && _cubesSchema?.IsPaused == false)
+            {
+                _cubesSchema?.DestroyGraph();
+            }
+            else if (W.UI.Nav.SelectedView != NavViewType.Cube3DSchema && viewType == NavViewType.Cube3DSchema
+                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DSchema] == true && _cubesSchema?.IsPaused == true)
+            {
+                _cubesSchema?.BuildCubeGraphAsync();
+            }
+
+            if (W.UI.Nav.SelectedView == NavViewType.Cube3DTables && viewType != NavViewType.Cube3DTables
+                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DTables] == true && _cubesTables?.IsPaused == false)
+            {
+                _cubesTables?.DestroyGraph();
+            }
+            else if (W.UI.Nav.SelectedView != NavViewType.Cube3DTables && viewType == NavViewType.Cube3DTables
+                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DTables] == true && _cubesTables?.IsPaused == true)
+            {
+                _cubesTables?.BuildCubeTreeAsync();
+            }
+        }
+        private async Task LandingNavigate((NavType, NavViewType) type)
+        {
+            if (type.Item2 == NavViewType.ObjectExplorer)
+            {
+                W.UI.Nav.ShowObjectExplorerPane = true;
+                StateHasChanged();
+            }
+            else if (type.Item2 == NavViewType.QueryGeneration)
+            {
+                await this.SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram);
+            }
+            else
+            {
+                await this.SetCurrentView(type.Item1, type.Item2);
+            }
         }
         #endregion
 
@@ -379,38 +518,6 @@ namespace JEO3.Site.Dashboard
                 "-- " + Environment.NewLine + idxGen + Environment.NewLine;
             await queryEditor.UpdateEditorQuery(content);
         }
-        private async Task GenerateAllTableClassesToEditor()
-        {
-            var classesString = string.Empty;
-            foreach (var table in W.Context.Tables)
-            {
-                var result = W.Result.Databars.Results.FirstOrDefault(v => v.Tracker.Root.Table.ObjectId == table.ObjectId);
-                if (result == null) { continue; }
-                var clsGenerator = new TableCodeGenerator(W.Context, table, "JEO3", false);
-                classesString += clsGenerator.GenerateTableCode(result) + Environment.NewLine + Environment.NewLine;
-            }
-            await queryEditor.UpdateEditorQuery(classesString);
-        }
-        private async Task GenerateDbContextToEditor()
-        {
-            var ctxString = string.Empty;
-            var ctxGen = new ContextCodeGenerator(W.Context.Provider, "");
-            await ctxGen.GenerateCode();
-            await queryEditor.UpdateEditorQuery(ctxString);
-        }
-        private async Task GenerateTableClassToEditor()
-        {
-            if (W.Result.QueryEditorResult.Metrics == null)
-            {
-                var options = W.UI.Settings.ToGenerationOptions();
-                var gen = new DiagramDrivenGraphGenerator();
-                W.Result.QueryEditorResult = gen.Generate(W.SelectedTable, options);
-            }
-
-            var clsGenerator = new TableCodeGenerator(W.Context, W.SelectedTable, "JEO3", false);
-            var clsDef = clsGenerator.GenerateTableCode(W.Result.QueryEditorResult) + Environment.NewLine;
-            await queryEditor.UpdateEditorQuery(clsDef);
-        }
         private async Task ArchiveGeneratorSelected(GenerationMethod method)
         {
             var selectedTable = W.SelectedTable;
@@ -421,6 +528,9 @@ namespace JEO3.Site.Dashboard
 
             switch (method)
             {
+                case GenerationMethod.PlanDrivenExecution:
+                    jarvisResult = new PlanDrivenQueryGenerator().Generate(selectedTable, options);
+                    break;
                 case GenerationMethod.FullGraph:
                     jarvisResult = new FullGraphGenerator().Generate(selectedTable, options);
                     break;
@@ -437,7 +547,7 @@ namespace JEO3.Site.Dashboard
                     jarvisResult = new BacktrackingSymmetricGenerator().Generate(selectedTable, options);
                     break;
                 case GenerationMethod.JEO3:
-                    //jarvisResult = new JEO3Generator().Generate(selectedTable, options);
+                    jarvisResult = new JEO3Generator().Generate(selectedTable, options);
                     break;
                 default:
                     break;
@@ -445,13 +555,58 @@ namespace JEO3.Site.Dashboard
             if (jarvisResult == null) return;
             jarvisResult.Coverage = CoverageCalculator.CalculateCoverage(selectedTable, W.Context.Tables, W.Context.Relations);
             W.Result.QueryEditorResult = jarvisResult;
-            //W.UI.Grids.ActiveConstraints = jarvisResult.ExecutionNodes?.ToGraphRelationConstraintList() ?? [];
 
-            //if (W.UI.Settings.AutoGenerateDiagrams)
-            await diagramViewer.ReloadDiagram(selectedTable, options);
-            await diagramViewer2.ReloadDiagram(selectedTable, options);
+            if (diagramViewer != null)
+            {
+                await diagramViewer.ReloadDiagram(selectedTable, options);
+            }
+            if (diagramViewer2 != null)
+            {
+                await diagramViewer2.ReloadDiagram(selectedTable, options);
+            }
+            if (queryEditor != null)
+            {
+                await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
+            }
+        }
+        private async Task TreeObjectSelectedToEditor(string value)
+        {
+            if (queryEditor != null)
+            {
+                await queryEditor.UpdateEditorQuery(value);
+            }
+        }
+        private async Task GenerateAllTableClassesToEditor()
+        {
+            var classesString = string.Empty;
+            foreach (var table in W.Context.Tables)
+            {
+                var result = W.Result.Databars.Results.FirstOrDefault(v => v.Tracker.Root.Table.ObjectId == table.ObjectId);
+                if (result == null) { continue; }
+                var clsGenerator = new TableCodeGenerator(W.Context, table, new CodeGenerationSettings());
+                classesString += clsGenerator.GenerateTableCode(result) + Environment.NewLine + Environment.NewLine;
+            }
+            await queryEditor.UpdateEditorQuery(classesString);
+        }
+        private async Task GenerateDbContextToEditor()
+        {
+            var ctxString = string.Empty;
+            var ctxGen = new ContextCodeGenerator(W.Context.Provider);
+            await ctxGen.GenerateCode();
+            await queryEditor.UpdateEditorQuery(ctxString);
+        }
+        private async Task GenerateTableClassToEditor()
+        {
+            if (W.Result.QueryEditorResult.Metrics == null)
+            {
+                var options = W.UI.Settings.ToGenerationOptions();
+                var gen = new DiagramDrivenGraphGenerator();
+                W.Result.QueryEditorResult = gen.Generate(W.SelectedTable, options);
+            }
 
-            await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
+            var clsGenerator = new TableCodeGenerator(W.Context, W.SelectedTable, new CodeGenerationSettings());
+            var clsDef = clsGenerator.GenerateTableCode(W.Result.QueryEditorResult) + Environment.NewLine;
+            await queryEditor.UpdateEditorQuery(clsDef);
         }
         private async Task GenerateProcedureModels()
         {
@@ -502,43 +657,6 @@ namespace JEO3.Site.Dashboard
         }
         #endregion
 
-        #region Query Results Tabs
-        private async Task CreateNewQueryResultsTab(DataTable dt, int tabId, ITable selectedTable)
-        {
-            this.W.UI.Tabs.ResultColumns.Clear();
-
-            foreach (DataColumn column in dt.Columns)
-            {
-                this.W.UI.Tabs.ResultColumns.Add(column.ColumnName, typeof(string));
-            }
-
-            var cl = new Dictionary<string, Type>();
-            foreach (DataColumn col in dt.Columns)
-            {
-                cl.Add(col.ColumnName, col.DataType);
-            }
-
-            this.W.UI.Tabs.Tabs.Add(new DashboardUiTabItem
-            {
-                Id = tabId,
-                TableName = selectedTable.Name,
-                Title = dt.Rows.Count + $" - " + selectedTable.Name,
-                Icon = "fa-solid fa-database",
-                Columns = cl,
-                Rows = dt.AsEnumerable().Select((rw, i) =>
-                {
-                    var row = new Dictionary<string, object>();
-                    foreach (var column in this.W.UI.Tabs.ResultColumns)
-                    {
-                        row.Add(column.Key, rw[column.Key].ToString());
-                    }
-                    return row;
-                }).ToList()
-            });
-            this.W.UI.Tabs.SelectedIndex = this.W.UI.Tabs.Tabs.Count - 1;
-        }
-        #endregion
-
         #region Charts
         private static IReadOnlyList<string> MetricNames => GetTableCaps().Keys.ToList();
         private double GetContourNormalizedMetric(ITable t, string metric)
@@ -560,7 +678,6 @@ namespace JEO3.Site.Dashboard
 
             return Math.Min(1.0, raw / GetTableCaps()[metric]);
         }
-
         private static Dictionary<string, double> GetTableCaps()
         {
             return new()
@@ -579,86 +696,33 @@ namespace JEO3.Site.Dashboard
         }
         #endregion
 
-        #region Tab Groups
-        private async Task OnNavTabIndexChanged()
+        #region Splitters
+        private void OnSplitterCollapse(RadzenSplitterEventArgs args)
         {
-            W.UI.Nav.ExpandedGroupIndices.Add(WSNavGroupMap.GroupFor(W.UI.Nav.SelectedTabIndex));
-
-            try
+            if (args.PaneIndex == 0)
             {
-                await Task.Delay(50);
-                await JS.InvokeVoidAsync("resizeCharts");
-            }
-            catch (Exception ex)
-            {
-
+                W.UI.Nav.ShowObjectExplorerPane = false;
             }
         }
-        private void UpdateEntitiesNavTabChanged(int index)
-        {
-            selectedEntitiesNavTabIndex = index;
-        }
 
+        private void OnSplitterExpand(RadzenSplitterEventArgs args)
+        {
+            if (args.PaneIndex == 0)
+            {
+                W.UI.Nav.ShowObjectExplorerPane = true;
+            }
+        }
         #endregion
 
         #region Animations
-
         private async Task PacManimation()
         {
             if (W.UI.Appearance.IsSchemaLoaded && W.UI.Appearance.IsShowingPageLoadAsciiArt == false)
             {
-                await JS.InvokeVoidAsync("bob.play", "Rock");
-                await JS.InvokeVoidAsync("bob.play", "HopHigh");
-                await JS.InvokeVoidAsync("bob.play", "PanicLeft");
-                await JS.InvokeVoidAsync("bob.play", "GlitchRight");
-                await JS.InvokeVoidAsync("bob.play", "Lift");
-                await JS.InvokeVoidAsync("bob.play", "Fall");
-                await JS.InvokeVoidAsync("bob.play", "FloorIt");
-                await JS.InvokeVoidAsync("bob.play", "PanicLeft");
-                await JS.InvokeVoidAsync("bob.play", "HopLow");
-                await JS.InvokeVoidAsync("bob.play", "PanicLeft");
-                await JS.InvokeVoidAsync("bob.play", "HopMedium");
                 await JS.InvokeVoidAsync("bob.play", "JumpEscalation");
                 await JS.InvokeVoidAsync("bob.play", "NavigatorClimb");
             }
         }
-
-        #region Pac-Man Bob
-        // Pac-Man Bob
-        private System.Threading.Timer _bobTimer;
-        private string _bobStyle = "background-image: url('../img/pacman/pacman_ghost_gif.gif'); transition: all 0.5s ease;";
-        private void MakeBobWeird(object state)
-        {
-            // Goes in OnInitialized() - Start the timer to periodically trigger Bob's behaviors
-            //_bobTimer = new System.Threading.Timer(MakeBobWeird, null, 5000, 2000);
-
-            // Guard against calling state updates if the component is already disposing
-            if (_isDisposed) return;
-
-            var rand = new Random().Next(1, 8);
-
-            _bobStyle = rand switch
-            {
-                1 => "background-image: url('../img/pacman/pacman.gif'); transform: rotate(180deg);",
-                2 => "background-image: url('../img/pacman/pacman.gif'); transform: scaleX(3.0);",
-                3 => "background-image: none;",
-                4 => "background-image: url('../im/pacman/pacman.gif'); transform: translateX(120px); filter: hue-rotate(90deg);",
-                5 => "background-image: url('../im/pacman/pacman.gif'); transform: rotate(-180deg);filter: hue-rotate(90deg);translateX(120px);",
-                6 => "background-image: url('../im/pacman/pacman.gif'); transform: rotate(-100deg);filter: hue-rotate(-450deg);translateX(160px);",
-                7 => "background-image: url('../im/pacman/pacman.gif'); transform: rotate(30deg);filter: hue-rotate(70deg);translateX(-500px);",
-                _ => "background-image: url('../img/pacman/pacman.gif');"
-            };
-
-            InvokeAsync(() =>
-            {
-                if (!_isDisposed)
-                {
-                    StateHasChanged();
-                }
-            });
-        }
-        #endregion
-
         #endregion
     }
 }

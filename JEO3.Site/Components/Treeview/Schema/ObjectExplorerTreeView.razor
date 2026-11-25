@@ -1,0 +1,144 @@
+﻿@using JEO3.Schema
+
+@namespace JEO3.Site.Components.Treeview
+@inject IJSRuntime JS
+
+<div class="jeo-tree-search">
+    <input type="text" class="jeo-tree-search-input"
+           placeholder="Filter objects..."
+           @bind="_searchText"
+           @bind:event="oninput" />
+
+    @if (!string.IsNullOrWhiteSpace(_searchText))
+    {
+        <button type="button"
+                class="jeo-tree-search-clear"
+                title="Clear filter"
+                @onclick="ClearSearch">
+            ✕
+        </button>
+    }
+</div>
+
+<div class="jeo-tree" @ref="_treeRef">
+    @foreach (var item in Items)
+    {
+        <ObjectExplorerTreeNode Item="item"
+                     SelectedItem="SelectedItem"
+                     SearchTerm="@_searchText"
+                     OnClick="NodeClicked"
+                     OnContextMenu="NodeContextMenu" />
+    }
+</div>
+
+@if (_showContextMenu && _contextMenuItem != null)
+{
+    <div class="jeo-context-menu-backdrop"
+         @onclick="CloseContextMenu"
+         @oncontextmenu="CloseContextMenu"
+         @oncontextmenu:preventDefault="true">
+    </div>
+
+    <div @ref="_menuRef"
+         tabindex="-1"
+         class="jeo-context-menu"
+         style="@($"left:{_contextMenuX}px;top:{_contextMenuY}px")"
+         @onclick="CloseContextMenu"
+         @onkeydown="HandleMenuKeyDown">
+
+        @ContextMenuTemplate?.Invoke(_contextMenuItem)
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IEnumerable<IObject> Items { get; set; } = [];
+
+    [Parameter] public EventCallback<IObject> OnClick { get; set; }
+    [Parameter] public IObject? SelectedItem { get; set; }
+    [Parameter] public RenderFragment<IObject>? ContextMenuTemplate { get; set; }
+
+    private ElementReference _menuRef;
+    private ElementReference _treeRef;
+    private IObject? _contextMenuItem;
+    private double _contextMenuX;
+    private double _contextMenuY;
+    private bool _showContextMenu;
+    private bool _shouldFocusMenu;
+    private string _searchText = string.Empty;
+    private IObject? _lastScrolledItem;
+    private bool _pendingScroll;
+
+    private void ClearSearch() => _searchText = string.Empty;
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(SelectedItem, _lastScrolledItem))
+        {
+            _lastScrolledItem = SelectedItem;
+            _pendingScroll = SelectedItem != null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && SelectedItem != null)
+        {
+            await OnClick.InvokeAsync(SelectedItem);
+        }
+
+        if (_pendingScroll)
+        {
+            _pendingScroll = false;
+            try
+            {
+                // TODO
+                // await JS.InvokeVoidAsync("scrollJeoTreeSelectedIntoView", _treeRef);
+            }
+            catch { }
+        }
+        if (_shouldFocusMenu && _showContextMenu)
+        {
+            _shouldFocusMenu = false;
+            try
+            {
+                await _menuRef.FocusAsync();
+            }
+            catch { }
+        }
+    }
+
+    private async Task NodeClicked(IObject item)
+    {
+        SelectedItem = item;
+        _lastScrolledItem = item;
+        _pendingScroll = true;
+        CloseContextMenu();
+        await OnClick.InvokeAsync(item);
+    }
+
+    private async Task NodeContextMenu((IObject Item, MouseEventArgs Args) request)
+    {
+        SelectedItem = request.Item;
+        _contextMenuItem = request.Item;
+        _contextMenuX = request.Args.ClientX;
+        _contextMenuY = request.Args.ClientY;
+        _showContextMenu = true;
+        _shouldFocusMenu = true;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void CloseContextMenu()
+    {
+        _showContextMenu = false;
+        _contextMenuItem = null;
+    }
+
+    private void HandleMenuKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseContextMenu();
+        }
+    }
+}

@@ -2,8 +2,8 @@
     position: fixed;
     width: 30px;
     height: 30px;
-    right: 9px;
-    bottom: 19px;
+    right: 7px;
+    bottom: 5px;
     z-index: 999999;
     pointer-events: all;
     user-select: none;

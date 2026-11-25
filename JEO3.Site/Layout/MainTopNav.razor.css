@@ -1,3 +1,21 @@
+
+
+
+/* Nav Bar Green Horizontal Gradient */
+
+/*.navbar-right-colorpicker {
+    width: 45px;
+    height: 30px;
+    padding: 0px 3px 0px 3px;
+    border: 0.1px solid rgba(0, 134, 0, 1);
+    background: url("../img/theme/colorwheel.png") no-repeat !important;
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 40px 30px !important;
+    margin-right: 10px;
+}
+*/
 .large-checkbox .rz-chkbox-box {
     width: 32px;
     height: 32px;
@@ -13,16 +31,19 @@
     height: 38px !important;
     padding: 0px 0px 0px 0px;
     margin: 0px 0px 0px 0px;
+    border-bottom: 1px solid rgba(79, 209, 197, .45);
+    outline-offset: -1px;
 }
 
-/* moved from jeo3.css */
 .navbar-header-label {
     /*font-variant: small-caps;*/
-    font-weight: bold;
-    letter-spacing: 1.8px;
-    font-size: 20pt;
+    color: var(--rz-white);
+    font-weight: 800;
+    letter-spacing: 1.9px;
+    font-size: 18pt;
     font-family: UbuntuMonoBold, Consolas, system-ui, -apple-system, sans-serif;
     font-variant: small-caps;
+    margin-top:-1px;
 }
 
 .navbar-header-label-database {
@@ -38,130 +59,66 @@
     font-variant: small-caps;
     -webkit-background-clip: text;
     color: #ffeded4d !important;
-    margin-top: 5px;
+    margin-top: 2px;
     animation: insane-text 10s linear infinite;
     font-size: 12pt;
     letter-spacing: 0.85px;
 }
 
 
-.schema-nav-docs {
-    color: #d8dce8;
-    background: #10121b;
-    font-size: 0.86rem;
-}
-
-.schema-nav-hero {
-    display: grid;
-    grid-template-columns: minmax(145px, 0.7fr) minmax(0, 1.7fr);
-    gap: 1.25rem;
-    padding: 1.1rem;
-}
-
-.schema-nav-image {
-    min-width: 0;
-    align-self: start;
-    padding: 5px;
-    border: 1px solid #b52bff;
-    border-radius: 5px;
-    background: #090b12;
-    box-shadow: 0 0 15px #a020f025;
-}
-
-.schema-nav-screenshot {
-    display: block;
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-}
-
-.schema-nav-copy {
-    min-width: 0;
-}
-
-.schema-nav-eyebrow {
-    color: #8c91a8;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.13em;
-}
-
-    .schema-nav-eyebrow span {
-        color: #df4bff;
-    }
-
-.schema-nav-copy h3 {
-    margin: 0.65rem 0 0.35rem;
-    color: #f4f2ff;
-    font-size: 1.55rem;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-}
-
-.schema-nav-lead {
-    margin-bottom: 1.1rem;
-    color: #60e7ff;
-    font-size: 0.85rem;
-}
-
-.schema-nav-section {
-    margin-top: 0.85rem;
-    padding-left: 0.75rem;
-    border-left: 2px solid #373448;
-}
-
-    .schema-nav-section h4 {
-        margin: 0 0 0.3rem;
-        color: #df4bff;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.07em;
-    }
-
-    .schema-nav-section p {
-        margin: 0;
-        color: #b7bdce;
-        line-height: 1.5;
-    }
-
-.schema-nav-callout {
-    display: flex;
-    gap: 0.7rem;
-    margin-top: 1.15rem;
-    padding: 0.8rem;
-    border: 1px solid #34334a;
-    border-radius: 4px;
-    background: #191725;
-    color: #bfc4d5;
-    line-height: 1.5;
-}
-
-.schema-nav-mark {
-    color: #60e7ff;
-}
-
-.schema-nav-callout strong {
-    color: #60e7ff;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-}
-
-.schema-nav-footer {
-    display: flex;
+.github-admin-badge {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.8rem 1.1rem;
-    border-top: 1px solid #343044;
-    background: #0b0d14;
+    gap: 7px;
+    height: 25px !important;
+    padding: 3px 8px;
+    margin: 0px 15px 0px 15px;
+    border-radius: 6px;
+    background-color: #1a1f2c;
+    color: #ffffff !important;
+    font-family: "Consolas", "Monaco", monospace;
+    font-size: 8px;
+    font-weight: 500;
+    text-decoration: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    -webkit-animation: neon2 1.3s ease-in-out infinite alternate;
+    -moz-animation: neon2 1.3s ease-in-out infinite alternate;
+    animation: neon2 5s ease-in-out infinite alternate, horizontal-shake 0.5s ease-in-out;
 }
 
-    .schema-nav-footer > span {
-        color: #888da5;
-        font-size: 0.62rem;
-        font-weight: 700;
-        letter-spacing: 0.07em;
+    .github-admin-badge:hover {
+        background-color: #24292e;
+        /* Classic GitHub Dark */
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        border-color: rgba(255, 255, 255, 0.25);
+        animation: horizontal-shake 0.5s ease, neon1 0.5s ease-in-out infinite alternate;
     }
+
+    .github-admin-badge svg {
+        transition: transform 0.1s ease;
+    }
+
+    .github-admin-badge:hover svg {
+        transform: scale(1.15);
+    }
+
+.github-admin-badge-text {
+    font-size: 9pt;
+}
+
+.info-icon-btn {
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--rz-info);
+    margin: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
 
 @media (max-width: 560px) {
     .schema-nav-hero {
@@ -177,3 +134,4 @@
         max-width: 60%;
     }
 }
+

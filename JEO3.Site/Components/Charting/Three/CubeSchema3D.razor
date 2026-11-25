@@ -1,0 +1,246 @@
+@using System.Diagnostics
+@using JEO3.Site.Components.Icons
+@using JEO3.Site.Dashboard
+
+@namespace JEO3.Site.Components.Charting
+@inject IJSRuntime JSRuntime
+@inject WSWorkspace W
+@implements IAsyncDisposable
+
+<div class="dashboard-pane-container" @ref="graphPaneDiv">
+	<div class="dashboard-pane-titlebar-container">
+		<div class="dashboard-pane-titlebar">
+			<div class="titlebar-left-wrapper">
+				<span class="titlebar-text-bold">Scroll to Zoom. Click and Drag empty space to Pan. Click and Drag Cubes too!</span>
+			</div>
+			<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
+				<button type="button" class="dashboard-pane-titlebar-right-expand-button toggle-fullscreen-btn"
+						@onclick="@(async () => await TogglePaneExpansionFullScreen(graphPaneDiv))">
+					@if (W.UI.Appearance.IsPaneFullScreenResults)
+					{
+						<IconMinimize />
+					}
+					else
+					{
+						<IconMaximize />
+					}
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="dashboard-pane-body-container-scroll">
+		<div class="schema-query-container">
+			<div class="schema-query-color-controls">
+				<span>Node coloring</span>
+
+				<button class="@ColorModeClass("schema")"
+						@onclick='() => SetColorModeAsync("schema")'>
+					Schema
+				</button>
+
+				<button class="@ColorModeClass("depth")"
+						@onclick='() => SetColorModeAsync("depth")'>
+					Depth
+				</button>
+
+				<button class="@ColorModeClass("direction")"
+						@onclick='() => SetColorModeAsync("direction")'>
+					Direction
+				</button>
+
+				<span class="control-divider"></span>
+
+				<span>Spline</span>
+				<button class="@ToggleClass(_splineEnabled)"
+						@onclick="ToggleSplineAsync">
+					@(_splineEnabled ? "On" : "Off")
+				</button>
+
+				<span>Rounded</span>
+				<button class="@ToggleClass(_roundedEnabled)"
+						@onclick="ToggleRoundedAsync">
+					@(_roundedEnabled ? "On" : "Off")
+				</button>
+
+				<input type="range"
+					   min="0"
+					   max="1"
+					   step="0.05"
+					   @bind="_roundness"
+					   @bind:event="oninput"
+					   @bind:after="SetRoundnessAsync"
+					   disabled="@(!_roundedEnabled)" />
+			</div>
+			<div id="@_containerId" class="schema-cube-graph-3d" style="width: @(Width); height: @(Height); position:absolute; background-color:#0b0f14;">
+			</div>
+		</div>
+	</div>
+</div>
+
+@code {
+	#region Properties
+
+	[Parameter] public string Width { get; set; } = "100%";
+	[Parameter] public string Height { get; set; } = "100%";
+	[Parameter] public JEO3.Schema.ITable Root { get; set; }
+	[Parameter] public IEnumerable<JEO3.Schema.ITable> Tables { get; set; } = [];
+
+	// Options
+	private bool _splineEnabled = false;
+	private bool _roundedEnabled = true;
+	private double _roundness = 0.875;
+	public bool IsPaused { get; private set; } = false;
+
+	private ElementReference graphPaneDiv;
+	private readonly string _containerId = $"chart-cube-graph-3d-{Guid.NewGuid():N}";
+	private IJSObjectReference? _module;
+	private bool _isDisposed;
+	private string _colorMode = "schema";
+
+	#endregion
+
+	#region Initialization
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender || _isDisposed) return;
+
+		try
+		{
+			_module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/three/jeo-three-schema.js");
+			await BuildCubeGraphAsync();
+		}
+		catch (Exception ex) { Console.Error.WriteLine($"CubeSchema3D initialization failed: {ex}"); }
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		_isDisposed = true;
+		if (_module == null) return;
+
+		try { await _module.InvokeVoidAsync("disposeCubeGraph", _containerId); }
+		catch { /* JS runtime can already be gone during circuit shutdown. */ }
+
+		try { await _module.DisposeAsync(); }
+		catch { /* Ignore module disposal during shutdown. */ }
+
+		_module = null;
+	}
+
+	#endregion
+
+	#region Build Graph
+
+	public async Task BuildCubeGraphAsync()
+	{
+		if (_isDisposed || _module == null || Tables == null) return;
+
+		var tablesList = Tables.Where(t => t != null && !string.IsNullOrWhiteSpace(t.TablePath)).ToList();
+		if (tablesList.Count == 0) return;
+
+		// Same node/link shape as the globe, minus the fake x/y/z: the force layout positions the cubes.
+		var nodesPayload = tablesList.Select(table => new { id = table.TablePath, name = table.TablePath }).ToList();
+		var linksPayload = new List<object>();
+
+		foreach (var sourceTable in tablesList)
+		{
+			if (sourceTable.ForeignKeys == null) continue;
+
+			foreach (var fk in sourceTable.ForeignKeys)
+			{
+				var targetTable = fk.ParentTable;
+				if (targetTable == null || string.IsNullOrWhiteSpace(targetTable.TablePath)) continue;
+
+				linksPayload.Add(new { source = sourceTable.TablePath, target = targetTable.TablePath, isHighTraffic = sourceTable.Triggers != null && sourceTable.Triggers.Count > 0 });
+			}
+		}
+
+		try
+		{
+			await _module.InvokeVoidAsync("renderCubeGraph", _containerId, nodesPayload, linksPayload, Root?.TablePath, _colorMode);
+		}
+		catch (JSException ex) { Console.Error.WriteLine($"CubeSchema3D JS error: {ex.Message}"); }
+		catch (Exception ex) { Console.Error.WriteLine($"CubeSchema3D render failed: {ex}"); }
+	}
+
+	#endregion
+
+	#region Events
+
+	public async Task DestroyGraph()
+	{
+		IsPaused = true;
+		Trace.WriteLine($"Destroying 3d graph {_containerId}");
+		if (_module != null)
+		{
+			try { await _module.InvokeVoidAsync("disposeQueryCubeTree", _containerId); }
+			catch { /* JS runtime can already be gone during circuit shutdown. */ }
+		}
+	}
+
+	#endregion
+
+	#region Toggle Options
+
+	private string ColorModeClass(string mode) => _colorMode == mode ? "active" : string.Empty;
+
+	private string ToggleClass(bool enabled) => enabled ? "control-toggle active" : "control-toggle";
+
+	private async Task SetColorModeAsync(string mode)
+	{
+		if (_colorMode == mode) return;
+
+		_colorMode = mode;
+
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync(
+				"setCubeGraphColorMode",
+				_containerId,
+				_colorMode);
+		}
+	}
+
+	private async Task ToggleSplineAsync()
+	{
+		_splineEnabled = !_splineEnabled;
+
+		if (_module != null)
+			await _module.InvokeVoidAsync("setCubeGraphSpline", _containerId, _splineEnabled);
+	}
+
+	private async Task ToggleRoundedAsync()
+	{
+		_roundedEnabled = !_roundedEnabled;
+
+		if (_module != null)
+			await _module.InvokeVoidAsync("setCubeGraphRounded", _containerId, _roundedEnabled);
+	}
+
+	private async Task SetRoundnessAsync()
+	{
+		await _module.InvokeVoidAsync("setCubeGraphRoundness", _containerId, _roundness);
+	}
+	
+	#endregion
+
+	#region Toggle Fullscreen
+	private async Task TogglePaneExpansionFullScreen(ElementReference element)
+	{
+		W.UI.Appearance.IsPaneFullScreenResults = !W.UI.Appearance.IsPaneFullScreenResults;
+		var isFullscreen = await JSRuntime.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
+
+		if (isFullscreen)
+		{
+			await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, false);
+		}
+		else
+		{
+			await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, true);
+		}
+
+		await InvokeAsync(StateHasChanged);
+	}
+	#endregion
+}

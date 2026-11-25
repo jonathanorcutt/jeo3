@@ -6,15 +6,10 @@
 
 @code {
 	[Parameter] public string Title { get; set; } = "Schema Relations — Traffic Flow";
-
 	[Parameter] public IEnumerable<JEO3.Schema.ITable> Tables { get; set; } = [];
-
 	private readonly string _containerId = $"chart-relations-2d-{Guid.NewGuid():N}";
-
 	protected override string? ContainerId => _containerId;
-
 	private IJSObjectReference? _module;
-
 	protected override string JavascriptFilePath { get; set; } = "./js/echarts/charts3d.js";
 
 	public PanoramicRelations2D()
@@ -31,8 +26,7 @@
 
 		try
 		{
-			_module = await JSRuntime.InvokeAsync<IJSObjectReference>(
-				"import", JavascriptFilePath);
+			_module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", JavascriptFilePath);
 
 			await BuildRelationFlightsAsync();
 		}
@@ -48,16 +42,11 @@
 		if (IsDisposed || _module == null || Tables == null)
 			return;
 
-		var tablesList = Tables
-			.Where(t => t != null &&
-						!string.IsNullOrWhiteSpace(t.TablePath))
-			.ToList();
-
+		var tablesList = Tables.Where(t => t != null && !string.IsNullOrWhiteSpace(t.TablePath)).ToList();
 		if (tablesList.Count == 0)
 			return;
 
-		var nodesPayload = tablesList
-			.Select(table =>
+		var nodesPayload = tablesList.Select(table =>
 			{
 				var random = new Random(StableHash(table.TablePath));
 
@@ -68,8 +57,7 @@
 					x = random.Next(-100, 101),
 					y = random.Next(-100, 101)
 				};
-			})
-			.ToList();
+			}).ToList();
 
 		var linksPayload = new List<object>();
 
@@ -90,31 +78,22 @@
 				{
 					source = sourceTable.TablePath,
 					target = targetTable.TablePath,
-					isHighTraffic =
-						sourceTable.Triggers != null &&
-						sourceTable.Triggers.Count > 0
+					isHighTraffic = sourceTable.Triggers != null && sourceTable.Triggers.Count > 0
 				});
 			}
 		}
 
 		try
 		{
-			await _module.InvokeVoidAsync(
-				"renderRelations2DFlights",
-				_containerId,
-				Title,
-				nodesPayload,
-				linksPayload);
+			await _module.InvokeVoidAsync("renderRelations2DFlights", _containerId, Title, nodesPayload, linksPayload);
 		}
 		catch (JSException ex)
 		{
-			Console.Error.WriteLine(
-				$"PanoramicRelations2D JS error: {ex.Message}");
+			Console.Error.WriteLine($"PanoramicRelations2D JS error: {ex.Message}");
 		}
 		catch (Exception ex)
 		{
-			Console.Error.WriteLine(
-				$"PanoramicRelations2D render failed: {ex}");
+			Console.Error.WriteLine($"PanoramicRelations2D render failed: {ex}");
 		}
 	}
 
@@ -141,8 +120,7 @@
 
 		try
 		{
-			await _module.InvokeVoidAsync(
-				"disposeRelations2D", _containerId);
+			await _module.InvokeVoidAsync("disposeRelations2D", _containerId);
 		}
 		catch
 		{

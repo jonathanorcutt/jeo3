@@ -3,7 +3,7 @@ using JEO3.Logging;
 using Microsoft.AspNetCore.Components;
 using PanoramicData.ECharts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public partial class WaitDistributionChart : MonitorChartBase
     {
@@ -27,7 +27,6 @@ namespace JEO3.Monitor.ECharts
         {
             if (IsDisposed) return;
 
-            // Only redraw if the delta actually contained new wait data
             if (delta.History != null && delta.History.Count > 0)
             {
                 UpdatePieChart();

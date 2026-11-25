@@ -1,5 +1,4 @@
 ﻿@namespace JEO3.Site.Components
-@using JEO3.Site.Components
 @using JEO3.Site.Components.Icons
 @inject TooltipService TooltipService
 @inject IJSRuntime JS
@@ -19,7 +18,7 @@
 			class="costello-trigger-btn shadow"
 			@onmouseover="@(args => TooltipService.Open(pacmanButton, (IsRunning ? "Stop" : "Start") + " Pacman Animation!", new TooltipOptions { Position = TooltipPosition.Left }))"
 			title="@(IsRunning ? "stop animation" : "start pacman volcano animation")"
-			@onclick="@(async () => { if (IsRunning) { Swarm = new(); IsRunning = false; } else { await TriggerFlashMob(15, true); } })">
+			@onclick="@(async () => { if (IsRunning) { Swarm = new(); IsRunning = false; } else { await TriggerFlashMob(25, true); } })">
 		@if (!IsRunning)
 		{
 			<ImageIcon Width="22" Height="22" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_3.png" />
@@ -28,7 +27,6 @@
 		{
 			<ImageIcon Width="22" Height="22" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" />
 		}
-		@* <span style="font-family: 'JetBrains Mono', monospace, Consolas; outline:none !important;">🥠</span> *@
 	</button>
 </div>
 
@@ -144,7 +142,6 @@
 			{
 				if (currentGlobalPhase == MascotState.Erupting)
 				{
-					// --- PHASE 1: GRAVITY & ERUPTION ---
 					m.VelocityY += gravity;
 					m.X += m.VelocityX;
 					m.Y += m.VelocityY;
@@ -168,7 +165,6 @@
 				}
 				else if (currentGlobalPhase == MascotState.Roaming)
 				{
-					// --- PHASE 2: MUSICAL CHAIRS COMMUTING ---
 					m.Y = 0;
 					m.X += m.VelocityX;
 					m.Rotation = 0;
@@ -208,7 +204,6 @@
 				}
 				else if (currentGlobalPhase == MascotState.Dancing)
 				{
-					// --- PHASE 3: THE GRAND CENTRAL FLASH MOB SYNC ---
 					m.Y = 0;
 
 					// Sub-phase choreography locked to the global tick clock

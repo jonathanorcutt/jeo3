@@ -16,18 +16,13 @@ public abstract class EChartBase : ComponentBase, IAsyncDisposable
     [Parameter] public string Width { get; set; } = "100%";
     [Parameter] public string Height { get; set; } = "100%";
     [Parameter] public string LabelText { get; set; } = string.Empty;
-
-    [Parameter] public string PaddingStyle { get; set; } = "0px 2px 50px 0px";
-
+    [Parameter] public string PaddingStyle { get; set; } = "0px 2px 10px 0px";
     [Inject] protected IJSRuntime JSRuntime { get; set; } = default!;
 
     /// <summary>DOM id of the element ECharts renders into. May be null until the chart exists (e.g. a PanoramicData Chart reference).</summary>
     protected abstract string? ContainerId { get; }
-
     protected abstract string JavascriptFilePath { get; set; }
-
     protected bool IsDisposed { get; private set; }
-
     private string? _observedId;
     #endregion
 
@@ -53,9 +48,7 @@ public abstract class EChartBase : ComponentBase, IAsyncDisposable
         catch (JSException ex) { Console.Error.WriteLine($"EChartBase resize registration failed for '{ContainerId}': {ex.Message}"); }
     }
 
-    /// <summary>Derived charts override this for their own teardown (module disposal, etc.). Runs after the resize observer is detached.</summary>
     protected virtual ValueTask OnDisposeAsync() => ValueTask.CompletedTask;
-
     public async ValueTask DisposeAsync()
     {
         if (IsDisposed) return;

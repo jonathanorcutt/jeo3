@@ -8,17 +8,22 @@ namespace JEO3.Code
     {
         #region Fields
         private static readonly HashSet<string> UninflectedWords = new(StringComparer.OrdinalIgnoreCase) { "Data", "Series", "Species", "Equipment", "Information" };
-
         private readonly IDatabaseContext _ctx;
-        private readonly string _nameSpace;
         private readonly List<QueryGenerationResult> _results;
+        private CodeGenerationSettings _settings;
         #endregion
 
         #region Constructor
-        public CodeContextGenerator(IDatabaseContext ctx, string nameSpace, List<QueryGenerationResult> results)
+        public CodeContextGenerator(IDatabaseContext ctx, List<QueryGenerationResult> results)
         {
             _ctx = ctx;
-            _nameSpace = nameSpace;
+            _settings = new CodeGenerationSettings();
+            _results = results;
+        }
+        public CodeContextGenerator(IDatabaseContext ctx, List<QueryGenerationResult> results, CodeGenerationSettings settings)
+        {
+            _ctx = ctx;
+            _settings = settings;
             _results = results;
         }
         #endregion
@@ -26,18 +31,27 @@ namespace JEO3.Code
         #region Generate
         public string Generate()
         {
+            var allUsings = new List<string>();
+            var allClasses = new List<string>();
+            if (_settings.IncludeParentNavigationPropertyAttribute)
+            {
+                allClasses.Add(CodeAttributes.GetParentAttributeClass(_settings.Namespace));
+            }
+            if (_settings.IncludeTableKeyAttributes)
+            {
+                allClasses.Add(CodeAttributes.GetTableAttributeClass(_settings.Namespace));
+                allClasses.Add(CodeAttributes.GetKeyAttributeClass(_settings.Namespace));
+            }
             var tables = _ctx.Tables.ToList();
             var tableAliases = BuildTableAliases(tables);
             var dbSetEntries = new List<(string PropertyName, string TypeName, string SchemaName)>();
 
-            var allUsings = new List<string>();
-            var allClasses = new List<string>();
 
             for (int i = 0; i < tables.Count; i++)
             {
                 var table = tables[i];
                 var result = _results[i];
-                var generator = new TableCodeGenerator(_ctx, table, _nameSpace, false);
+                var generator = new TableCodeGenerator(_ctx, table, _settings);
                 var classMods = generator.GenerateTableModule(result);
                 allUsings.AddRange(classMods.UsingNamespaces);
                 var typeName = tableAliases[(table.SchemaName, table.Name)];
@@ -50,8 +64,9 @@ namespace JEO3.Code
 
             if (tables.Any(v => v.SchemaName == string.Empty || v.SchemaName == "dbo"))
             {
-                allUsings = allUsings.Concat(new string[] { $"{_nameSpace}.dbo" }).OrderBy(v => v).ToList();
+                allUsings = allUsings.Concat(new string[] { $"{_settings.Namespace}.dbo" }).OrderBy(v => v).ToList();
             }
+            allUsings = allUsings.Concat(new string[] { "System", "System.Collections.Generic" }).ToList();
             var sb = new StringBuilder();
             sb.AppendLine(string.Join("\r\n", allUsings.Select(v => "using " + v + ";")));
             sb.AppendLine(GenerateContextClass(dbSetEntries));
@@ -65,12 +80,12 @@ namespace JEO3.Code
         private string GenerateContextClass(List<(string PropertyName, string TypeName, string SchemaName)> entries)
         {
             var sb = new StringBuilder();
-            sb.Append($"namespace {_nameSpace}\r\n{{\r\n");
+            sb.Append($"namespace {_settings.Namespace}\r\n{{\r\n");
             sb.Append("\tpublic class GeneratedDbContext\r\n\t{\r\n");
 
             foreach (var entry in entries)
             {
-                sb.Append($"\t\tpublic virtual ICollection<{_nameSpace}.{entry.SchemaName}.{entry.TypeName}> {entry.PropertyName} {{ get; set; }}\r\n");
+                sb.Append($"\t\tpublic virtual ICollection<{_settings.Namespace}.{entry.SchemaName}.{entry.TypeName}> {entry.PropertyName} {{ get; set; }}\r\n");
             }
 
             sb.Append("\t}\r\n}\r\n");

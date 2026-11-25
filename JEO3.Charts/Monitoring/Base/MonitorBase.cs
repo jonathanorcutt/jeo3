@@ -1,7 +1,7 @@
 ﻿using JEO3.Contracts;
 using Microsoft.AspNetCore.Components;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     public abstract class MonitorBase : ComponentBase, IMonitorBase, IAsyncDisposable
     {
@@ -12,7 +12,6 @@ namespace JEO3.Monitor.ECharts
         [Parameter] public virtual string LabelText { get; set; } = string.Empty;
 
         protected const int MaxRetention = 60000;
-
         private bool _isDisposed;
         public bool IsDisposed
         {
@@ -26,17 +25,12 @@ namespace JEO3.Monitor.ECharts
             }
         }
 
-        // --- CUMULATIVE & TIME-SERIES LOGS (Appended & Capped) ---
         protected readonly List<IWaitRateSample> WaitHistory = new(MaxRetention);
         protected readonly List<IMonitorHistorySample> PerformanceHistory = new(MaxRetention);
         protected readonly List<IDeadlockEvent> RecentDeadlocks = new(2000);
-
-        // --- LIVE STATE (Overwritten on update) ---
         protected IReadOnlyList<IActiveRequestRow> ActiveRequests = Array.Empty<IActiveRequestRow>();
         protected IReadOnlyList<IBlockingRow> BlockingChain = Array.Empty<IBlockingRow>();
         protected IReadOnlyList<ITopExpensiveQueryRow> TopExpensiveQueries = Array.Empty<ITopExpensiveQueryRow>();
-
-        // --- STATUS ---
         protected MonitorPollingStatus Status { get; private set; }
         protected string? LastError { get; private set; }
 
@@ -45,9 +39,6 @@ namespace JEO3.Monitor.ECharts
         #region Initialization
         protected override async Task OnInitializedAsync()
         {
-            // Kicks off the shared poll only if nobody has yet. Subsequent charts just attach.
-            //await DataService.EnsureStartedAsync();
-
             var initial = DataService.CurrentSnapshot;
             if (initial != null)
             {

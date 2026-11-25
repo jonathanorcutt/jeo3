@@ -39,20 +39,11 @@ namespace JEO3.Engine.Models
         [JsonInclude]
         public byte[]? DefinitionHash { get; private set; }
 
-        public static List<FlatView> Create(
-            IEnumerable<FlatViewDefinition> definitions,
-            IEnumerable<FlatViewColumn> columns)
+        public static List<FlatView> Create(IEnumerable<FlatViewDefinition> definitions, IEnumerable<FlatViewColumn> columns)
         {
-            return definitions.GroupJoin(
-                columns,
-                d => d.ObjectId,
-                c => c.ObjectId,
-                (definition, columnGroup) => new { definition, columnGroup })
-            .SelectMany(
-                x => x.columnGroup.DefaultIfEmpty(), // Implements SQL Left Join behavior
-                (x, column) => new FlatView
+            return definitions.GroupJoin(columns, d => d.ObjectId, c => c.ObjectId, (definition, columnGroup) => new { definition, columnGroup })
+                .SelectMany(x => x.columnGroup.DefaultIfEmpty(), (x, column) => new FlatView
                 {
-                    // View Metadata (Always Populated)
                     ObjectId = x.definition.ObjectId,
                     DefinitionName = x.definition.Name,
                     DefinitionHash = x.definition.DefinitionHash,
@@ -65,8 +56,6 @@ namespace JEO3.Engine.Models
                     IsReplicated = x.definition.IsReplicated,
                     WithCheckOption = x.definition.WithCheckOption,
                     Definition = x.definition.Definition,
-
-                    // Column Metadata (Safe fallback mapping if column is null)
                     Name = column?.Name,
                     OrdinalPosition = column?.OrdinalPosition ?? 0,
                     DataType = column?.DataType,
@@ -76,10 +65,8 @@ namespace JEO3.Engine.Models
                     Scale = column?.Scale,
                     IsOutput = column?.IsOutput ?? false,
                     IsNullable = column?.IsNullable ?? false,
-                    DefaultValue = column?.DefaultValue, // Views don't have default constraints, usually null
-                                                         // Identifier = x.
-                })
-            .ToList();
+                    DefaultValue = column?.DefaultValue
+                }).ToList();
         }
     }
 }

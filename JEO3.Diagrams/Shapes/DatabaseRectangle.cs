@@ -10,7 +10,7 @@ namespace JEO3.Diagrams
         {
             if (!diagram.Nodes.Any()) return;
 
-            var tableNodes = diagram.Nodes.OfType<TableNodeModel>().ToList();
+            var tableNodes = diagram.Nodes.OfType<BaseNodeModel>().ToList();
 
             double currentX = 50;
             double currentY = 50;

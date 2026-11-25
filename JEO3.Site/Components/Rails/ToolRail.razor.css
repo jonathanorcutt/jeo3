@@ -1,0 +1,76 @@
+.jeo-tool-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 42px;
+    padding: 8px 0;
+    background: #141923;
+    border: 1px solid #242d3d;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    user-select: none;
+    z-index: 50;
+}
+
+.jeo-tool-rail-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #94a3b8;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+    .jeo-tool-rail-btn:hover {
+        background: rgba(255, 255, 255, 0.07);
+        color: #f1f5f9;
+    }
+
+    .jeo-tool-rail-btn.active {
+        background: rgba(129, 140, 248, 0.14);
+        color: #818cf8;
+    }
+
+.rail-left .jeo-tool-rail-btn.active::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: #818cf8;
+}
+
+.rail-right .jeo-tool-rail-btn.active::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 3px 0 0 3px;
+    background: #4cc9a0;
+}
+
+.jeo-rail-code-badge {
+    font-family: "Space Grotesk", Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.jeo-tool-rail-divider {
+    width: 22px;
+    height: 1px;
+    margin: 2px 0;
+    background: #242d3d;
+}

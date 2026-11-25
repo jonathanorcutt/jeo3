@@ -15,9 +15,6 @@ namespace JEO3.Engine.Models
         [JsonInclude]
         public string Identifier { get; private set; }
         [JsonInclude]
-        /// Possible values:
-        /// CLR_UDT, TABLE_TYPE, or ALIAS_UDT.
-        /// </summary>
         public string FunctionType { get; private set; }
         [JsonInclude]
         public DateTime? CreateDate { get; private set; }

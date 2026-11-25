@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PanoramicData.ECharts;
+using JEO3.Charts;
 
-namespace JEO3.Monitor.ECharts
+namespace JEO3.Charts.Monitoring
 {
     /// <summary>
     /// Shared lifecycle for every live monitoring chart.
@@ -14,10 +15,14 @@ namespace JEO3.Monitor.ECharts
         #region Properties
 
         [Inject] protected IJSRuntime JSRuntime { get; set; } = default!;
+        [Parameter] public virtual string IconPath { get; set; }
+        [Parameter] public virtual int IconSize { get; set; } = 18;
+
         [CascadingParameter] public ChartThemeType ActiveTheme { get; set; } = ChartThemeType.Default;
         protected EChart? Chart;
         protected abstract ChartOptions Options { get; set; }
         private ChartThemeType _lastTheme;
+        protected virtual RenderFragment? LabelFragment => LabelText == string.Empty ? null : RenderFragmentLib.GetLabelFragment(LabelText, IconPath ?? string.Empty, IconSize, IconSize);
 
         #endregion
 
@@ -30,7 +35,7 @@ namespace JEO3.Monitor.ECharts
             {
                 _lastTheme = ActiveTheme;
                 var chartType = this.GetType().Name;
-                var chartTheme = ChartTheme.FromEnum(ActiveTheme);
+                var chartTheme = ChartThemePresets.FromEnum(ActiveTheme);
                 switch (chartType)
                 {
                     case nameof(ActiveRequestsChart):
@@ -81,7 +86,6 @@ namespace JEO3.Monitor.ECharts
         {
             if (firstRender)
             {
-                // CRITICAL SAFETY CHECK: Wait until the wrapped chart ref binds completely to avoid null references
                 if (Chart == null) return;
 
                 try
@@ -105,7 +109,6 @@ namespace JEO3.Monitor.ECharts
             {
                 try
                 {
-                    // Clean up the global ResizeObserver registration tracking this specific DOM node
                     await JSRuntime.InvokeVoidAsync("jeoResize.unobserve", Chart.Id);
                 }
                 catch { }
@@ -130,7 +133,6 @@ namespace JEO3.Monitor.ECharts
             {
                 await InvokeAsync(StateHasChanged);
 
-                // Final confirmation that the browser context hasn't died during state rendering
                 if (!IsDisposed && Chart != null)
                 {
                     await Chart.UpdateAsync();

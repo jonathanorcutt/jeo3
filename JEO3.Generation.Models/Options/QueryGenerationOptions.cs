@@ -8,8 +8,6 @@
         #region Properties
 
         public bool EnableGraphGeneration { get; set; } = true;
-        public bool IncludeCTEs { get; set; } = false;
-
 
         /// <summary>
         ///  The strategy to use when generating queries based on the schema graph. The GenerationMethod enum likely defines different approaches for traversing the schema graph and generating queries, 
@@ -52,14 +50,14 @@
         {
             Strategy = strategy > 0 ? strategy : GenerationMethod.PlanDrivenExecution;
             EnableGraphGeneration = enableGraphGeneration;
-            IncludeCTEs = includeCTEs;
             RoutingMode = routingMode;
 
             // Fallback to safe, parameterless-compatible baselines rather than null tokens
             Retrieval = retrieval ?? new ProjectionSettings(TableSelectPolicy.AllColumns,
                 TableSelectPolicy.None,
                 leftJoinsOnly: false,
-                columnsPerTableLimit: 200);
+                columnsPerTableLimit: 200,
+                includeCTEs: includeCTEs);
 
             Formatting = formatting ?? new FormattingSettings(
                 AnnotationVerbosity.GenerationInfo | AnnotationVerbosity.DoNotRemoveAscii,
@@ -92,7 +90,7 @@
              strategy: method,//options.QueryGenerationMethod,
              enableGraphGeneration: true,
              routingMode: ExecutionRoutingMode.EnforceSelectedUiSettings, // Every engine call is direct now
-             retrieval: new ProjectionSettings(TableSelectPolicy.AllColumns, TableSelectPolicy.PkOnly, true, 1000),
+             retrieval: new ProjectionSettings(TableSelectPolicy.AllColumns, TableSelectPolicy.PkOnly, true, 1000, false),
              formatting: new FormattingSettings(AnnotationVerbosity.ExecutionSummary | AnnotationVerbosity.TraversalSummary | AnnotationVerbosity.PathBreadcrumbs | AnnotationVerbosity.TableFooter | AnnotationVerbosity.DoNotRemoveAscii, true, 30),
              traversal: new TraversalSettings(
                  levelsUp: 12,

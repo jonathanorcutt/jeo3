@@ -1,0 +1,75 @@
+::deep .dashboard-config-container {
+    padding: 7px 0px 8px 15px !important;
+}
+
+.dashboard-top-bar-container {
+    height: auto;
+    min-height: 58px;
+}
+
+.dashboard-top-bar {
+    padding: 8px 16px !important;
+}
+
+.clr-topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.clr-topbar-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 0 1 500px;
+    min-width: 340px;
+}
+
+.clr-topbar-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.clr-live-pill {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: rgba(255, 193, 7, 0.15);
+    color: var(--rz-warning);
+    border: 1px solid rgba(255, 193, 7, 0.35);
+    white-space: nowrap;
+}
+
+.clr-topbar-subtitle {
+    font-size: 11.5pt;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--rz-text-color);
+}
+
+.clr-topbar-divider {
+    width: 1px;
+    align-self: stretch;
+    background: var(--rz-border-color);
+    opacity: 0.6;
+    flex-shrink: 0;
+}
+
+.clr-topbar-desc-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.clr-topbar-desc {
+    font-size: 11pt;
+    line-height: 1.35;
+    color: var(--rz-text-secondary-color);
+}

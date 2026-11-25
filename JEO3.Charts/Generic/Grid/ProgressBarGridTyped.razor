@@ -1,0 +1,120 @@
+﻿@typeparam TItem
+@using System.Globalization
+@using Radzen.Blazor
+@namespace JEO3.Charts
+
+<div class="dashboard-pane-body-container-scroll stupidgrid full-height-width"
+	 style="--jeo-font-size: @(FontSize + FontSizeUnit);
+	--jeo-bar-height: @(BarHeight)px;
+	--jeo-bar-radius: @(BarBorderRadius)px;
+	--jeo-track-bg: @TrackBackgroundColor;
+	--jeo-bar-shadow: @(ShowProgressBarShadow ? "2px 2px 4px 0px rgba(100, 100, 100, 0.5)" : "none");">
+
+	<RadzenDataGrid TItem="TItem"
+					Data="@_materializedData"
+					AllowSorting="@AllowSorting"
+					AllowFiltering="@AllowFiltering"
+					AllowColumnResize="@AllowColumnResize"
+					AllowVirtualization="@AllowVirtualization"
+					AllowColumnPicking="@AllowColumnPicking"
+					ShowMultiColumnSortingIndex="false"
+					AllowColumnReorder="@AllowColumnReorder"
+					AllowAlternatingRows="@AllowAlternatingRows"
+					AllowPaging="@AllowPaging"
+					PageSize="@PageSize"
+					RowClick="@HandleRowClick"
+					RowRender="@HandleRowRender"
+					Style="@Style"
+					class="@($"jeo-grid {(AllowRowSelect ? "clickable-rows" : "")}")">
+		<Columns>
+			@if (_columns.Count > 0)
+			{
+				int totalCols = _columns.Count;
+
+				@for (int i = 0; i < totalCols; i++)
+				{
+					var col = _columns[i];
+					var colName = col.Name;
+					var columnColor = GetColumnColor(colName, i, totalCols);
+
+					bool isDisplayColumn = !string.IsNullOrEmpty(DisplayNameColumn) &&
+										   colName.Equals(DisplayNameColumn, StringComparison.OrdinalIgnoreCase);
+
+					<RadzenDataGridColumn TItem="TItem"
+										  Title="@GetColumnTitle(colName)"
+										  Type="@col.RadzenSortType"
+										  Property="@colName"
+										  Visible="@IsColumnVisible(colName)"
+										  Width="@(isDisplayColumn ? $"{DisplayNameColumnWidth}px" : null)"
+										  MinWidth="@(isDisplayColumn ? $"{DisplayNameColumnWidth}px" : null)">
+
+						<Template Context="row">
+							@{
+								var cellValue = col.Getter(row);
+							}
+
+							@if (isDisplayColumn)
+							{
+								<span class="link-bold-pointer"
+									  style="width: 100%; max-width: @(DisplayNameColumnWidth)px;"
+									  title="@cellValue">
+									@cellValue
+								</span>
+							}
+							else if (cellValue != null && TryGetDouble(cellValue, out double val)
+								&& !ColumnsToForcePlainText.Contains(colName, StringComparer.OrdinalIgnoreCase))
+							{
+								var cellValueString = FormatNumericValue(colName, val);
+								var percentage = CalculatePercentage(colName, val);
+								var widthPercent = percentage.ToString("F2", CultureInfo.InvariantCulture);
+
+								@if (ValuePosition == ProgressBarGridValuePosition.Right)
+								{
+									<div class="cell-bar-container">
+										<div class="cell-bar-track">
+											<div class="cell-bar-fill" style="width: @(widthPercent)%; background-color: @columnColor;"></div>
+										</div>
+										<span class="cell-text-numeric">@cellValueString</span>
+									</div>
+								}
+								else if (ValuePosition == ProgressBarGridValuePosition.Left)
+								{
+									<div class="cell-bar-container">
+										<span class="cell-text-numeric">@cellValueString</span>
+										<div class="cell-bar-track">
+											<div class="cell-bar-fill" style="width: @(widthPercent)%; background-color: @columnColor;"></div>
+										</div>
+									</div>
+								}
+								else if (ValuePosition == ProgressBarGridValuePosition.Below)
+								{
+									<div class="cell-bar-container below">
+										<div class="cell-bar-track">
+											<div class="cell-bar-fill" style="width: @(widthPercent)%; background-color: @columnColor;"></div>
+										</div>
+										<span class="cell-text-numeric">@cellValueString</span>
+									</div>
+								}
+								else if (ValuePosition == ProgressBarGridValuePosition.Middle)
+								{
+									<div class="cell-bar-container">
+										<div class="cell-bar-track">
+											<div class="cell-bar-fill" style="width: @(widthPercent)%; background-color: @columnColor;"></div>
+											<div class="cell-bar-overlay-text">
+												<span class="cell-text-numeric">@cellValueString</span>
+											</div>
+										</div>
+									</div>
+								}
+							}
+							else
+							{
+								<span class="cell-text-standard">@(cellValue?.ToString() ?? "")</span>
+							}
+						</Template>
+					</RadzenDataGridColumn>
+				}
+			}
+		</Columns>
+	</RadzenDataGrid>
+</div>

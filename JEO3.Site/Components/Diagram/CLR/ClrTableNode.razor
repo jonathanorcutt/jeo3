@@ -1,0 +1,40 @@
+﻿@using JEO3.Diagrams
+@using JEO3.Site
+@using JEO3.Site.Models
+
+@inherits TableNodeBase<GraphTypeNodeModel>
+
+@namespace JEO3.Site.Components.Diagram
+@inject IJSRuntime JS
+
+<div class="node-content-core" @ref="_container">
+	<div class="node-title @(Node.CssClassName)">@Node.Title</div>
+</div>
+
+@code {
+	#region Properties
+
+	private ElementReference _container;
+
+	// Consolidate backend attributes to inline CSS
+	private string NodeStyle =>
+		$"font-family: Consolas, Calibri, Consolas, Monaco, monospace;" +
+		$"font-size: {Node.FontSize}px; " +
+		$"background-color: {Node.BackgroundColor} !important; " +
+		$"color:{Node.TextColor};" +
+		// $"box-shadow: {(Node.Selected ? $"10 5 10 13px color-mix(in srgb, {Node.BackgroundColor} 90%, black);" : "10 10 10 13px {Node.BackgroundColor}")}; " +
+		$"min-width: {Node.MinWidth}px; " +
+		$"text-shadow: 0 0 5px #0f0, 0 0 5px #0f0, 0 0 5px #0f0;opacity:.9;" +
+		$"text-align: center;";
+
+	#endregion
+
+	#region Initialization
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender) return;
+		// var size = await JS.InvokeAsync<ElementSize>("getElementSize", _container);
+		// Node.Size = new Blazor.Diagrams.Core.Geometry.Size(size.Width, size.Height);
+	}
+	#endregion
+}

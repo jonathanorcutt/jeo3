@@ -15,7 +15,6 @@ namespace JEO3.Monitor
             return new MonitorDeltaResponse
             {
                 ServerTimeUtc = DateTime.UtcNow,
-                // Filter chronologically for easy array push/append on the frontend
                 History = current.History
                     .Where(h => h.Timestamp > sinceUtc)
                     .OrderBy(h => h.Timestamp)

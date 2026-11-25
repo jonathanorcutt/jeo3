@@ -55,7 +55,6 @@ namespace JEO3.Providers
                                 dt.Columns.Add(columnNames[i], columnType);
                             }
 
-                            // 2. Stream the Rows
                             while (await reader.ReadAsync())
                             {
                                 DataRow row = dt.NewRow();

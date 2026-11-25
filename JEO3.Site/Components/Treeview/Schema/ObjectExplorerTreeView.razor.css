@@ -1,0 +1,242 @@
+.jeo-context-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: transparent;
+}
+
+::deep .jeo-context-menu,
+.jeo-context-menu {
+    position: fixed;
+    z-index: 9999;
+    outline: none; /* Prevents blue focus border when FocusAsync() is called */
+    min-width: 230px;
+    max-height: 80vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    background: #1b1d23;
+    color: #e0e0e0;
+    border: 1px solid #383c4a;
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    user-select: none;
+}
+/* Header showing the selected table name (e.g., EmployeeDepartmentHistory) */
+::deep .jeo-context-menu-header,
+.jeo-context-menu-header {
+    padding: 6px 10px 8px 10px;
+    margin-bottom: 4px;
+    color: #4ec9b0; /* Matches your app's teal accent */
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid #2d313d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+::deep .jeo-context-menu-heading,
+.jeo-context-menu-heading {
+    padding: 6px 10px 4px 10px;
+    color: #7f849c;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+}
+
+::deep .jeo-context-menu-separator {
+    height: 1px;
+    margin: 6px 4px;
+    background: #2d313d;
+}
+/* Force override default browser/Bootstrap button styling */
+::deep .jeo-context-menu button,
+.jeo-context-menu button {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin: 1px 0 !important;
+    padding: 7px 10px !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 5px !important;
+    box-shadow: none !important;
+    color: #d4d4d4 !important;
+    font-family: inherit !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+
+    ::deep .jeo-context-menu button:hover,
+    .jeo-context-menu button:hover {
+        background: #2a3b4c !important;
+        color: #ffffff !important;
+    }
+
+    ::deep .jeo-context-menu button:active,
+    .jeo-context-menu button:active {
+        background: #0e639c !important;
+        color: #ffffff !important;
+    }
+
+    ::deep .jeo-context-menu button .menu-icon,
+    .jeo-context-menu button .menu-icon {
+        width: 16px;
+        text-align: center;
+        color: #4ec9b0;
+        font-size: 13px;
+        opacity: 0.85;
+    }
+
+    ::deep .jeo-context-menu button:hover .menu-icon,
+    .jeo-context-menu button:hover .menu-icon {
+        opacity: 1;
+        color: #7ee7d2;
+    }
+
+.jeo-context-menu {
+    position: fixed;
+    z-index: 9999;
+    min-width: 225px;
+    max-height: 80vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 5px;
+    background: #181a1f;
+    color: #cccccc;
+    border: 1px solid #323642;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 12.5px;
+    user-select: none;
+}
+
+.jeo-context-menu-header {
+    padding: 6px 10px 7px 10px;
+    margin-bottom: 4px;
+    color: #4ec9b0;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid #282c37;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.jeo-context-menu-heading {
+    padding: 6px 10px 3px 10px;
+    color: #6c7280;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+}
+/* Note: ::deep MUST come AFTER .jeo-context-menu in Blazor */
+.jeo-context-menu ::deep button {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 4px;
+    color: #d4d4d4;
+    font-family: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+    .jeo-context-menu ::deep button:hover {
+        background: #094771;
+        color: #ffffff;
+    }
+
+    .jeo-context-menu ::deep button:active {
+        background: #0e639c;
+    }
+
+    .jeo-context-menu ::deep button svg {
+        width: 14px;
+        height: 14px;
+        stroke: #4ec9b0;
+        flex-shrink: 0;
+        opacity: 0.85;
+    }
+
+    .jeo-context-menu ::deep button:hover svg {
+        stroke: #ffffff;
+        opacity: 1;
+    }
+
+.jeo-tree-search {
+    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    padding: 4px 6px 0px 6px;
+    background: #1e1e1e;
+    border-bottom: 1px solid #333333;
+}
+
+.jeo-tree-search-input {
+    width: 100%;
+    min-width: 250px;
+    padding: 4px 24px 4px 8px;
+    background: #252526;
+    color: #e0e0e0;
+    border: 1px solid #3c3c3c;
+    border-radius: 4px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 12px;
+    outline: none;
+}
+
+    .jeo-tree-search-input:focus {
+        border-color: #4ec9b0;
+    }
+
+    .jeo-tree-search-input::placeholder {
+        color: #777777;
+    }
+
+.jeo-tree-search-clear {
+    position: absolute;
+    right: 11px;
+    background: transparent;
+    border: none;
+    color: #888888;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 2px 4px;
+    line-height: 1;
+}
+
+    .jeo-tree-search-clear:hover {
+        color: #ffffff;
+    }

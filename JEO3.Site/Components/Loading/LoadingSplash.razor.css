@@ -1,0 +1,188 @@
+.mx-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, rgba(0, 24, 0, 0.88) 0%, rgba(0, 0, 0, 0.96) 100%);
+}
+
+.mx-fixed {
+    position: fixed;
+}
+
+/* CRT scanlines + slow flicker */
+.mx-overlay::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+    animation: mx-flicker 5s infinite;
+    z-index: 3;
+}
+
+/* Falling glyph columns */
+.mx-rain {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    height:100%;
+}
+
+    .mx-rain span {
+        position: absolute;
+        top: -60%;
+        font: 14px/1.15 "Courier New", monospace;
+        white-space: pre;
+        color: #00ff41;
+        text-shadow: 0 0 6px #00ff41;
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 85%);
+        mask-image: linear-gradient(to bottom, transparent, #000 85%);
+        animation: mx-fall linear infinite;
+    }
+
+/* Centered label */
+.mx-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    padding: 0.4em 0.9em;
+    font: 700 20pt "Courier New", Consolas, monospace;
+    letter-spacing: 0.35em;
+    white-space: nowrap;
+    color: #00ff41;
+    text-shadow: 0 0 6px #00ff41, 0 0 18px #00c832, 0 0 36px #008f23;
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid rgba(0, 255, 65, 0.35);
+    box-shadow: 0 0 24px rgba(0, 255, 65, 0.25), inset 0 0 18px rgba(0, 255, 65, 0.12);
+    animation: mx-pulse 2.2s ease-in-out infinite;
+}
+
+    /* RGB-split glitch layers */
+    .mx-label::before,
+    .mx-label::after {
+        content: attr(data-text);
+        position: absolute;
+        left: 0.9em;
+        top: 0.4em;
+        pointer-events: none;
+        opacity: 0.85;
+    }
+
+    .mx-label::before {
+        color: #00ffff;
+        text-shadow: none;
+        animation: mx-glitch-a 3.4s infinite steps(1);
+    }
+
+    .mx-label::after {
+        color: #ff2a6d;
+        text-shadow: none;
+        animation: mx-glitch-b 3.4s infinite steps(1);
+    }
+
+.mx-cursor {
+    animation: mx-blink 1s steps(1) infinite;
+}
+
+@keyframes mx-fall {
+    to {
+        top: 100%;
+    }
+}
+
+@keyframes mx-pulse {
+    0%, 100% {
+        filter: brightness(1);
+        box-shadow: 0 0 24px rgba(0, 255, 65, 0.25), inset 0 0 18px rgba(0, 255, 65, 0.12);
+    }
+
+    50% {
+        filter: brightness(1.35);
+        box-shadow: 0 0 40px rgba(0, 255, 65, 0.45), inset 0 0 26px rgba(0, 255, 65, 0.2);
+    }
+}
+
+@keyframes mx-blink {
+    0%, 49% {
+        opacity: 1;
+    }
+
+    50%, 100% {
+        opacity: 0;
+    }
+}
+
+@keyframes mx-flicker {
+    0%, 92%, 100% {
+        opacity: 1;
+    }
+
+    93% {
+        opacity: 0.75;
+    }
+
+    95% {
+        opacity: 1;
+    }
+
+    97% {
+        opacity: 0.85;
+    }
+}
+
+@keyframes mx-glitch-a {
+    0%, 86%, 100% {
+        transform: translate(0);
+        clip-path: inset(0 0 100% 0);
+    }
+
+    88% {
+        transform: translate(-4px, 1px);
+        clip-path: inset(12% 0 55% 0);
+    }
+
+    92% {
+        transform: translate(3px, -1px);
+        clip-path: inset(62% 0 8% 0);
+    }
+
+    96% {
+        transform: translate(-2px, 0);
+        clip-path: inset(34% 0 36% 0);
+    }
+}
+
+@keyframes mx-glitch-b {
+    0%, 87%, 100% {
+        transform: translate(0);
+        clip-path: inset(0 0 100% 0);
+    }
+
+    89% {
+        transform: translate(4px, -1px);
+        clip-path: inset(48% 0 20% 0);
+    }
+
+    93% {
+        transform: translate(-3px, 1px);
+        clip-path: inset(6% 0 70% 0);
+    }
+
+    97% {
+        transform: translate(2px, 0);
+        clip-path: inset(70% 0 4% 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mx-rain span, .mx-label, .mx-label::before, .mx-label::after, .mx-overlay::after {
+        animation: none;
+    }
+
+        .mx-label::before, .mx-label::after {
+            display: none;
+        }
+}

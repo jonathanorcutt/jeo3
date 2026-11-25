@@ -1,4 +1,4 @@
-﻿namespace JEO3.Monitor.ECharts
+﻿namespace JEO3.Charts.Monitoring
 {
     public interface IMonitorBase
     {

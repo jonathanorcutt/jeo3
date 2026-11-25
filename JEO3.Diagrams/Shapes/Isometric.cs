@@ -10,18 +10,18 @@ namespace JEO3.Diagrams
         {
             if (!diagram.Nodes.Any()) return;
 
-            var quikGraph = new BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>();
-            foreach (var node in diagram.Nodes) quikGraph.AddVertex((TableNodeModel)node);
+            var quikGraph = new BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>();
+            foreach (var node in diagram.Nodes) quikGraph.AddVertex((BaseNodeModel)node);
             foreach (var link in diagram.Links)
             {
-                if (link.Source?.Model is TableNodeModel src && link.Target?.Model is TableNodeModel tgt)
-                    quikGraph.AddEdge(new Edge<TableNodeModel>(src, tgt));
+                if (link.Source?.Model is BaseNodeModel src && link.Target?.Model is BaseNodeModel tgt)
+                    quikGraph.AddEdge(new Edge<BaseNodeModel>(src, tgt));
             }
 
-            var context = new LayoutContext<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>(
+            var context = new LayoutContext<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>>(
                 quikGraph,
-                diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Point(n.Position.X, n.Position.Y)),
-                diagram.Nodes.ToDictionary(n => (TableNodeModel)n, n => new GraphShape.Size(n.Size?.Width ?? 100, n.Size?.Height ?? 40)),
+                diagram.Nodes.ToDictionary(n => (BaseNodeModel)n, n => new GraphShape.Point(n.Position.X, n.Position.Y)),
+                diagram.Nodes.ToDictionary(n => (BaseNodeModel)n, n => new GraphShape.Size(n.Size?.Width ?? 100, n.Size?.Height ?? 40)),
                 LayoutMode.Simple
             );
 
@@ -38,7 +38,7 @@ namespace JEO3.Diagrams
                 RadiusConstantTime = parameters.RadiusConstantTime
             };
 
-            var factory = new StandardLayoutAlgorithmFactory<TableNodeModel, Edge<TableNodeModel>, BidirectionalGraph<TableNodeModel, Edge<TableNodeModel>>>();
+            var factory = new StandardLayoutAlgorithmFactory<BaseNodeModel, Edge<BaseNodeModel>, BidirectionalGraph<BaseNodeModel, Edge<BaseNodeModel>>>();
             var algorithm = factory.CreateAlgorithm("ISOM", context, parametersNew);
             await ComputeQueryNodeAlgorithm(algorithm);
 

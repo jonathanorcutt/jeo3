@@ -1,9 +1,7 @@
 ﻿@namespace JEO3.Site.Components
 
 <div style="height:100%; width:100vw; background: black !important;">
-	<div style="height:900px !important;margin-left:40px;background-image: url('../img/theme/matrix.apng');
-		background-repeat: no-repeat;
-		background-size: cover;">
+	<div style="height:900px !important;margin-left:40px;@(ShowMatrixBackground ? "background-image: url('../img/theme/matrix.apng');" : "")background-repeat: no-repeat;background-size: cover;">
 
 	<div class="jeo-lazercube-container">
 
@@ -62,3 +60,8 @@
 	</div>
 	</div>
 </div>
+
+@code{
+	[Parameter]
+	public required bool ShowMatrixBackground { get; set; } = false;
+}
