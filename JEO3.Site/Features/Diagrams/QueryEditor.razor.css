@@ -10,7 +10,7 @@
     margin-top: 5px;
     display: flex;
     border-bottom: 1px solid var(--jeo-border-teal);
-    background: var(--jeo-gradient-black);
+    background: var(--jeo-gradient-rz-light) !important;
 }
 
 .sidebar-header-row-inner {
@@ -179,7 +179,7 @@
 .query-editor-config-sidebar-open {
     width: 225px;
     min-width: 225px;
-    border-left: 1px solid var(--rz-border-color, #ccc); /* Border on left now */
+    border-left: 1px solid var(--jeo-accent-fk, #ccc); /* Border on left now */
 }
 
 .query-editor-config-sidebar-closed {

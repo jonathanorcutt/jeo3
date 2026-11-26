@@ -108,7 +108,7 @@ namespace JEO3.Site.Dashboard
                 var type = Assembly.GetType($"{"JEO3"}.{W.SelectedTable.SchemaName}.{W.SelectedTable.Name}");
 
                 var options = W.UI.Settings.ToGenerationOptions(W.UI.Grids.ActiveConstraints);
-                _options = GraphTraversalOptions.Convert(options);
+                _options = GeneralExtensions.Convert(options);
 
                 var scanner = new GraphMetadataScanner();
                 _types = scanner.ScanRootType(type, RelationTraversalMode.All, Math.Max(_options.LevelsUp, _options.LevelsDown));
@@ -330,7 +330,7 @@ namespace JEO3.Site.Dashboard
         public async Task GoJarvis()
         {
             var options = W.UI.Settings.ToGenerationOptions(W.UI.Grids.ActiveConstraints);
-            _options = GraphTraversalOptions.Convert(options);
+            _options = GeneralExtensions.Convert(options);
             //_options.ExecutionPlanStrategy = new GraphExecutionPlanStrategy()
             //{
             //    StrategyName = "Jarvis Execution Plan Discovery",

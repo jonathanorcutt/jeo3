@@ -6,8 +6,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\JEO3.Generation\JEO3.Generation.csproj" />
-  </ItemGroup>
-
 </Project>

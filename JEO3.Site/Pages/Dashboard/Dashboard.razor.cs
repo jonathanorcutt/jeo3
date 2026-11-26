@@ -591,7 +591,7 @@ namespace JEO3.Site.Dashboard
         private async Task GenerateDbContextToEditor()
         {
             var ctxString = string.Empty;
-            var ctxGen = new ContextCodeGenerator(W.Context.Provider);
+            var ctxGen = new ContextCodeGenerator(W.Context);
             await ctxGen.GenerateCode();
             await queryEditor.UpdateEditorQuery(ctxString);
         }

@@ -8,12 +8,7 @@
 <div class="monitor-panel">
 	@if (LabelText != string.Empty)
 	{
-		<div class="monitor-panel-title">
-			<label class="dashboard-monitor-label">
-				<img src="../img/vs_icons/Callout_16x.png" width="18" height="18" class="fa-mr-7" />
-				@LabelText
-			</label>
-		</div>
+		@RenderFragmentLib.GetLabelFragment(LabelText, string.Empty);
 	}
 	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
 		<div class="dashboard-pane-body-container-scroll">

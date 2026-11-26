@@ -2,7 +2,7 @@
 
 :root {
     /* JEO Preferred Styles */
-    --jeo-primary: rgba(0, 0, 0, .8); /*var(--rz-primary);*/ /*rgba(100, 124, 100, 1);*/
+    --jeo-primary: /*#344634*/ rgba(100, 124, 100, 1); /*var(--rz-primary);*/ /*rgba(100, 124, 100, 1);*/
     --jeo-dark: color-mix(in srgb, var(--jeo-primary) 99%, white);
     --jeo-bright: oklch(from var(--jeo-primary) calc(l + 0.25) c h);
     --jeo-border-teal: rgba(79, 209, 197, .6);
@@ -131,12 +131,12 @@
     --jeo-gradient-rz-stop-2: color-mix(in srgb, var(--jeo-primary) 89%, black);
     --jeo-gradient-rz-stop-1: color-mix(in srgb, var(--jeo-primary) 93%, black);
     /* -- */
-    --jeo-gradient-rz-light-stop-6: color-mix(in srgb, var(--jeo-primary) 47%, darkslategray);
-    --jeo-gradient-rz-light-stop-5: color-mix(in srgb, var(--jeo-primary) 56%, darkslategray);
-    --jeo-gradient-rz-light-stop-4: color-mix(in srgb, var(--jeo-primary) 65%, darkslategray);
-    --jeo-gradient-rz-light-stop-3: color-mix(in srgb, var(--jeo-primary) 76%, darkslategray);
-    --jeo-gradient-rz-light-stop-2: color-mix(in srgb, var(--jeo-primary) 87%, darkslategray);
-    --jeo-gradient-rz-light-stop-1: color-mix(in srgb, var(--jeo-primary) 95%, darkslategray);
+    --jeo-gradient-rz-light-stop-6: color-mix(in srgb, var(--jeo-primary) 89%, black);
+    --jeo-gradient-rz-light-stop-5: color-mix(in srgb, var(--jeo-primary) 87%, black);
+    --jeo-gradient-rz-light-stop-4: color-mix(in srgb, var(--jeo-primary) 76%, black);
+    --jeo-gradient-rz-light-stop-3: color-mix(in srgb, var(--jeo-primary) 65%, black);
+    --jeo-gradient-rz-light-stop-2: color-mix(in srgb, var(--jeo-primary) 56%, black); 
+    --jeo-gradient-rz-light-stop-1: color-mix(in srgb, var(--jeo-primary) 52%, black);
     /* -- */
     --jeo-gradient-rz-2-stop-6: color-mix(in srgb, var(--jeo-primary) 90%, white);
     --jeo-gradient-rz-2-stop-5: color-mix(in srgb, var(--jeo-primary) 92%, white);
@@ -394,8 +394,9 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 }
 
 .dropdown-full-width {
-    width: 100%;
+    width: 93%;
     height: 32px;
+    margin-top:8px !important;
 }
 
 .theme-dropdown {
@@ -798,10 +799,10 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 
 /* ----------------------------------- SQL MONITORING ----------------------------------------*/
 .dashboard-monitor-label {
-    font-size: 12pt;
-    font-weight: 700;
-    font-family: Ubuntu Mono, Monaco, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace !important;
-    letter-spacing:.7px;
+    font-size: 9.75pt;
+    font-weight: 500;
+    font-family: Roboto, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace !important;
+    letter-spacing: .7px;
 }
 
 .monitor-panel-title{

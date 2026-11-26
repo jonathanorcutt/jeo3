@@ -73,3 +73,8 @@
 /JEO3.CLR/bin/Debug/net10.0
 /JEO3.Wmi/obj
 /JEO3.Wmi/bin/Debug/net10.0
+/JEO3.CLR/bin/Release/net10.0
+/JEO3.Compiler/bin/Release/net10.0
+/JEO3.Wmi/bin/Release/net10.0
+/JEO3.Orm/bin/Debug/net10.0
+/JEO3.Orm/obj

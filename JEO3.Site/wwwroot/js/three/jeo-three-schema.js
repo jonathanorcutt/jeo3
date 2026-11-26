@@ -190,37 +190,37 @@ export function renderCubeGraph(
         // .linkCurvature(0.15)
         .onEngineStop(() => {
             if (!fitted) {
-                fitted = true;
-                // graph.zoomToFit(600, 40);
-                graph.zoomToFit(0, 0); // Snap to standard fit first
+                // fitted = true;
+                // // graph.zoomToFit(600, 40);
+                // graph.zoomToFit(0, 0); // Snap to standard fit first
 
-                const cam = graph.camera();
-                const controls = graph.controls();
-                const center = controls.target.clone();
-                const zoomedPos = center.clone().lerp(cam.position, 0.55); // 0.55 = 45% closer
-                //graph.cameraPosition({ x: 0, y: 0, z: 250 }, { x: 0, y: 0, z: 0 }, 350);
+                // const cam = graph.camera();
+                // const controls = graph.controls();
+                // const center = controls.target.clone();
+                // const zoomedPos = center.clone().lerp(cam.position, 0.55); // 0.55 = 45% closer
+                // //graph.cameraPosition({ x: 0, y: 0, z: 250 }, { x: 0, y: 0, z: 0 }, 350);
 
-                graph.cameraPosition(
-                    { x: zoomedPos.x, y: zoomedPos.y, z: zoomedPos.z },
-                    { x: center.x, y: center.y, z: center.z },
-                    600
-                );
+                // graph.cameraPosition(
+                //     { x: zoomedPos.x, y: zoomedPos.y, z: zoomedPos.z },
+                //     { x: center.x, y: center.y, z: center.z },
+                //     600
+                // );
             }
         });
 
     // radius = distance (zoom)
     // phi (beta) = polar angle from top Y-axis (0 = top-down, Math.PI / 2 = flat horizon)
     // theta (alpha) = azimuthal angle around Y-axis (horizontal rotation)
-    const spherical = new THREE.Spherical(
-        400,                // radius (zoom distance)
-        Math.PI / 2,      // beta (tilted slightly from above)
-        Math.PI / 8         // alpha (45-degree horizontal angle)
-    );
+    // const spherical = new THREE.Spherical(
+    //     400,                // radius (zoom distance)
+    //     Math.PI / 2,      // beta (tilted slightly from above)
+    //     Math.PI / 8         // alpha (45-degree horizontal angle)
+    // );
 
-    const startPos = new THREE.Vector3().setFromSpherical(spherical);
+    // const startPos = new THREE.Vector3().setFromSpherical(spherical);
 
     graph.cameraPosition(
-        { x: startPos.x, y: startPos.y, z: startPos.z },
+        { x: 0, y: 0, z: 500 },
         { x: 0, y: 0, z: 0 }, // Look at pinned root
         0                     // 0ms = instant on load
     );

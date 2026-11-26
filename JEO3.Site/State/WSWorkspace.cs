@@ -20,8 +20,6 @@ namespace JEO3.Site.Dashboard
         [JsonIgnore]
         public ITable SelectedTable => UI.Grids.Selected.Table;
 
-        public bool IsPreviewMode { get; set; }
-
         #endregion
 
         #region Selected Table

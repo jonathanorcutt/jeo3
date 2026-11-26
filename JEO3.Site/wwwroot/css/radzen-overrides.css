@@ -14,7 +14,7 @@
     --rz-splitter-bar-width: 6px !important; /* Thins out layout splitters */
     --rz-tree-node-padding: 0.15rem !important; /* Perfect for tight schema trees */
     /* -------------------- JEO Default Override  ---------------------*/
-    --rz-primary: var(--jeo-primary); /*rgba(100, 124, 100, 1);*/
+    --rz-primary: var(--jeo-primary);
     --rz-primary-light: oklch(from var(--rz-primary) calc(l + 0.25) c h);
     --rz-splitter-bar-color: var(--jeo-gradient-black);
     --rz-header-background-color: var(--rz-primary);

@@ -5,5 +5,6 @@
         IMonitorSnapshot? CurrentSnapshot { get; }
         event Action<IMonitorDeltaResponse>? OnDelta;
         Task EnsureStartedAsync();
+        IMonitorSnapshot? Attach(Action<IMonitorDeltaResponse> handler);
     }
 }

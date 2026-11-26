@@ -93,7 +93,7 @@
         {
             try
             {
-                _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/slideshow-visibility.js");
+                _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/site/slideshow-visibility.js");
                 _self = DotNetObjectReference.Create(this);
                 await _module.InvokeVoidAsync("observe", _root, _self);
             }

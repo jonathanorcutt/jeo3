@@ -123,7 +123,7 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
             target: n.id,
             up: n.up
         }))
-        .filter(l => ids.has(l.source) && l.source !== l.target);
+        .filter(l => ids.has(l.source)); // && l.source !== l.target);
 
     /* Root sits dead center. */
     const root = nodes.find(n => n.isRoot);
@@ -264,16 +264,16 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
     // radius = distance (zoom)
     // phi (beta) = polar angle from top Y-axis (0 = top-down, Math.PI / 2 = flat horizon)
     // theta (alpha) = azimuthal angle around Y-axis (horizontal rotation)
-    const spherical = new THREE.Spherical(
-        400,                // radius (zoom distance)
-        Math.PI / 2,      // beta (tilted slightly from above)
-        Math.PI / 8         // alpha (45-degree horizontal angle)
-    );
+    // const spherical = new THREE.Spherical(
+    //     400,                // radius (zoom distance)
+    //     Math.PI / 2,      // beta (tilted slightly from above)
+    //     Math.PI / 8         // alpha (45-degree horizontal angle)
+    // );
 
-    const startPos = new THREE.Vector3().setFromSpherical(spherical);
+    // const startPos = new THREE.Vector3().setFromSpherical(spherical);
 
     graph.cameraPosition(
-        { x: startPos.x, y: startPos.y, z: startPos.z },
+        { x: 0, y: 0, z: 400 },
         { x: 0, y: 0, z: 0 }, // Look at pinned root
         0                     // 0ms = instant on load
     );

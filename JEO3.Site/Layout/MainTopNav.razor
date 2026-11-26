@@ -14,7 +14,7 @@
 				<RadzenSidebarToggle Click="@(async () => { await OnSidebarToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedLeft); })" />
 				@* <ImageIcon Width="37" Height="30" Category="ImageIcon.CategoryType.icons" FileName="jeo3-white.png" Class="fa-ml7 fa-mr7 fa-mt3" /> *@
 				<ImageIcon Width="70" Height="20" Category="ImageIcon.CategoryType.icons" FileName="jeo-4.webp" Class="fa-ml10 fa-mr12 fa-pt2" />
-				<span class="navbar-header-label fa-mr10 fa-pt1">SQL Visualization</span>
+				<span class="navbar-header-label fa-mr10 fa-pt1">Sql Visualization</span>
 				<span class="navbar-header-label-database fa-ml2">@(W.Context?.Provider?.Connection?.Database != null ? "(" + W.Context?.Provider?.Connection?.Database + ")" : "")</span>
 			</RadzenStack>
 		</RadzenColumn>

@@ -21,6 +21,7 @@
         string? OID { get; }
         string Name { get; }
         string? Type { get; }
+        Type? ClrType { get; }
         string? Namespace { get; }
         string? Assembly { get; }
         GraphObjectType ObjectType { get; }

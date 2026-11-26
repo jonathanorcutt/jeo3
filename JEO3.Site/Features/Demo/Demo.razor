@@ -1,14 +1,9 @@
-﻿@using System.Diagnostics
-@using JEO3.Logging
+﻿@using JEO3.Logging
+@using JEO3.Providers
 @using JEO3.Schema
 @using JEO3.Site.Components.Charting
-@using JEO3.Site.Components.ECharts
-@using JEO3.Site.Components.Icons
-@using JEO3.Site.Dashboard
 @using JEO3.Site.Infrastructure
 @using JEO3.Site.Services
-@using JEO3.Providers
-@using JEO3.Site.Models
 
 @namespace JEO3.Site.Dashboard
 @inject WSWorkspace W
@@ -26,23 +21,12 @@
 	<Tabs>
 		<RadzenTabsItem>
 			<Template>
-				<ImageIcon Category="ImageIcon.CategoryType.vs_icons" FileName="Graphics3D_16x.png" Width="22" Height="22" Style="object-fit: contain;" Class="fa-ml10 fa-mr7"></ImageIcon>
 				<label class="nav-label jeo3-typewriter">Globe</label>
 			</Template>
 			<ChildContent>
 				<PanoramicRelations3D Title="Welcome. Feel free to explore." Tables="@W.Context?.Tables" />
 			</ChildContent>
 		</RadzenTabsItem>
-@* 		<RadzenTabsItem>
-			<Template>
-				<ImageIcon Category="ImageIcon.CategoryType.vs_icons" FileName="Model3D_16x.png" Width="22" Height="22" Style="object-fit: contain;" Class="fa-ml10 fa-mr7"></ImageIcon>
-				<label class="nav-label jeo3-typewriter">Contour</label>
-			</Template>
-			<ChildContent>
-				<PanoramicContour3D Width="1530px" Height="900px" TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
-									CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Heat Map" IntensityLabel="Complexity" />
-			</ChildContent>
-		</RadzenTabsItem> *@
 	</Tabs>
 </RadzenTabs>
 

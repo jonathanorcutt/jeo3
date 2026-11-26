@@ -1,7 +1,4 @@
-﻿using JEO3.Generation;
-using JEO3.Generation.Models;
-
-namespace JEO3.Clr
+﻿namespace JEO3.Clr
 {
     public sealed class GraphTraversalOptions
     {
@@ -52,31 +49,6 @@ namespace JEO3.Clr
             {
                 _ExecutionPlanStrategy = value;
             }
-        }
-
-        public static GraphTraversalOptions Convert(QueryGenerationOptions? options)
-        {
-            if (options?.Traversal is not { } t)
-                return new GraphTraversalOptions();
-
-            var result = new GraphTraversalOptions
-            {
-                LevelsUp = t.LevelsUp,
-                LevelsDown = t.LevelsDown,
-                EnableWideNetExtended = options.ExecutionPlan == DiscoveryMode.WideNetExtended,
-                PreventRootTypeRecursion = t.PreventRootTypeRecursion,
-                StopOnCycles = t.StopOnCycles,
-                IgnoreNullableForeignKeys = t.IgnoreNullableForeignKeys,
-                IgnoreNullableReferences = t.IgnoreNullableForeignKeys,
-                IgnoreTablesWithZeroRows = t.IgnoreTablesWithZeroRows,
-                StrictIndexMatchingOnly = t.StrictIndexMatchingOnly,
-                BiasSmallerTableScans = t.BiasSmallerTableScans,
-                EnforceStrictCyclePath = t.EnforceStrictCyclePath,
-                EnforceStrictLeafCollapse = t.EnforceStrictLeafCollapse
-            };
-
-            result.EnforceStrictness();
-            return result;
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using JEO3.Core;
+﻿using JEO3.Clr;
+using JEO3.Core;
 using JEO3.Generation;
 using JEO3.Generation.Models;
 using JEO3.Site.Dashboard;
@@ -94,6 +95,31 @@ namespace JEO3.Site.Extensions
             {
                 return [];
             }
+        }
+
+        internal static GraphTraversalOptions Convert(QueryGenerationOptions? options)
+        {
+            if (options?.Traversal is not { } t)
+                return new GraphTraversalOptions();
+
+            var result = new GraphTraversalOptions
+            {
+                LevelsUp = t.LevelsUp,
+                LevelsDown = t.LevelsDown,
+                EnableWideNetExtended = options.ExecutionPlan == DiscoveryMode.WideNetExtended,
+                PreventRootTypeRecursion = t.PreventRootTypeRecursion,
+                StopOnCycles = t.StopOnCycles,
+                IgnoreNullableForeignKeys = t.IgnoreNullableForeignKeys,
+                IgnoreNullableReferences = t.IgnoreNullableForeignKeys,
+                IgnoreTablesWithZeroRows = t.IgnoreTablesWithZeroRows,
+                StrictIndexMatchingOnly = t.StrictIndexMatchingOnly,
+                BiasSmallerTableScans = t.BiasSmallerTableScans,
+                EnforceStrictCyclePath = t.EnforceStrictCyclePath,
+                EnforceStrictLeafCollapse = t.EnforceStrictLeafCollapse
+            };
+
+            result.EnforceStrictness();
+            return result;
         }
     }
 }

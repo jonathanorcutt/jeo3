@@ -52,6 +52,7 @@ namespace JEO3.Clr
                         OID = $"{typeOid}.{propOrdinal}",
                         Name = prop.Name,
                         Type = prop.PropertyType.Name,
+                        ClrType = prop.PropertyType,
                         Namespace = clrType.Namespace,
                         Assembly = clrType.Assembly.GetName().Name,
                         ObjectType = GraphObjectType.Property
@@ -79,6 +80,7 @@ namespace JEO3.Clr
                         OID = $"{typeOid}.{methodOrdinal}",
                         Name = method.Name,
                         Type = method.ReturnType.Name,
+                        ClrType = method.ReturnType,
                         Namespace = clrType.Namespace,
                         Assembly = clrType.Assembly.GetName().Name,
                         ObjectType = GraphObjectType.Method
@@ -100,6 +102,7 @@ namespace JEO3.Clr
                 OID = typeOrdinal.ToString(),
                 Name = underlyingType.Name,
                 Type = underlyingType.FullName,
+                ClrType = underlyingType,
                 Namespace = underlyingType.Namespace,
                 Assembly = underlyingType.Assembly.GetName().Name,
                 ObjectType = GraphObjectType.Type
@@ -142,6 +145,7 @@ namespace JEO3.Clr
                     Name = prop.Name,
                     UniqueName = $"{actualParent.Name}_{prop.Name}_{actualChild.Name}",
                     Type = actualChild.Name,
+                    ClrType = actualChild.ClrType,
                     Namespace = declaringType.Namespace,
                     Assembly = declaringType.Assembly,
                     ObjectType = GraphObjectType.Property,

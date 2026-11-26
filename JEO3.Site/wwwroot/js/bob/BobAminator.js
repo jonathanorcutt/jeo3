@@ -1015,6 +1015,11 @@
                     return this.rock(35, 170, 5);
                 }
             case "Aminate":
+                this.radarSweep(500);
+                this.panicRoll(-300, 500);
+                this.radarSweep(500);
+                this.panicRoll(300, 500);
+                this.radarSweep(500);
                 this.rock(-15, 150, 4);
                 this.hop(20, 400);
                 this.hop(40, 500);
@@ -1082,11 +1087,13 @@
                 this.meteorCrash(1300);
                 this.rotate(180, 200);
                 this.move(965, 0, 400);
-                this.teleportGlitch(-90, -212, 1200);
+                this.flipDirection(1);
+                this.teleportGlitch(-65, -212, 1200);
                 this.rock(-15, 100, 4);
                 this.cliffFall();
                 this.move(75, 0, 500);
                 this.playJumpEscalation();
+                this.flipDirection(1);
                 this.playNavigatorClimb();
                 return this.resetHome(100);
             case "RockRight":

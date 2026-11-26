@@ -256,7 +256,7 @@
 									<span class="dashboard-nav-menu-item">JEO3</span>
 								</a>
 							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized ? "active" : string.Empty)">
+							<li class="@(W.UI.Nav.SelectedView == NavViewType.Pacman ? "active" : string.Empty)">
 								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Pacman); })">
 									<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" />
 									<span class="dashboard-nav-menu-item">Play</span>

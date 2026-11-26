@@ -39,7 +39,8 @@ namespace JEO3.Charts.Monitoring
         #region Initialization
         protected override async Task OnInitializedAsync()
         {
-            var initial = DataService.CurrentSnapshot;
+            // Subscribes and returns the current history in one locked step, so no delta can fall between the two.
+            var initial = DataService.Attach(HandleDelta);
             if (initial != null)
             {
                 Status = initial.Status;
@@ -55,8 +56,6 @@ namespace JEO3.Charts.Monitoring
 
                 await RenderInitialAsync(initial);
             }
-
-            DataService.OnDelta += HandleDelta;
         }
         public virtual ValueTask DisposeAsync()
         {
