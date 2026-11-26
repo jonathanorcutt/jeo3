@@ -94,15 +94,14 @@
 .sidebar-label-bottom,
 .sidebar-label {
     color: var(--rz-white);
-    height: 24px;
+    height: 24px !important;
     font-family: Consolas, Monaco, monospace;
     font-size: 10pt;
     font-weight: bold;
     padding-left: 5px;
-    margin-top: 5px;
     display: flex;
     border-bottom: 1px solid var(--jeo-border-teal);
-    background: var(--jeo-gradient-rz-light) !important;
+    background: var(--jeo-gradient-black) !important;
 }
 
 .sidebar-divider {

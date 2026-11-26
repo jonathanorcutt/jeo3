@@ -7,8 +7,8 @@
     }
     public enum VSIconType
     {
-        VSIcons,
         VSCode,
-        VSCodeGithub
+        VSCodeGithub,
+        VS2026
     }
 }

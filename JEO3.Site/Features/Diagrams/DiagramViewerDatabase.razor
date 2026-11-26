@@ -73,7 +73,7 @@
 						<div class="sidebar-form-group">
 
 							<label class="sidebar-label">
-								<VSIcon Type="VSIconType.VSCodeGithub" Name="Collaborative_Service" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Diagram Type
+								<VSIcon Type="VSIconType.VS2026" Name="SelectObject" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Diagram Type
 							</label>
 							<RadzenDropDown TValue="JEO3.Diagrams.GraphLayoutShape"
 											Data="@(Enum.GetValues(typeof(JEO3.Diagrams.GraphLayoutShape)))"
@@ -84,7 +84,7 @@
 
 						<div class="sidebar-form-group">
 							<label class="sidebar-label">
-								<VSIcon Type="VSIconType.VSCodeGithub" Name="Integration_Environments" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Presets
+								<VSIcon Type="VSIconType.VS2026" Name="PythonPackage" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Presets
 							</label>
 							<RadzenDropDown TValue="LayoutPresetType?"
 											Data="@(Enum.GetValues(typeof(LayoutPresetType)).Cast<LayoutPresetType?>())"
@@ -95,7 +95,7 @@
 
 						<div class="sidebar-form-group">
 							<span class="sidebar-label-bottom">
-								<VSIcon Type="VSIconType.VSCodeGithub" Name="Microsoft_Discovery" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Tuning
+								<VSIcon Type="VSIconType.VS2026" Name="VBWorkflowDiagram" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Tuning
 							</span>
 							<ParameterEditor TargetParameters="@W.UI.ERDiagram.ActiveParameters" OnParameterChanged="DebouncedReRunLayout" />
 						</div>

@@ -98,13 +98,6 @@
     padding-top: 6px !important;
 }
 
-/* VSIcon container */
-.dashboard-nav-menu li > a .vs-icon-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .dashboard-nav-menu img {
     flex-shrink: 0;
     object-fit: contain;
@@ -144,13 +137,6 @@
         text-decoration: none;
         cursor: pointer;
     }
-
-        /* Shrink the 40x40 VSIcon inside the submenu so it fits cleanly */
-        .dashboard-nav-menu li > ul > li > a .vs-icon-container,
-        .dashboard-nav-menu li > ul > li > a img {
-            width: 18px !important;
-            height: 18px !important;
-        }
 
         .dashboard-nav-menu li > ul > li > a .dashboard-nav-menu-item {
             text-align: left;

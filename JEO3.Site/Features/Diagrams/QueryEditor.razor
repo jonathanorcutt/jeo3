@@ -19,8 +19,8 @@
 
 				
 				<button type="button" @onclick="ShowJeo3MetricDialog" title="View JEO3 Metric Definition" class="info-icon-btn" style="margin: 0px 15px 0px 0px; display:">
-					<VSIcon Type="VSIconType.VSIcons" Name="StatusInformation_cyan_16x" Width="16" Height="16" Extension="ImageType.png" Class=""></VSIcon>
-				</button>
+					<VSIcon Type="VSIconType.VSCodeGithub" Name="Information" Width="16" Height="16" Extension="ImageType.svg" Class="" Click="ShowSchemaNavigationDialog"></VSIcon>
+					</button>
 				<RadzenCheckBox @bind-Value=@W.UI.Settings.FlagAutoGenerateQueries
 								TValue="bool"
 								Name="autoGenerateQueries"
@@ -59,7 +59,7 @@
 				<button type="button" @onclick="ToggleQueryEditorSidebar" title="Collapse Panel" class="sidebar-toggle-button-right expanded">
 					»
 				</button>
-				<VSIcon Type="VSIconType.VSCode" Name="file_type_bat" Extension="ImageType.svg" Width="22" Height="22" class="fa-ml10 fa-mr-7"></VSIcon>
+				<VSIcon Type="VSIconType.VSCode" Name="file_type_bat" Extension="ImageType.svg" Width="22" Height="22" class="fa-ml10"></VSIcon>
 				<span class="sidebar-generation-options-label">
 					GENERATION OPTIONS
 				</span>
@@ -68,8 +68,9 @@
 			<div class="sidebar-right-body-content">
 
 				<label class="sidebar-right-section-titlebar">
-					<VSIcon Type="VSIconType.VSCode" Name="file_type_storybook" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml3 fa-pr7">
-					</VSIcon> SELECT CLAUSE
+					<VSIcon Type="VSIconType.VS2026" Name="Disconnect" Extension="ImageType.svg" Width="20" Height="20" class="fa-mr7">
+					</VSIcon>
+					SELECT CLAUSE
 				</label>
 
 				<div class="sidebar-config-block">
@@ -88,7 +89,10 @@
 				</div>
 
 				
-				<label class="sidebar-right-section-titlebar"><VSIcon Type="VSIconType.VSCodeGithub" Name="Collaborative_Service" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml3 fa-pr7"></VSIcon> TRAVERSAL</label>
+				<label class="sidebar-right-section-titlebar">
+					<VSIcon Type="VSIconType.VS2026" Name="Event" Extension="ImageType.svg" Width="20" Height="20" class="fa-mr7"></VSIcon>
+					TRAVERSAL
+					</label>
 				<div class="sidebar-config-block">
 					<div class="grid-two-col-gap-3">
 						<span>
@@ -180,7 +184,7 @@
 				</div>
 
 				<label class="sidebar-right-section-titlebar">
-					<VSIcon Type="VSIconType.VSCode" Name="file_type_light_readthedocs" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml3 fa-pr7"></VSIcon>
+					<VSIcon Type="VSIconType.VS2026" Name="Favorite" Extension="ImageType.svg" Width="20" Height="20" class="fa-mr7"></VSIcon>
 					FORMATTING
 				</label>
 				<div class="sidebar-config-block">
@@ -226,7 +230,7 @@
 					</span>
 				</div>
 
-				<label class="sidebar-right-section-titlebar"><VSIcon Type="VSIconType.VSCode" Name="file_type_freemarker" Extension="ImageType.svg" Width="20" Height="20" class="fa-pr7"></VSIcon> ANNOTATION</label>
+				<label class="sidebar-right-section-titlebar"><VSIcon Type="VSIconType.VS2026" Name="FlagDarkGreen" Extension="ImageType.svg" Width="20" Height="20" class="fa-mr7"></VSIcon> ANNOTATION</label>
 				<div class="sidebar-config-block sidebar-config-block-no-border">
 					<RadzenCheckBoxList @bind-Value="@SelectedAnnotationFlags" TValue="AnnotationVerbosity" Change="@OnAnnotationSelectionChanged" class="annotation-checklist" Gap="6">
 						<Items>

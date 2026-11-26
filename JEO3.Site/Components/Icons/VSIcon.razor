@@ -32,6 +32,6 @@ else
     [Parameter] public VSIconType Type { get; set; } = VSIconType.VSCode;
 
     // FIXED: Converted to the standard absolute routing container path for Razor Class Libraries
-    private string Directory => "../img/" + (Type == VSIconType.VSCode ? "vs_code" : "vs_code_github") + "/";
+    private string Directory => "../img/" + (Type == VSIconType.VSCode ? "vs_code" : (Type == VSIconType.VS2026 ? "vs_2026" : "vs_code_github")) + "/";
     private string FilePath => Directory + Name + "." + Extension;
 }
