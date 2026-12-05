@@ -16,7 +16,9 @@
 	<script src="@Assets["js/three/lib/3d-force-graph.min.js"]"></script>							<!-- ✅  TODO: Fix Three.js		-->
 	<ImportMap ImportMapDefinition="CustomImportMap" />
 
-	<RadzenTheme Theme="material-dark" />															<!-- ✅  Radzen Material Theme	-->
+	
+	<RadzenTheme Theme="material-dark" @rendermode="Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer" />	<!-- ✅  Radzen Material Theme	-->
+	<link rel="stylesheet" href="@Assets["css/variables.css"]">
 	<link rel="stylesheet" href="@Assets["css/fa-helpers.css"]">									<!-- ✅  Personal CSS & Theme	-->
 	<link rel="stylesheet" href="@Assets["css/keyframes.css"]">
 	<link rel="stylesheet" href="@Assets["css/fonts.css"]">
@@ -26,7 +28,8 @@
 	<HeadOutlet @rendermode="Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer" />	<!-- ✅  Head Render Mode		-->
 </head>
 <body>
-	<Routes @rendermode="Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer" />		<!-- ✅  Route Render Mode		-->
+	@* <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />						<!-- ✅  Route Render Mode		--> *@
+	<Routes @rendermode="new InteractiveServerRenderMode()" />										<!-- ✅  Route Render Mode		-->
 	<ReconnectModal />																				<!-- ✅  Reconnect Modal		-->
 	<script src="_framework/blazor.web.js"></script>												<!-- ✅  Blazor MUST load 1st	-->
 	<script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>									<!-- ✅  Radzen AFTER Blazor	-->
@@ -35,10 +38,10 @@
 	<script src="_content/BlazorMonaco/lib/monaco-editor/min/vs/editor/editor.main.js"></script>
 	<script src="_content/Z.Blazor.Diagrams/script.js"></script>									<!-- ✅  Z.Blazor.Diagrams		-->
 
-	<script src="@Assets["js/jeo3.js"]"></script>													<!-- ✅  General Site JS		-->
+	<script src="@Assets["js/site/jeo3.js"]"></script>													<!-- ✅  General Site JS		-->
 	<script src="@Assets["js/bob/BobAminator.js"]"></script>										<!-- ✅  Animations				-->
 	<script src="@Assets["js/bob/bob.js"]"></script>
-	@* <script src="@Assets["js/site/videoPlayer.js"]"></script>*@									<!-- ✅  Embed Video-Slideshow  -->
+	@* <script src="@Assets["js/site/video-player.js"]"></script>*@									<!-- ✅  Embed Video-Slideshow  -->
 </body>
 </html>
 

@@ -68,7 +68,7 @@ namespace JEO3.Site.Extensions
                         {
                             // Handle composite columns gracefully by joining them into a string
                             string primaryCols = string.Join(", ", rel.ColumnPairs.Where(v => v.ParentColumn != null).Select(c => c.ParentColumn.Name));
-                            string foreignCols = string.Join(", ", rel.ColumnPairs.Where(v => v.ReferencedColumn != null).Select(c => c.ReferencedColumn.Name));
+                            string foreignCols = string.Join(", ", rel.ColumnPairs.Where(v => v.ReferencingColumn != null).Select(c => c.ReferencingColumn.Name));
 
                             list.Add(new GraphRelationConstraint()
                             {
@@ -76,7 +76,7 @@ namespace JEO3.Site.Extensions
                                 IsDisabled = false, // It ran successfully, so it defaults to NOT disabled (Enabled)
                                 PrimaryTable = rel.ParentTable.TablePath,
                                 PrimaryColumns = primaryCols,
-                                ForeignTable = rel.ReferencedTable.TablePath,
+                                ForeignTable = rel.ReferencingTable.TablePath,
                                 ForeignColumns = foreignCols,
                                 Signature = rel.KeyName,
                                 IsUserDefined = false

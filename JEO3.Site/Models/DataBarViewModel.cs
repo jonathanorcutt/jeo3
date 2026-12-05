@@ -8,10 +8,12 @@ namespace JEO3.Site.Models
 {
     public class DataBarViewModel
     {
+        #region Properties
         private IDatabaseContext _context;
-
         public DataTable Tables { get; set; }
         public DataTable Columns { get; set; }
+        public DataTable DrillDownTables { get; set; }
+        public DataTable DrillDownColumns { get; set; }
         public DataTable Procedures { get; set; }
         public DataTable Views { get; set; }
         public DataTable Functions { get; set; }
@@ -22,13 +24,17 @@ namespace JEO3.Site.Models
         public DataTable ExtendedProperties { get; set; }
         private List<QueryGenerationResult> _results;
         public List<QueryGenerationResult> Results => _results;
+        #endregion
 
+        #region Initialization
         public DataBarViewModel(IDatabaseContext context, List<QueryGenerationResult> results)
         {
             _context = context;
             _results = results;
         }
+        #endregion
 
+        #region Populate
         public async Task Populate()
         {
             CancellationToken token = new();
@@ -36,7 +42,9 @@ namespace JEO3.Site.Models
             var actions = new[]
             {
                 () => PopulateTables(),
+                () => PopulateDrillDownTables(),
                 () => PopulateColumns(),
+                () => PopulateDrillDownColumns(),
                 () => PopulateProcedures(),
                 () => PopulateViews(),
                 () => PopulateFunctions(),
@@ -73,7 +81,7 @@ namespace JEO3.Site.Models
                 return new
                 {
                     PrimaryKeyColumn = t.ObjectId,
-                    Name = new Meta<ITable>(t.SchemaName + "." + t.Name, t),
+                    Name = t.SchemaName + "." + t.Name,
                     Rows = t.Rows,
                     Columns = t.Columns.Count,
                     ForeignKeys = t.ForeignKeys.Count,
@@ -95,18 +103,46 @@ namespace JEO3.Site.Models
                     //Synonyms = t.Synonyms.Count,
                 };
             }).OrderByDescending(v => v.JoinCount).ToDataTable();
-            //.OrderBy(v => v.Name, new MetaComparer<ITable>())
         }
-        private void PopulateColumns()
+        private void PopulateDrillDownTables()
         {
-            Columns = _context.Columns.Join(_results, t => t.Table?.ObjectId, r => r.Tracker.Root.TableObjectId, (t, r) =>
+            var tableCount = _context.Tables.Count;
+            var rows = _results.Select(r => new { Result = r, Tracked = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet(), Executed = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet() }).ToList();
+            var popularity = rows.SelectMany(x => x.Tracked).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+            var bySchema = rows.ToLookup(x => x.Result.Tracker.Root.Table.SchemaName);
+            DrillDownTables = _context.Tables.Join(rows, t => t.ObjectId, x => x.Result.Tracker.Root.TableObjectId, (t, x) =>
             {
-                // Single pass over t.Indexes instead of 9 separate Where().Count() scans.
+                var r = x.Result;
+                var rSchema = bySchema[t.SchemaName].ToList();
+                var oSchema = rSchema.Count(s => s.Executed.Contains((int)t.ObjectId));
+                return new
+                {
+                    PrimaryKeyColumn = t.ObjectId,
+                    Name = t.SchemaName + "." + t.Name,
+                    MaxDepth = r.Metrics.MaxTraversalDepth,
+                    AvgDepth = Math.Round(r.Metrics.AverageTraversalDepth, 2),
+                    PkDataTypes = r.Tracker.Nodes.SelectMany(v => v.Table.Columns.Where(c => c.IsPrimaryKey)).Select(c => c.DataType).Distinct().Count(),
+                    JoinCount = r.Metrics.JoinCount,
+                    JoinPct = Math.Round((double)(r.Metrics.JoinCount + 1) / tableCount * 100, 1),
+                    Popularity = popularity[(int)t.ObjectId],
+                    Schemas = r.Tracker.Nodes.Select(v => v.Table.SchemaName).Distinct().Count(),
+                    SchemaPopularity = oSchema,
+                    SchemaTables = rSchema.Count,
+                    SchemaCoverage = Math.Round((double)oSchema / rSchema.Count * 100, 1),
+                    Score = Math.Round(r.Metrics.Score.ConfidenceScore, 2),
+                };
+            }).OrderByDescending(v => v.JoinCount).ToDataTable();
+        }
+
+        private void PopulateDrillDownColumns()
+        {
+            DrillDownColumns = _context.Columns.Join(_results, t => t.Table?.ObjectId, r => r.Tracker.Root.TableObjectId, (t, r) =>
+            {
                 var s = ComputeColumnIndexStats(t);
                 return new
                 {
                     PrimaryKeyColumn = t.Table?.ObjectId ?? 0,
-                    Name = new Meta<IColumn>(t.SchemaName + "." + t.Table?.Name + "." + t.Name, t),
+                    Name = t.Name,
                     Indexes = t.Indexes.Count,
                     MissingIndexes = t.MissingIndexes.Count,
                     ForeignKeys = t.ForeignKeys.Count,
@@ -123,8 +159,36 @@ namespace JEO3.Site.Models
                     MaxFrag = Math.Round(s.MaxFrag, 2),
                     AvgFrag = Math.Round(s.AvgFrag, 2),
                 };
-            }).OrderByDescending(v => v.Indexes).ToDataTable();
-            //.OrderBy(v => v.Name, new MetaComparer<IColumn>()).ToDataTable();
+            }).OrderByDescending(v => v.AvgFrag).ToDataTable();
+        }
+
+        private void PopulateColumns()
+        {
+            Columns = _context.Columns.Join(_results, t => t.Table?.ObjectId, r => r.Tracker.Root.TableObjectId, (t, r) =>
+            {
+                // Single pass over t.Indexes instead of 9 separate Where().Count() scans.
+                var s = ComputeColumnIndexStats(t);
+                return new
+                {
+                    PrimaryKeyColumn = t.SchemaName + "." + t.Table?.Name + "." + t.Name,
+                    Name = t.SchemaName + "." + t.Table?.Name + "." + t.Name,
+                    Indexes = t.Indexes.Count,
+                    MissingIndexes = t.MissingIndexes.Count,
+                    ForeignKeys = t.ForeignKeys.Count,
+                    RefByForeignKeys = t.ReferencedByForeignKeys.Count,
+                    KeyIndexes = s.KeyIndex,
+                    InclIndexes = s.Include,
+                    Clustered = s.Clustered,
+                    NonClustered = s.NonClustered,
+                    CoveringIndexes = s.Covering,
+                    NonCoveringIndexes = s.NonCovering,
+                    UniqueConstraints = s.UniqueConstraint,
+                    CheckConstraints = t.CheckConstraints.Count,
+                    MinFrag = Math.Round(s.MinFrag, 2),
+                    MaxFrag = Math.Round(s.MaxFrag, 2),
+                    AvgFrag = Math.Round(s.AvgFrag, 2),
+                };
+            }).OrderByDescending(v => v.AvgFrag).ToDataTable();
         }
 
         // Computes all per-index column statistics in a single enumeration.
@@ -174,7 +238,6 @@ namespace JEO3.Site.Models
                 Definition = v.Definition,
                 FullName = v.FullName,
             }).OrderByDescending(v => v.Parameters).ToDataTable();
-            //.OrderBy(v => v.Name).ToDataTable();
         }
         private void PopulateViews()
         {
@@ -182,12 +245,11 @@ namespace JEO3.Site.Models
             {
                 PrimaryKeyColumn = v.ObjectId,
                 Name = v.SchemaName + "." + v.Name,
-                Columns = v.Columns.Count,
-                Relations = v.Relations.Count,
-                ColumnNames = string.Join(", ", v.Columns.Select(v => v.Name)),
+                //Columns = v.Columns.Count,
+                //Relations = v.Relations.Count,
+                //ColumnNames = string.Join(", ", v.Columns.Select(v => v.Name)),
                 Definition = v.Definition
-            }).OrderByDescending(v => v.Columns).ToDataTable();
-            //.OrderBy(v => v.Name).ToDataTable();
+            }).OrderBy(v => v.Name).ToDataTable();
         }
         private void PopulateFunctions()
         {
@@ -208,29 +270,39 @@ namespace JEO3.Site.Models
         }
         private void PopulateUDTs()
         {
-            UDTs = _context.UserDefinedTypes.Select(v => new
+            UDTs = _context.UserDefinedTypes.Select(v =>
             {
-                PrimaryKeyColumn = v.ObjectId,
-                Name = v.SchemaName + "." + v.Name,
-                Columns = v.Columns.Count,
-                ColumnsNames = string.Join(", ", v.Columns.Select(v => v.Name)),
-                MaxLength = v.MaxLength,
-                Nullable = v.IsNullable,
-                Precision = v.Precision,
-                Scale = v.Scale,
-            }).OrderByDescending(v => v.Columns).ToDataTable();
+                var cols = _context.Columns.Where(c => c.UDT != null && c.UDT == v).Count();
+                return new
+                {
+                    PrimaryKeyColumn = v.ObjectId,
+                    Name = v.SchemaName + "." + v.Name,
+                    UsedByColumns = cols,
+                    ColumnsNames = string.Join(", ", v.Columns.Select(v => v.Name)),
+                    MaxLength = v.MaxLength,
+                    Precision = v.Precision,
+                    Scale = v.Scale,
+                    Nullable = v.IsNullable,
+                    v.Definition
+                };
+            }).OrderByDescending(v => v.UsedByColumns).ToDataTable();
             //.OrderBy(v => v.Name).ToDataTable();
         }
         private void PopulateTriggers()
         {
-            Triggers = _context.Triggers.Select(v => new
+            Triggers = _context.Triggers.Select(v =>
             {
-                PrimaryKeyColumn = v.ObjectId,
-                Name = v.SchemaName + "." + v.Name,
-                Disabled = v.IsDisabled,
-                InsteadOfTrigger = v.IsInsteadOfTrigger,
-                DefinitionHash = v.DefinitionHash,
-                Definition = v.Definition
+                var tbl = _context.Tables.FirstOrDefault(t => t.ObjectId == v.ParentObjectId);
+                var key = $"{tbl?.SchemaName}.{tbl?.Name}.{v.Name}";
+                return new
+                {
+                    PrimaryKeyColumn = key,
+                    Name = key,
+                    Disabled = v.IsDisabled,
+                    InsteadOfTrigger = v.IsInsteadOfTrigger,
+                    DefinitionHash = v.DefinitionHash,
+                    Definition = v.Definition
+                };
             }).OrderByDescending(v => v.Name).ToDataTable();
             //.OrderBy(v => v.Name).ToDataTable();
         }
@@ -238,7 +310,7 @@ namespace JEO3.Site.Models
         {
             Indexes = _context.Indexes.Select(v => new
             {
-                PrimaryKeyColumn = v.ObjectId,
+                PrimaryKeyColumn = v.SchemaName + "." + v.Name,
                 Name = v.SchemaName + "." + v.Name,
                 ColumnsNames = string.Join(", ", v.Columns.Select(v => v.ColumnName)),
                 Columns = v.Columns.Count,
@@ -247,7 +319,7 @@ namespace JEO3.Site.Models
                 //KeyColumnNames = string.Join(", ", v.KeyColumns.Where(v => v.IsIndexKey).Select(v => v.Name)),
                 //XmlIndexType = v.XmlIndexType,
                 //XmlIndexTypeDesc = v.XmlIndexTypeDesc,
-                IndexType = v.XmlIndexType == null ?  v.IndexType : v.XmlIndexType == true ? IndexType.XmlPrimary : v.XmlIndexType == false ? IndexType.XmlSecondary : IndexType.Unknown,
+                IndexType = v.XmlIndexType == null ? v.IndexType : v.XmlIndexType == true ? IndexType.XmlPrimary : v.XmlIndexType == false ? IndexType.XmlSecondary : IndexType.Unknown,
                 Clustered = v.IsClustered,
                 Covering = v.IsCovering,
                 Disabled = v.IsDisabled,
@@ -260,33 +332,37 @@ namespace JEO3.Site.Models
         }
         private void PopulateStatistics()
         {
-            Statistics = _context.Statistics.Select(v => new
+            Statistics = _context.Statistics.Select(v =>
             {
-                PrimaryKeyColumn = v.ObjectId,
-                Name = v.SchemaName + "." + v.Name,
-                StatsId = v.StatsId,
-                CreateDate = v.CreateDate,
-                CreatedBy = v.CreatedBy,
-                ModifyDate = v.ModifyDate,
-                FilterDefinition = v.FilterDefinition
+                var tbl = _context.Tables.FirstOrDefault(t => t.ObjectId == v.ParentObjectId);
+                var key = $"{tbl?.SchemaName}.{tbl?.Name}.{v.Name}";
+                return new
+                {
+                    PrimaryKeyColumn = key,
+                    Name = key,
+                    //StatsId = v.StatsId.ToString(),
+                    CreateDate = v.CreateDate,
+                    CreatedBy = v.CreatedBy,
+                    ModifyDate = v.ModifyDate,
+                    FilterDefinition = v.FilterDefinition
+                };
             }).OrderByDescending(v => v.Name).OrderBy(v => v.Name).ToDataTable();
         }
         private void PopulateExtendedProperties()
         {
-            ExtendedProperties = _context.ExtendedProperties.Select(v => new
+            ExtendedProperties = _context.ExtendedProperties.Select((v, i) => new
             {
-                PrimaryKeyColumn = v.ObjectId,
-                Name = v.SchemaName + "." + v.Name,
-                IndexName = v.IndexName,
-                //Class = v.Class,
+                PrimaryKeyColumn = i,
+                Name = v.SchemaName + "." + v.Name + "." + v.ColumnName,
                 ClassDescription = v.ClassDescription,
                 PropertyName = v.PropertyName,
                 Value = v.Value,
             }).ToDataTable();
             //.OrderBy(v => v.Name).ToDataTable();
         }
+        #endregion
 
-
+        #region Structs
         // For Optimization Only
         private struct ColumnIndexStats
         {
@@ -294,5 +370,6 @@ namespace JEO3.Site.Models
             public int Covering; public int NonCovering; public int UniqueConstraint;
             public double MinFrag; public double MaxFrag; public double AvgFrag;
         }
+        #endregion
     }
 }

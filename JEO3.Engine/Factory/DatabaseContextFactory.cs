@@ -130,7 +130,7 @@ namespace JEO3.Engine
                     }
 
                     // ForeignKeys on this table (this table is the Child holding the FK constraint)
-                    table.ForeignKeys = tableRelations.OfType<IForeignKey>().Where(fk => fk.ReferencedTable != null && string.Equals(fk.ReferencedTable.SchemaName, table.SchemaName, StringComparison.OrdinalIgnoreCase) && string.Equals(fk.ReferencedTable.Name, table.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+                    table.ForeignKeys = tableRelations.OfType<IForeignKey>().Where(fk => fk.ReferencingTable != null && string.Equals(fk.ReferencingTable.SchemaName, table.SchemaName, StringComparison.OrdinalIgnoreCase) && string.Equals(fk.ReferencingTable.Name, table.Name, StringComparison.OrdinalIgnoreCase)).ToList();
 
                     // ReferencedByForeignKeys on this table (this table is the Parent / PK table being pointed to)
                     table.ReferencedByForeignKeys = tableRelations.OfType<IForeignKey>().Where(fk => fk.ParentTable != null && string.Equals(fk.ParentTable.SchemaName, table.SchemaName, StringComparison.OrdinalIgnoreCase) && string.Equals(fk.ParentTable.Name, table.Name, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -211,7 +211,7 @@ namespace JEO3.Engine
 
                 foreach (var foreignKey in relationModels)
                 {
-                    if (foreignKey.ParentTable is null || foreignKey.ReferencedTable is null) continue;
+                    if (foreignKey.ParentTable is null || foreignKey.ReferencingTable is null) continue;
 
                     foreach (var pair in foreignKey.ColumnPairs)
                     {
@@ -225,13 +225,13 @@ namespace JEO3.Engine
                         pair.ParentColumn = parentColumn as Schema.IColumn;
 
                         // REFERENCED COLUMN
-                        var referencedColumn = foreignKey.ReferencedTable.Columns.FirstOrDefault(column => string.Equals(column.Name, pair.ReferencedColumnName, StringComparison.OrdinalIgnoreCase));
+                        var referencedColumn = foreignKey.ReferencingTable.Columns.FirstOrDefault(column => string.Equals(column.Name, pair.ReferencingColumnName, StringComparison.OrdinalIgnoreCase));
                         if (referencedColumn is Schema.Column referencedMetadataColumn)
                         {
                             if (!referencedColumnForeignKeys.TryGetValue(referencedMetadataColumn, out var fks)) referencedColumnForeignKeys[referencedMetadataColumn] = fks = [];
                             if (!fks.Contains(foreignKey)) fks.Add(foreignKey);
                         }
-                        pair.ReferencedColumn = referencedColumn as Schema.IColumn;
+                        pair.ReferencingColumn = referencedColumn as Schema.IColumn;
                     }
                 }
 

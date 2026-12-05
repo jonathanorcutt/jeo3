@@ -12,6 +12,8 @@
 
 	<RadzenDataGrid TItem="IDictionary<string, object>"
 					Data="@_gridData"
+					RowSelect="@OnRowSelect"
+					RowRender="@OnRowRender"
 					AllowSorting="@AllowSorting"
 					AllowFiltering="@AllowFiltering"
 					AllowColumnResize="@AllowColumnResize"

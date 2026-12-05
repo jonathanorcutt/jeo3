@@ -4,38 +4,41 @@ namespace JEO3.Wmi
 {
     public sealed class WmiProcessRow : IWmiProcessRow
     {
-        public string Name { get; init; } = string.Empty;
-        public uint IDProcess { get; init; }
-        public uint CreatingProcessID { get; init; }
-        public uint PriorityBase { get; init; }
-        public uint HandleCount { get; init; }
-        public uint ThreadCount { get; init; }
-        public uint PageFaultsPersec { get; init; }
-
-        public ulong ElapsedTime { get; init; }
-        public ulong PercentProcessorTime { get; init; }
-        public ulong PercentUserTime { get; init; }
-        public ulong PercentPrivilegedTime { get; init; }
-        public ulong PrivateBytes { get; init; }
-        public ulong WorkingSet { get; init; }
-        public ulong WorkingSetPeak { get; init; }
-        public ulong VirtualBytes { get; init; }
-        public ulong VirtualBytesPeak { get; init; }
-        public ulong PageFileBytes { get; init; }
-        public ulong PageFileBytesPeak { get; init; }
-
-        public ulong IODataBytesPerSec { get; init; }
-        public ulong IOReadBytesPerSec { get; init; }
-        public ulong IOWriteBytesPerSec { get; init; }
-        public ulong IOOtherBytesPerSec { get; init; }
-        public ulong IODataOperationsPerSec { get; init; }
-        public ulong IOReadOperationsPerSec { get; init; }
-        public ulong IOWriteOperationsPerSec { get; init; }
-        public ulong IOOtherOperationsPerSec { get; init; }
-
-        public ulong Timestamp_PerfTime { get; init; }
-        public ulong Timestamp_Sys100NS { get; init; }
-        public ulong Frequency_PerfTime { get; init; }
-        public ulong Frequency_Sys100NS { get; init; }
+        public string Caption { get; set; }
+        public string Description { get; set; }
+        public UInt64 Frequency_Object { get; set; }
+        public UInt64 Frequency_PerfTime { get; set; }
+        public UInt64 Frequency_Sys100NS { get; set; }
+        public UInt32 CreatingProcessID { get; set; }
+        public UInt64 ElapsedTime { get; set; }
+        public UInt32 HandleCount { get; set; }
+        public UInt32 IDProcess { get; set; }
+        public UInt64 IODataBytesPersec { get; set; }
+        public UInt64 IODataOperationsPersec { get; set; }
+        public UInt64 IOOtherBytesPersec { get; set; }
+        public UInt64 IOOtherOperationsPersec { get; set; }
+        public UInt64 IOReadBytesPersec { get; set; }
+        public UInt64 IOReadOperationsPersec { get; set; }
+        public UInt64 IOWriteBytesPersec { get; set; }
+        public UInt64 IOWriteOperationsPersec { get; set; }
+        public String Name { get; set; }
+        public UInt32 PageFaultsPersec { get; set; }
+        public UInt64 PageFileBytes { get; set; }
+        public UInt64 PageFileBytesPeak { get; set; }
+        public UInt64 PercentPrivilegedTime { get; set; }
+        public UInt64 PercentProcessorTime { get; set; }
+        public UInt64 PercentUserTime { get; set; }
+        public UInt32 PoolNonpagedBytes { get; set; }
+        public UInt32 PoolPagedBytes { get; set; }
+        public UInt32 PriorityBase { get; set; }
+        public UInt64 PrivateBytes { get; set; }
+        public UInt32 ThreadCount { get; set; }
+        public UInt64 Timestamp_Object { get; set; }
+        public UInt64 Timestamp_PerfTime { get; set; }
+        public UInt64 Timestamp_Sys100NS { get; set; }
+        public UInt64 VirtualBytes { get; set; }
+        public UInt64 VirtualBytesPeak { get; set; }
+        public UInt64 WorkingSet { get; set; }
+        public UInt64 WorkingSetPeak { get; set; }
     }
 }

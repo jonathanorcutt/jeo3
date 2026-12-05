@@ -15,12 +15,6 @@ namespace JEO3.Generation
         BroadIndexScan,        // Target: Wide index scan 
         FullTableScan          // Target: The entire table
     }
-    public enum TraversalDirection
-    {
-        Root,
-        Up,
-        Down
-    }
     public enum TableSelectPolicy
     {
         AllColumns,

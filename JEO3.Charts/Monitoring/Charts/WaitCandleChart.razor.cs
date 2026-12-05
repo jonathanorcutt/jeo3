@@ -39,8 +39,13 @@ namespace JEO3.Charts.Monitoring
 
                 var history = WaitHistory.OrderBy(h => h.Timestamp).ToList();
 
+                //Options.XAxis!.Data = history
+                //    .Select(h => (object)h.Timestamp.ToLocalTime().ToString("HH:mm:ss"))
+                //    .ToList();
                 Options.XAxis!.Data = history
-                    .Select(h => (object)h.Timestamp.ToLocalTime().ToString("HH:mm:ss"))
+                    .Select(h => (object)(h.Timestamp.Kind == DateTimeKind.Unspecified
+                        ? DateTime.SpecifyKind(h.Timestamp, DateTimeKind.Utc).ToLocalTime()
+                        : h.Timestamp.ToLocalTime()).ToString("hh:mm:ss tt"))
                     .ToList();
                 var candles = new List<object>();
                 var candlesTuples = new List<(double, double, double, double)>();
@@ -50,12 +55,12 @@ namespace JEO3.Charts.Monitoring
                     var current = history[i].TotalWaitMsPerSec;
                     var previous = i > 0 ? history[i - 1].TotalWaitMsPerSec : current;
 
-                    var open = previous;
-                    var close = current;
+                    var open = Math.Round(previous, 0);
+                    var close = Math.Round(current, 0);
 
                     var movement = Math.Abs(close - open);
-                    var low = Math.Max(0, Math.Min(open, close) - movement * 0.35);
-                    var high = Math.Max(open, close) + movement * 0.35;
+                    var low = Math.Round(Math.Max(0, Math.Min(open, close) - movement * 0.35), 0);
+                    var high = Math.Round(Math.Max(open, close) + movement * 0.35, 0);
 
                     candles.Add(new object[] { open, close, low, high });
                     candlesTuples.Add((open, close, low, high));
@@ -88,7 +93,7 @@ namespace JEO3.Charts.Monitoring
                 {
                     sum += values[i - j].Item2;
                 }
-                ret.Add(sum / num);
+                ret.Add(Math.Round(sum / num, 0));
             }
             return ret;
         }

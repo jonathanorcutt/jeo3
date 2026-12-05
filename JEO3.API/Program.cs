@@ -45,8 +45,12 @@ namespace JEO3.Api
 
             // Monitoring
             builder.Services.AddSingleton<MonitorStateStore>();
+            builder.Services.AddSingleton<DeadlockStore>();
+            builder.Services.AddSingleton<MonitorBootstrapper>();
             builder.Services.AddSingleton<SqlCollectionService>();
-            builder.Services.AddHostedService<SqlCollectionService>(sp => sp.GetRequiredService<SqlCollectionService>());
+            builder.Services.AddHostedService(sp => sp.GetRequiredService<SqlCollectionService>());
+            builder.Services.AddHostedService<DeadlockCollectionService>();
+
             builder.Services.Configure<MonitorSettings>(builder.Configuration.GetSection(MonitorSettings.MonitoringSectionName));
             builder.Services.PostConfigure<MonitorSettings>(options =>
             {

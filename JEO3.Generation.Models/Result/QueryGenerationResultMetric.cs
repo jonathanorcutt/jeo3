@@ -54,7 +54,7 @@
             if (JoinCount == 0)
             {
                 score -= 15; // Lacks relationship context entirely
-                list.Add(new QueryGenerationMetricScoreDetailEntry(-10.0, $"Generated query has 0 joins. Lacks relationship context entirely: -15.0"));
+                list.Add(new QueryGenerationMetricScoreDetailEntry(-15.0, $"Generated query has 0 joins. Lacks relationship context entirely: -15.0"));
             }
             else if (JoinCount > 25)
             {

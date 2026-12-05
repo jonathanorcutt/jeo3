@@ -2,35 +2,42 @@
 {
     public interface IWmiPhysicalDiskRow
     {
-        string Name { get; }
-
-        ulong DiskBytesPerSec { get; }
-        ulong DiskReadBytesPerSec { get; }
-        ulong DiskWriteBytesPerSec { get; }
-
-        uint DiskReadsPerSec { get; }
-        uint DiskWritesPerSec { get; }
-        uint DiskTransfersPerSec { get; }
-        uint SplitIOPerSec { get; }
-
-        ulong AvgDiskQueueLength { get; }
-        ulong AvgDiskReadQueueLength { get; }
-        ulong AvgDiskWriteQueueLength { get; }
-        uint CurrentDiskQueueLength { get; }
-
-        uint AvgDiskSecPerRead { get; }
-        uint AvgDiskSecPerWrite { get; }
-        uint AvgDiskSecPerTransfer { get; }
-
-        ulong PercentDiskTime { get; }
-        ulong PercentDiskReadTime { get; }
-        ulong PercentDiskWriteTime { get; }
-        ulong PercentIdleTime { get; }
-
-        ulong Timestamp_PerfTime { get; }
-        ulong Timestamp_Sys100NS { get; }
-        ulong Frequency_PerfTime { get; }
-        ulong Frequency_Sys100NS { get; }
+        string Caption { get; }
+        string Description { get; }
+        UInt64 Frequency_Object { get; }
+        UInt64 Frequency_PerfTime { get; }
+        UInt64 Frequency_Sys100NS { get; }
+        UInt32 AvgDiskBytesPerRead { get; }
+        UInt32 AvgDiskBytesPerRead_Base { get; }
+        UInt32 AvgDiskBytesPerTransfer { get; }
+        UInt32 AvgDiskBytesPerTransfer_Base { get; }
+        UInt32 AvgDiskBytesPerWrite { get; }
+        UInt32 AvgDiskBytesPerWrite_Base { get; }
+        UInt32 AvgDiskQueueLength { get; }
+        UInt32 AvgDiskReadQueueLength { get; }
+        UInt32 AvgDisksecPerRead { get; }
+        UInt32 AvgDisksecPerRead_Base { get; }
+        UInt32 AvgDisksecPerTransfer { get; }
+        UInt32 AvgDisksecPerTransfer_Base { get; }
+        UInt32 AvgDisksecPerWrite { get; }
+        UInt32 AvgDisksecPerWrite_Base { get; }
+        UInt32 AvgDiskWriteQueueLength { get; }
+        UInt32 CurrentDiskQueueLength { get; }
+        UInt32 DiskBytesPersec { get; }
+        UInt32 DiskReadBytesPersec { get; }
+        UInt32 DiskReadsPersec { get; }
+        UInt32 DiskTransfersPersec { get; }
+        UInt32 DiskWriteBytesPersec { get; }
+        UInt32 DiskWritesPersec { get; }
+        UInt32 PercentDiskReadTime { get; }
+        UInt32 PercentDiskTime { get; }
+        UInt32 PercentDiskWriteTime { get; }
+        UInt32 PercentIdleTime { get; }
+        UInt32 SplitIOPerSec { get; }
+        String Name { get; }
+        UInt64 Timestamp_Object { get; }
+        UInt64 Timestamp_PerfTime { get; }
+        UInt64 Timestamp_Sys100NS { get; }
     }
 
 }

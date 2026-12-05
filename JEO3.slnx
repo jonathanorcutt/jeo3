@@ -2,9 +2,9 @@
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
   </Folder>
-  <Project Path="JEO3.API/JEO3.API.csproj" Id="35f96a04-fd03-44a6-9f1d-e6789d1d6e85" DisplayName="JEO3.Api" />
+  <Project Path="JEO3.API/JEO3.API.csproj" Id="35f96a04-fd03-44a6-9f1d-e6789d1d6e85" />
   <Project Path="JEO3.Charts/JEO3.Charts.csproj" Id="f9fad3ba-2140-4b70-baf9-1288dcd84fd3" />
-  <Project Path="JEO3.CLR/JEO3.CLR.csproj" Id="c7aa40fe-2c8a-4990-a71e-e1ff19cb56aa" DisplayName="JEO3.Clr" />
+  <Project Path="JEO3.CLR/JEO3.CLR.csproj" Id="c7aa40fe-2c8a-4990-a71e-e1ff19cb56aa" />
   <Project Path="JEO3.Code/JEO3.Code.csproj" Id="e480555d-b004-4d7c-beea-1211b2da69c8" />
   <Project Path="JEO3.Compiler/JEO3.Compiler.csproj" Id="ef4d2eea-2440-4687-a25a-621823dba529" />
   <Project Path="JEO3.Console/JEO3.Console.csproj" Id="6cc15aa7-dce0-4c06-9927-159f0bbb3230" />

@@ -1,4 +1,5 @@
 ﻿@namespace JEO3.Site.Dashboard
+@using JEO3.Logging
 @inject IJSRuntime JS
 
 <div class="scaffold-layout-container" style="padding: 12px; height: 100%; overflow-y: auto;">
@@ -209,27 +210,39 @@
 </div>
 
 @code {
-	private async Task TestFall() => await JS.InvokeVoidAsync("testFall");
-	private async Task TestParachuteDrop() => await JS.InvokeVoidAsync("testParachuteDrop");
-	private async Task TestMeteorCrash() => await JS.InvokeVoidAsync("testMeteorCrash");
-	private async Task TestBungeeSnap() => await JS.InvokeVoidAsync("testBungeeSnap");
-	private async Task TestHelicopterLand() => await JS.InvokeVoidAsync("testHelicopterLand");
+	private async Task TestFall() => await RunAnimation("testFall");
+	private async Task TestParachuteDrop() => await RunAnimation("testParachuteDrop");
+	private async Task TestMeteorCrash() => await RunAnimation("testMeteorCrash");
+	private async Task TestBungeeSnap() => await RunAnimation("testBungeeSnap");
+	private async Task TestHelicopterLand() => await RunAnimation("testHelicopterLand");
 
-	private async Task TestJumpEscalation() => await JS.InvokeVoidAsync("testJumpEscalation");
-	private async Task TestJumpUp() => await JS.InvokeVoidAsync("testJumpUp");	
-	private async Task TestGlitchLeft() => await JS.InvokeVoidAsync("testGlitchLeft");
-	private async Task TestGlitchRight() => await JS.InvokeVoidAsync("testGlitchRight");
+	private async Task TestJumpEscalation() => await RunAnimation("testJumpEscalation");
+	private async Task TestJumpUp() => await RunAnimation("testJumpUp");	
+	private async Task TestGlitchLeft() => await RunAnimation("testGlitchLeft");
+	private async Task TestGlitchRight() => await RunAnimation("testGlitchRight");
 
-	private async Task TestPanicLeft() => await JS.InvokeVoidAsync("testPanicLeft");
-	private async Task TestPanicRight() => await JS.InvokeVoidAsync("testPanicRight");
-	private async Task TestLift() => await JS.InvokeVoidAsync("testLift");
-	private async Task TestScan() => await JS.InvokeVoidAsync("testScan");
-	private async Task TestFloorIt() => await JS.InvokeVoidAsync("testFloorIt");
-	private async Task TestRock() => await JS.InvokeVoidAsync("testRock");
+	private async Task TestPanicLeft() => await RunAnimation("testPanicLeft");
+	private async Task TestPanicRight() => await RunAnimation("testPanicRight");
+	private async Task TestLift() => await RunAnimation("testLift");
+	private async Task TestScan() => await RunAnimation("testScan");
+	private async Task TestFloorIt() => await RunAnimation("testFloorIt");
+	private async Task TestRock() => await RunAnimation("testRock");
 
-	private async Task TestNavigatorClimb() => await JS.InvokeVoidAsync("testNavigatorClimb");
-	private async Task TestBounceLeft() => await JS.InvokeVoidAsync("testBounceLeft");
-	private async Task TestBounceRight() => await JS.InvokeVoidAsync("testBounceRight");
-	private async Task TestChaosRoutine() => await JS.InvokeVoidAsync("testChaosRoutine");
-	private async Task TestResetHome() => await JS.InvokeVoidAsync("testResetHome");
+	private async Task TestNavigatorClimb() => await RunAnimation("testNavigatorClimb");
+	private async Task TestBounceLeft() => await RunAnimation("testBounceLeft");
+	private async Task TestBounceRight() => await RunAnimation("testBounceRight");
+	private async Task TestChaosRoutine() => await RunAnimation("testChaosRoutine");
+	private async Task TestResetHome() => await RunAnimation("testResetHome");
+
+	private async Task RunAnimation(string name)
+	{
+		try
+		{
+			await JS.InvokeVoidAsync(name);
+		}
+		catch (Exception ex)
+		{
+			ExceptionUtility.LogException(ex);
+		}
+	}
 }

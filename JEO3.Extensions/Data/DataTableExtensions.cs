@@ -8,7 +8,6 @@ namespace JEO3.Extensions
     public static class DataTableExtensions
     {
         private static readonly ConcurrentDictionary<Type, Dictionary<PropertyInfo, string>> _caseInsensitiveMappingCache = new();
-
         private static string CleanStringSignature(string v)
         {
             if (string.IsNullOrEmpty(v)) return string.Empty;
@@ -16,8 +15,6 @@ namespace JEO3.Extensions
         }
 
         #region Extracted Datatable Operations
-
-        // 🌟 NO MORE CONSTRAINTS: Handles structs, records, and raw value tracking types flawlessly!
         public static DataTable ToDataTable<T>(this IEnumerable<T> items)
         {
             Type targetType = typeof(T);
@@ -40,20 +37,54 @@ namespace JEO3.Extensions
                 var values = new object[properties.Length];
                 for (int i = 0; i < properties.Length; i++)
                 {
-                    // 🌟 COMPILED EXPRESSION TRICK: Expression compiled delegate getter value retrieval pass
                     values[i] = MetaDataCache.GetPropertyValue(item!, properties[i]) ?? DBNull.Value;
                 }
                 dt.Rows.Add(values);
             }
             return dt;
         }
+        public static DataTable ToDataTable(Dictionary<string, List<object>> dict)
+        {
+            DataTable dt = new DataTable();
 
+            if (dict == null || dict.Count == 0)
+                return dt;
+
+            // Create columns using the dictionary keys
+            foreach (string key in dict.Keys)
+            {
+                dt.Columns.Add(key, typeof(object));
+            }
+
+            // Find the maximum row count among all lists
+            int maxRows = dict.Values.Max(list => list?.Count ?? 0);
+
+            // Populate rows dynamically
+            for (int i = 0; i < maxRows; i++)
+            {
+                DataRow row = dt.NewRow();
+                foreach (string key in dict.Keys)
+                {
+                    // If the current list has an item at index i, add it; otherwise, insert DBNull
+                    if (dict[key] != null && i < dict[key].Count)
+                    {
+                        row[key] = dict[key][i] ?? DBNull.Value;
+                    }
+                    else
+                    {
+                        row[key] = DBNull.Value;
+                    }
+                }
+                dt.Rows.Add(row);
+            }
+
+            return dt;
+        }
         public static DataTable ToDataTableDisplay<T>(this IEnumerable<T> items)
         {
             Type targetType = typeof(T);
             DataTable dt = new DataTable(targetType.Name);
 
-            // 🌟 THE FIX: Call the pure generic property cache, completely free of any table attributes!
             PropertyInfo[] properties = MetaDataCache.GetProperties(targetType);
 
             foreach (PropertyInfo prop in properties)
@@ -101,7 +132,6 @@ namespace JEO3.Extensions
             }
             return dt;
         }
-
         public static List<T> ToList<T>(this DataTable dt)
         {
             if (dt == null || dt.Rows.Count == 0)
@@ -112,7 +142,6 @@ namespace JEO3.Extensions
             // Create List Of Type T
             List<T> list = (List<T>)Activator.CreateInstance(typeof(List<T>))!;
 
-            // 🌟 THE FIX: Call the pure generic property cache, completely free of any table attributes!
             var propertiesList = MetaDataCache.GetAllProperties(typeof(T)).ToList();
 
             // Get List Of Table Column Names
@@ -134,7 +163,6 @@ namespace JEO3.Extensions
 
             return list;
         }
-
         public static List<T> ToListCaseInsensitive<T>(this DataTable dt) where T : new()
         {
             if (dt == null || dt.Rows.Count == 0)
@@ -144,7 +172,6 @@ namespace JEO3.Extensions
 
             Type typeT = typeof(T);
 
-            // 🌟 THE FIX: Call the pure generic property cache, completely free of any table attributes!
             var properties = MetaDataCache.GetAllProperties(typeT);
             var columns = dt.Columns.Cast<DataColumn>().Select(v => v.ColumnName).ToList();
 
@@ -195,11 +222,9 @@ namespace JEO3.Extensions
             }
             return list;
         }
-
         #endregion
 
         #region Other
-
         public static string ToCSV(this DataTable dt, bool includeHeaders = true)
         {
             var csv = includeHeaders == false ? string.Empty : string.Join(",", dt.Columns.ToList().Select(v => v.ColumnName).ToList());
@@ -209,7 +234,6 @@ namespace JEO3.Extensions
 
             return csv;
         }
-
         #endregion
     }
 }

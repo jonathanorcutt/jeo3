@@ -51,6 +51,7 @@ namespace JEO3.Site
             builder.Services.AddSingleton<MonitorSnapshotService>();
             builder.Services.AddSingleton(connectionSettingsList);
             builder.Services.AddSingleton<ConnectionService>();
+            builder.Services.AddSingleton<RuntimeInitialization>();
             builder.Services.AddHttpClient();
 
             // Caching

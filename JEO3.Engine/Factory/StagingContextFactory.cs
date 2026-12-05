@@ -110,13 +110,12 @@ namespace JEO3.Engine
 
                 List<Task> tasksToExecute = new List<Task>()
                 {
-                     flatDatabaseTask, flatSchemasTask, flatTablesTask, flatColumnsTask,
+                    flatDatabaseTask, flatSchemasTask, flatTablesTask, flatColumnsTask,
                     flatRelationsTask, flatIndexesTask, flatProcedureDefinitionsTask, flatViewDefinitionsTask,
                     flatFunctionDefinitionsTask, flatUdtDefinitionsTask, flatProcedureParametersTask, flatFunctionParametersTask,
                     flatViewColumnsTask, flatUdColumnsTask, flatCheckConstraintsTask, flatUExtendedPropertiesTask,
-                    flatMissingIndexesTask, flatStatisticsTask, flatTriggersTask,
-                     flatSynonymsTask,
-                     flatPrincipalsTask, flatPermissionsTask, flatRoleMembershipsTask
+                    flatMissingIndexesTask, flatStatisticsTask, flatTriggersTask, flatSynonymsTask,
+                    flatPrincipalsTask, flatPermissionsTask, flatRoleMembershipsTask
                 };
 
                 // 2. Await ALL tasks (added flatSynonymsTask here)

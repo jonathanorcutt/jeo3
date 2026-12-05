@@ -1,5 +1,9 @@
+/* About.razor.css — component-specific styles only
+   Global helpers (titlebar-*, theme-dropdown, query-pane-toggle-btn) live in jeo3.css.
+   Matrix background and animation classes are component-specific and scoped here.
+*/
 
-/* Database Label Animation*/
+/* --- Matrix background -------------------------------------------------- */
 
 .matrix-bg {
     overflow: hidden;
@@ -23,23 +27,19 @@
 }
 
 .matrix-text {
-    color: #0f0;
+    color: #000000 !important;
     font-family: monospace;
     position: absolute;
+    top: 15%;
     text-shadow: 0 0 10px #0f0, 0 0 20px #0f0, 0 0 30px #0f0;
-    z-index: 2; /* Ensure it stays above the rain effect */
-}
-
-.matrix-text-label {
-    margin-left:185px !important;
-    font-size: 70px !important;
+    z-index: 2;
 }
 
 .matrix-text::before {
     content: attr(data-text);
     position: absolute;
     top: 0;
-    left: 0;dge
+    left: 0;
     width: 100%;
     height: 100%;
     animation: glitch 2s infinite;
@@ -49,16 +49,27 @@
     text-shadow: 0 0 5px #0f0, 0 0 15px #0f0;
 }
 
+.matrix-text-label {
+    font-size: 70px !important;
+}
+
 .rain {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: repeating-linear-gradient( 0deg, rgba(0, 255, 0, 0.1) 0, rgba(0, 255, 0, 0.2) 2px, transparent 4px );
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 255, 0, 0.1) 0,
+        rgba(0, 255, 0, 0.2) 2px,
+        transparent 4px
+    );
     animation: rain 12s linear infinite;
-    z-index: 1; /* Place it behind the text */
+    z-index: 1;
 }
+
+/* --- 3D layered title figure -------------------------------------------- */
 
 figure {
     width: 100% !important;
@@ -78,95 +89,16 @@ h1 {
     color: #0a0a0a;
     -webkit-text-stroke-color: black;
     -webkit-text-fill-color: var(--jeo-gradient-rz);
-    -webkit-text-stroke: .25px rgba(0,0,0,0,.86);
-}
-
-    h1:nth-child(2) {
-        transform: translateZ(5px);
-    }
-
-    h1:nth-child(3) {
-        transform: translateZ(12px);
-    }
-
-    h1:nth-child(4) {
-        transform: translateZ(19px);
-    }
-
-    h1:nth-child(5) {
-        transform: translateZ(26px);
-    }
-
-    h1:nth-child(6) {
-        transform: translateZ(32px);
-    }
-
-    h1:nth-child(7) {
-        transform: translateZ(39px);
-    }
-
-    h1:nth-child(8) {
-        transform: translateZ(46px);
-    }
-
-    h1:nth-child(9) {
-        transform: translateZ(53px);
-    }
-
-    h1:nth-child(10) {
-        transform: translateZ(60px);
-    }
-
-h1 {
-    /*animation: glow 10s ease-in-out infinite;*/
+    -webkit-text-stroke: .25px rgba(0, 0, 0, 0.86);
     animation: none;
-    -webkit-text-stroke: 1px #fff;
 }
 
-/* moved from jeo3.css */
-.matrix-bg {
-    overflow: hidden;
-    margin: 0;
-    flex: 1 1 auto;
-    min-height: 0;
-}
-
-/* moved from jeo3.css */
-.matrix-container {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    overflow: hidden;
-    z-index: 2;
-    margin-bottom: 10px;
-}
-
-/* moved from jeo3.css */
-.matrix-text {
-    color: #0f0;
-    font-family: monospace;
-    position: absolute;
-    top:15%;
-    text-shadow: 0 0 10px #0f0, 0 0 20px #0f0, 0 0 30px #0f0;
-    z-index: 2; /* Ensure it stays above the rain effect */
-}
-.matrix-text::before {
-    content: attr(data-text);
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    animation: glitch 2s infinite;
-    clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
-    transform: translate(-8px, -2px) !important;
-    color: #0f0;
-    text-shadow: 0 0 5px #0f0, 0 0 15px #0f0;
-}
-
-/* moved from jeo3.css */
-.matrix-text-label {
-    font-size: 70px !important;
-}
+    h1:nth-child(2)  { transform: translateZ(5px); }
+    h1:nth-child(3)  { transform: translateZ(12px); }
+    h1:nth-child(4)  { transform: translateZ(19px); }
+    h1:nth-child(5)  { transform: translateZ(26px); }
+    h1:nth-child(6)  { transform: translateZ(32px); }
+    h1:nth-child(7)  { transform: translateZ(39px); }
+    h1:nth-child(8)  { transform: translateZ(46px); }
+    h1:nth-child(9)  { transform: translateZ(53px); }
+    h1:nth-child(10) { transform: translateZ(60px); }

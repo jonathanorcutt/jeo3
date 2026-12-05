@@ -38,7 +38,7 @@
         {
             // Load the JS module dynamically from wwwroot
             _module = await JSRuntime.InvokeAsync<IJSObjectReference>(
-                "import", "../js/video/videoPlayer.js");
+                "import", "../js/video/video-player.js");
 
             await _module.InvokeVoidAsync("initVideo", "videoContainer", FilePathWithExtension, ExtentionType, MarginTop);
         }

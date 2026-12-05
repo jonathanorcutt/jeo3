@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Core.Extensions;
 using JEO3.Generation.Formatting;
@@ -82,7 +83,6 @@ namespace JEO3.Generation
             var result = new QueryGenerationResult(
                 query,             // The final string builder output
                 metrics,           // The analyzed structural metrics
-                tracker.Nodes,     // The final read-only flattened execution nodes
                 tracker,
                 method          // The live execution tracker scratchpad for debugging
             );
@@ -272,7 +272,7 @@ namespace JEO3.Generation
         /// </summary>
         /// <param name="root">The root node of the graph structure.</param>
         /// <returns>The query generation result metrics.</returns>
-        private static QueryGenerationResultMetric AnalyzeGraphMetrics(ITable root, List<QueryTable> _nodes, QueryGenerationOptions _options)
+        private static QueryGenerationResultMetric AnalyzeGraphMetrics(ITable root, List<IQueryTable> _nodes, QueryGenerationOptions _options)
         {
             // Calculate Joins
             var joinCount = _nodes.Count(x => x.Parent != null);
@@ -320,7 +320,7 @@ namespace JEO3.Generation
         /// </summary>
         /// <param name="options">The options for query generation.</param>
         /// <returns>A string containing the compiled SELECT clauses.</returns>
-        private static string CompileSelectClauses(List<QueryTable> _nodes, QueryGenerationOptions _options, bool ascii = false)
+        private static string CompileSelectClauses(List<IQueryTable> _nodes, QueryGenerationOptions _options, bool ascii = false)
         {
             var sql = new StringBuilder();
             if (!_nodes.Any()) { return string.Empty; }
@@ -380,7 +380,7 @@ namespace JEO3.Generation
         /// Compiles the JOIN clauses for the SQL query based on the discovered nodes and the specified QueryGenerationOptions. This method should utilize a helper class, such as QueryStringBuilder,
         /// </summary>
         /// <returns></returns>
-        private static string CompileJoinClauses(List<QueryTable> _nodes, QueryGenerationOptions _options)
+        private static string CompileJoinClauses(List<IQueryTable> _nodes, QueryGenerationOptions _options)
         {
             var sql = new StringBuilder();
             if (_nodes == null || _nodes.Count == 0) { return string.Empty; }
@@ -388,7 +388,7 @@ namespace JEO3.Generation
             // Loop Tables
             foreach (var node in _nodes.Where(x => x.Parent != null))
             {
-                bool down = node.Relationship!.ReferencedTable == node.Table;
+                bool down = node.Relationship!.ReferencingTable == node.Table;
                 string joinType = node.Relationship!.IsNullable || _options.Retrieval.LeftJoinsOnly ? "LEFT JOIN" : "INNER JOIN";
 
                 // Build Join Clause
@@ -405,7 +405,7 @@ namespace JEO3.Generation
         /// <param name="_nodes"></param>
         /// <param name="_options"></param>
         /// <returns></returns>
-        public static string CompileCteQuery(List<QueryTable> _nodes, QueryGenerationOptions _options)
+        public static string CompileCteQuery(List<IQueryTable> _nodes, QueryGenerationOptions _options)
         {
             try
             {
@@ -493,20 +493,20 @@ namespace JEO3.Generation
                             {
                                 // Local root table holds the primary key (e.g., SalesOrder -> SalesOrderId)
                                 cteColName = col.ParentColumn?.Name;
-                                parentColName = col.ReferencedColumn?.Name;
+                                parentColName = col.ReferencingColumn?.Name;
                             }
-                            else if (localRoot.Relationship.ReferencedTable.Name == localRoot.Table.Name)
+                            else if (localRoot.Relationship.ReferencingTable.Name == localRoot.Table.Name)
                             {
                                 // Local root table holds the foreign key (e.g., Shipment -> FK_034_SalesOrderLineId)
-                                cteColName = col.ReferencedColumn?.Name;
+                                cteColName = col.ReferencingColumn?.Name;
                                 parentColName = col.ParentColumn?.Name;
                             }
                             else
                             {
                                 // Fallback context: handle direction flag heuristics if table names match an abstract schema bridge
                                 bool isDownwards = localRoot.Direction == TraversalDirection.Down;
-                                cteColName = isDownwards ? col.ReferencedColumn.Name : col.ParentColumn.Name;
-                                parentColName = isDownwards ? col.ParentColumn.Name : col.ReferencedColumn.Name;
+                                cteColName = isDownwards ? col.ReferencingColumn.Name : col.ParentColumn.Name;
+                                parentColName = isDownwards ? col.ParentColumn.Name : col.ReferencingColumn.Name;
                             }
 
                             joinConditions.Add($"CTE_{localRoot.Alias}.{cteColName} = {parentAlias}.{parentColName}");
@@ -534,20 +534,20 @@ namespace JEO3.Generation
         /// </summary>
         /// <param name="_nodes"></param>
         /// <returns></returns>
-        private static List<List<QueryTable>> PartitionIntoBranches(List<QueryTable> _nodes)
+        private static List<List<IQueryTable>> PartitionIntoBranches(List<IQueryTable> _nodes)
         {
-            var branches = new List<List<QueryTable>>();
+            var branches = new List<List<IQueryTable>>();
             var root = _nodes.FirstOrDefault(n => n.Parent == null);
             if (root == null) return branches;
 
             // Identify the "Hub" nodes. Direct children of the root are great natural boundaries.
             var hubs = _nodes.Where(n => n.Parent == root || n.IsLogicalHub(_nodes)).ToList();
 
-            var visited = new HashSet<QueryTable> { root }; // Ensure the root stays out of individual CTE scopes
+            var visited = new HashSet<IQueryTable> { root }; // Ensure the root stays out of individual CTE scopes
 
             foreach (var hub in hubs)
             {
-                var branchNodes = new List<QueryTable>();
+                var branchNodes = new List<IQueryTable>();
                 hub.GatherDescendants(_nodes, branchNodes, visited);
 
                 if (branchNodes.Any())
@@ -572,7 +572,7 @@ namespace JEO3.Generation
         /// <param name="root"></param>
         /// <param name="options"></param>
         /// <returns></returns>
-        private static string CompileCardinalityEstimation(ITable root, List<QueryTable> _nodes, QueryGenerationOptions _options)
+        private static string CompileCardinalityEstimation(ITable root, List<IQueryTable> _nodes, QueryGenerationOptions _options)
         {
             var sql = new StringBuilder();
 
@@ -644,7 +644,7 @@ namespace JEO3.Generation
         /// <param name="metrics">The metrics related to the query generation process.</param>
         /// <param name="options">The options for query generation.</param>
         /// <returns>A string containing the compiled SQL comments.</returns>
-        private static string CompileGraphMetadata(List<QueryTable> _nodes, QueryGenerationResultMetric metrics, QueryGenerationOptions _options)
+        private static string CompileGraphMetadata(List<IQueryTable> _nodes, QueryGenerationResultMetric metrics, QueryGenerationOptions _options)
         {
             // If the user doesn't want annotations, bail immediately BEFORE wasting string allocation.
             // The data metrics are already completely safe because they were calculated in Step 1.

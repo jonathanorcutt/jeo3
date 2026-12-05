@@ -1,4 +1,6 @@
-﻿using JEO3.Generation.Models;
+﻿using JEO3.Contracts;
+using JEO3.Core;
+using JEO3.Generation.Models;
 using JEO3.Schema;
 
 
@@ -34,7 +36,7 @@ namespace JEO3.Generation
             return result;
         }
 
-        private async Task<(IQueryTracker tracker, QueryGenerationResult result)> Traverse(Table root, QueryGenerationOptions options, Func<(QueryTable current, int levelsUpRemaining, int levelsDownRemaining, HashSet<string> fkPath, QueryTracker tracker), QueryGenerationResult> func)
+        private async Task<(IQueryTracker tracker, QueryGenerationResult result)> Traverse(Table root, QueryGenerationOptions options, Func<(IQueryTable current, int levelsUpRemaining, int levelsDownRemaining, HashSet<string> fkPath, QueryTracker tracker), QueryGenerationResult> func)
         {
             var tracker = new QueryTracker(root, options);
 
@@ -49,7 +51,7 @@ namespace JEO3.Generation
             return (tracker, result);
         }
 
-        private void Traverse(QueryTable current, int levelsUpRemaining, int levelsDownRemaining, HashSet<string> fkPath, QueryTracker tracker)
+        private void Traverse(IQueryTable current, int levelsUpRemaining, int levelsDownRemaining, HashSet<string> fkPath, QueryTracker tracker)
         {
             // UP
             TraversalDirection direction = TraversalDirection.Up;

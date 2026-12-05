@@ -14,10 +14,10 @@
     background-color: transparent !important;
 }
 
-    .scene-container,
-    .scene-container canvas {
-        min-height: 500px !important;
-    }
+.scene-container,
+.scene-container canvas {
+    min-height: 500px !important;
+}
 
 .schema-query-cube-tree-3d2 {
     /*top: 0px !important;*/

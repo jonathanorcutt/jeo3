@@ -1,75 +1,78 @@
-﻿@using JEO3.Site.Components.Icons
-@namespace JEO3.Site.Components
-@using JEO3.Site.Dashboard
+﻿@namespace JEO3.Site.Components
+@using JEO3.Site.Components.Icons
 @inject IJSRuntime JS
-@inject WSWorkspace W
 
-<div class="titlebar-container @(W.UI.Appearance.IsPaneFullScreenResults ? "" : "titlebar-container-normal-mode") @Class" @ref="containerDiv">
-    <div class="titlebar-container-header">
-        <div class="titlebar-container-titlebar">
-            <div class="titlebar-container-title">
-                <span class="titlebar-container-title-text">@Title</span>
-            </div>
-            <div class="titlebar-container-header-content">
+<div class="titlebar-container @(Minimized && !FullScreen ? "is-minimized" : "") @(FullScreen ? "is-fullscreen" : "") @Class" @ref="containerDiv">
+	<div class="titlebar-container-header">
+		<div class="titlebar-container-titlebar">
+			<div class="titlebar-container-title">
+				<span class="titlebar-container-title-text">@Title</span>
+			</div>
+			<div class="titlebar-container-header-content">
 
-                @HeaderContent
+				@HeaderContent
 
-                @if (ShowFullScreenButton)
-                {
-                    <button type="button" class="titlebar-container-fullscreen-button" @onclick="ToggleQueryPaneExpansionFullScreen">
-                        @if (W.UI.Appearance.IsPaneFullScreenResults) { <IconMinimize /> }
-                        else { <IconMaximize /> }
-                    </button>
-                }
-            </div>
-        </div>
-    </div>
-    <div class="titlebar-container-content" 
-        style="height: @(W.UI.Appearance.IsPaneFullScreenResults ? "100%" : MinHeight); 
-               min-height: @(W.UI.Appearance.IsPaneFullScreenResults ? "100%" : MinHeight); 
-               max-height: @(W.UI.Appearance.IsPaneFullScreenResults ? "100%" : MaxHeight);">
-        @ChildContent
-    </div>
+				@if (ShowMinimizeButton && !FullScreen)
+				{
+					<button type="button" class="titlebar-container-minimize-button" title="@(Minimized ? "Expand" : "Collapse")" @onclick="ToggleMinimize">
+						<span class="fa-control-icon titlebar-container-minimize-icon">@(Minimized ? "▸" : "▾")</span>
+					</button>
+				}
+
+				@if (ShowFullScreenButton)
+				{
+					<button type="button" class="titlebar-container-fullscreen-button" title="@(FullScreen ? "Exit full screen" : "Full screen")" @onclick="ToggleFullScreen">
+						<span class="fa-control-icon titlebar-container-fullscreen-icon">
+							@if (FullScreen)
+							{
+								<IconMinimize />
+							}
+							else
+							{
+
+								<IconMaximize />
+							}
+						</span>
+					</button>
+				}
+			</div>
+		</div>
+	</div>
+
+	@* Always rendered (display:none when minimized) so child state, e.g. Monaco, survives collapse. *@
+	<div class="titlebar-container-content" style="@ContentStyle">
+		@ChildContent
+	</div>
 </div>
 
 @code {
-    #region Properties
+	[Parameter] public string Title { get; set; } = string.Empty;
+	[Parameter] public string? Class { get; set; }
+	[Parameter] public RenderFragment? HeaderContent { get; set; }
+	[Parameter] public RenderFragment? ChildContent { get; set; }
+	[Parameter] public bool ShowMinimizeButton { get; set; }
+	[Parameter] public bool ShowFullScreenButton { get; set; } = true;
+	/// <summary>Fixed height of the content area in normal mode. Must be a definite value (px, vh, rem), never auto or %.</summary>
+	[Parameter] public string Height { get; set; } = "100%";
+	[Parameter] public bool FullScreen { get; set; }
+	[Parameter] public EventCallback<bool> OnToggleFullscreen { get; set; }
+	[Parameter] public bool Minimized { get; set; }
+	[Parameter] public EventCallback<bool> MinimizedChanged { get; set; }
 
-    [Parameter] public string Title { get; set; }
-    [Parameter] public bool ShowFullScreenButton { get; set; } = true;
-    [Parameter] public RenderFragment? HeaderContent { get; set; }
-    [Parameter] public RenderFragment? ChildContent { get; set; }
-    [Parameter] public string Class { get; set; }
-    [Parameter] public string MinHeight { get; set; } = "100px";
-    [Parameter] public string MaxHeight { get; set; } = "100%";
-    [Parameter] public EventCallback<bool> OnToggleFullscreen { get; set; }
+	private ElementReference containerDiv;
 
-    private ElementReference containerDiv;
+	private string ContentStyle => FullScreen ? "flex: 1 1 0; height: auto;" : Minimized ? "display: none;" : $"flex: 0 0 auto; height: {Height};";
 
-    #endregion
+	private async Task ToggleMinimize()
+	{
+		Minimized = !Minimized;
+		await MinimizedChanged.InvokeAsync(Minimized);
+	}
 
-    #region Toggle Full Screen
-
-    private async Task ToggleQueryPaneExpansionFullScreen()
-    {
-        var isFullscreen = await JS.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
-
-        if (OnToggleFullscreen.HasDelegate)
-        {
-            await OnToggleFullscreen.InvokeAsync(!isFullscreen);
-        }
-
-        if (isFullscreen)
-        {
-            W.UI.Appearance.IsPaneFullScreenResults = false;
-			await JS.InvokeVoidAsync("toggleElementFullscreen", containerDiv, false);
-        }
-        else
-        {
-            W.UI.Appearance.IsPaneFullScreenResults = true;
-            await JS.InvokeVoidAsync("toggleElementFullscreen", containerDiv, true);
-        }
-    }
-
-    #endregion
+	private async Task ToggleFullScreen()
+	{
+		bool isFullscreen = await JS.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
+		await JS.InvokeVoidAsync("toggleElementFullscreen", containerDiv, !isFullscreen);
+		if (OnToggleFullscreen.HasDelegate) await OnToggleFullscreen.InvokeAsync(!isFullscreen);
+	}
 }

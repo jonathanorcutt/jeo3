@@ -8,8 +8,7 @@ namespace JEO3.Charts
 {
     public partial class ProgressBarGridDrillDown : IDisposable
     {
-        private const string KeyCol = "PrimaryKeyColumn";
-
+        #region Properties
         [Parameter] public DataTable? DataTable { get; set; }        // Tables
         [Parameter] public DataTable? ChildDataTable { get; set; }   // Columns
         [Parameter] public int PrimaryColumnWidth { get; set; } = 260;
@@ -17,230 +16,69 @@ namespace JEO3.Charts
         [Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
         [Parameter] public EventCallback<object?> OnTableSelectionChanged { get; set; }
         [Parameter] public float FontSize { get; set; } = 10;
-        
+
+        private const string KeyCol = "PrimaryKeyColumn";
+        [Parameter] public string? DisplayNameColumn { get; set; } = "Name";
+        private Dictionary<string, Dictionary<string, (double min, double max)>> _childColumnMinMaxCache = new(StringComparer.OrdinalIgnoreCase);
         private ILookup<string, DataRow> _childByKey = Enumerable.Empty<DataRow>().ToLookup(r => "");
         private IEnumerable<IDictionary<string, object>>? _gridData;
         private Dictionary<string, (double min, double max)> _columnMinMaxCache = new(StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, IEnumerable<IDictionary<string, object>>> _mappedChildDataCache = new();
-        public IEnumerable<IDictionary<string, object>> GetCachedMappedChildData(IDictionary<string, object> parentRow)
-        {
-            var keyStr = Key(GetParentKeyValue(parentRow));
-            if (string.IsNullOrEmpty(keyStr))
-            {
-                return Enumerable.Empty<IDictionary<string, object>>();
-            }
+        private IDictionary<string, object>? _selectedRow;
+        #endregion
 
-            if (!_mappedChildDataCache.TryGetValue(keyStr, out var cachedData))
-            {
-                var childTable = GetChildDataTable(parentRow);
-                cachedData = MapDataTable(childTable);
-                _mappedChildDataCache[keyStr] = cachedData;
-            }
+        #region Initialization
+        private DataTable? _lastDataTable;
 
-            return cachedData;
-        }
         protected override void OnParametersSet()
         {
-            //_gridData = MapDataTable(DataTable);
-            //BuildColumnMinMaxCache();
-
-            //_childByKey = ChildDataTable != null && ChildDataTable.Columns.Contains(KeyCol)
-            //    ? ChildDataTable.AsEnumerable().ToLookup(r => Key(r[KeyCol]))
-            //    : Enumerable.Empty<DataRow>().ToLookup(r => "");
-
-
-            _gridData = MapDataTable(DataTable);
-            BuildColumnMinMaxCache();
-            _mappedChildDataCache.Clear(); // <-- Add this line
+            if (!ReferenceEquals(_lastDataTable, DataTable))
+            {
+                _lastDataTable = DataTable;
+                _gridData = MapDataTable(DataTable);
+                BuildColumnMinMaxCache();
+                _mappedChildDataCache.Clear();
+            }
 
             _childByKey = ChildDataTable != null && ChildDataTable.Columns.Contains(KeyCol)
-                ? ChildDataTable.AsEnumerable().ToLookup(r => Key(r[KeyCol]))
-                : Enumerable.Empty<DataRow>().ToLookup(r => "");
+                ? ChildDataTable.AsEnumerable().ToLookup(r => Key(r[KeyCol]), StringComparer.OrdinalIgnoreCase)
+                : Enumerable.Empty<DataRow>().ToLookup(r => string.Empty, StringComparer.OrdinalIgnoreCase);
         }
+        public void Dispose() { }
+        #endregion
 
-        private static string Key(object? v) => (v == null || v == DBNull.Value) ? "" : v.ToString()!;
-
-        private bool HasChildRows(IDictionary<string, object> parentRow) =>
-            parentRow.TryGetValue(KeyCol, out var v) && _childByKey[Key(v)].Any();
-
-        private DataTable? GetChildDataTable(IDictionary<string, object> parentRow)
+        #region Events
+        private async Task OnRowSelect(IDictionary<string, object> row)
         {
-            if (ChildDataTable == null || !parentRow.TryGetValue(KeyCol, out var v)) return null;
+            _selectedRow = row;
 
-            var rows = _childByKey[Key(v)].ToList();
-            if (rows.Count == 0) return null;
+            var id = !string.IsNullOrEmpty(KeyCol) &&
+                     row.TryGetValue(KeyCol, out var value)
+                ? value?.ToString() ?? string.Empty
+                : string.Empty;
 
-            var segment = ChildDataTable.Clone();
-            foreach (var row in rows) segment.ImportRow(row);
-            return segment;
+            var name = !string.IsNullOrEmpty(DisplayNameColumn) &&
+                       row.TryGetValue(DisplayNameColumn, out var displayValue)
+                ? displayValue?.ToString() ?? string.Empty
+                : string.Empty;
+
+            if (OnRowClick.HasDelegate)
+            {
+                await OnRowClick.InvokeAsync((id, name));
+            }
         }
 
         private void RenderParentRow(RowRenderEventArgs<IDictionary<string, object>> args)
         {
             args.Expandable = HasChildRows(args.Data);
-        }
-
-        private Task ParentRowExpanded(IDictionary<string, object> row)
-        {
-            if (row == null)
+            if (_selectedRow != null &&
+                !string.IsNullOrEmpty(KeyCol) &&
+                args.Data.TryGetValue(KeyCol, out var selectedId) &&
+                _selectedRow.TryGetValue(KeyCol, out var currentId) &&
+                Equals(selectedId, currentId))
             {
-                return Task.CompletedTask;
+                args.Attributes["class"] = "jeo-grid-row-selected";
             }
-            object? id = GetParentKeyValue(row);
-
-            if (id != null && OnTableSelectionChanged.HasDelegate)
-            {
-                //return OnTableSelectionChanged.InvokeAsync(id);
-            }
-
-            return Task.CompletedTask;
-        }
-
-        private async Task OpenDrillDown(object? id, string? name)
-        {
-            if (OnRowClick.HasDelegate)
-            {
-                await OnRowClick.InvokeAsync((id, name));
-            }
-
-            if (id != null && OnTableSelectionChanged.HasDelegate)
-            {
-                await OnTableSelectionChanged.InvokeAsync(id);
-            }
-        }
-
-        private object? GetParentKeyValue(IDictionary<string, object> row)
-        {
-            if (row.ContainsKey(KeyCol))
-            {
-                return row[KeyCol];
-            }
-            return null;
-        }
-
-        private IEnumerable<IDictionary<string, object>> MapDataTable(DataTable? dt)
-        {
-            var list = new List<IDictionary<string, object>>();
-            if (dt == null) return list;
-
-            foreach (DataRow row in dt.Rows)
-            {
-                var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-                foreach (DataColumn col in dt.Columns)
-                {
-                    dict[col.ColumnName] = row[col] == DBNull.Value ? null : row[col];
-                }
-                list.Add(dict);
-            }
-            return list;
-        }
-
-        private string GetKeyText(object val) { return val?.ToString()?.Trim() ?? ""; }
-
-        private bool TryGetDouble(object value, out double val)
-        {
-            val = 0; if (value == null || value == DBNull.Value) return false;
-            return double.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out val);
-        }
-
-        private void BuildColumnMinMaxCache()
-        {
-            _columnMinMaxCache.Clear();
-            if (DataTable == null) return;
-
-            foreach (DataColumn col in DataTable.Columns)
-            {
-                _columnMinMaxCache[col.ColumnName] = GetColumnMinMax(DataTable, col.ColumnName);
-            }
-        }
-
-        private (double min, double max) GetColumnMinMax(DataTable? dt, string colName)
-        {
-            if (dt == null || dt.Rows.Count == 0 || !dt.Columns.Contains(colName))
-            {
-                return (0, 0);
-            }
-            double min = double.MaxValue;
-            double max = double.MinValue;
-            bool hasValues = false;
-            foreach (DataRow row in dt.Rows)
-            {
-                var valObj = row[colName];
-                if (TryGetDouble(valObj, out double val))
-                {
-                    if (val < min) min = val;
-                    if (val > max) max = val;
-                    hasValues = true;
-                }
-            }
-            return hasValues ? (min, max) : (0, 0);
-        }
-
-        private (double min, double max) GetCachedColumnMinMax(string colName)
-        {
-            return _columnMinMaxCache.TryGetValue(colName, out var cached) ? cached : (0, 0);
-        }
-
-        private Dictionary<string, Dictionary<string, (double min, double max)>> _childColumnMinMaxCache = new(StringComparer.OrdinalIgnoreCase);
-
-        private (double min, double max) GetChildColumnMinMax(DataTable? childTable, string colName)
-        {
-            try
-            {
-                if (childTable == null) return (0, 0);
-
-                string cacheKey = $"{childTable.Rows.Count}_{colName}";
-
-                if (!_childColumnMinMaxCache.ContainsKey(cacheKey))
-                {
-                    _childColumnMinMaxCache[cacheKey] = new Dictionary<string, (double, double)>();
-                    foreach (DataColumn col in childTable.Columns)
-                    {
-                        _childColumnMinMaxCache[cacheKey][col.ColumnName] = GetColumnMinMax(childTable, col.ColumnName);
-                    }
-                }
-
-                return _childColumnMinMaxCache[cacheKey].TryGetValue(colName, out var cached) ? cached : (0, 0);
-            }
-            catch (Exception ex)
-            {
-                var gptSucks = $"Error in GetChildColumnMinMax: {ex.Message}";
-                return (0, 0);
-            }
-        }
-
-        private string GetDynamicRainbowColor(int index, int total)
-        {
-            if (total <= 0) return "#0078d4";
-            double hue = (double)index / total * 360;
-            return $"hsl({hue}, 70%, 45%)";
-        }
-
-        private static string GetColumnPropertyExpression(string name, Type type)
-        {
-            var expression = $@"it[""{name}""].ToString()";
-
-            if (type == typeof(int) ||
-                type == typeof(long) ||
-                type == typeof(short) ||
-                type == typeof(byte))
-            {
-                return $"int.Parse({expression})";
-            }
-
-            if (type == typeof(decimal) ||
-                type == typeof(double) ||
-                type == typeof(float))
-            {
-                return $"double.Parse({expression})";
-            }
-
-            if (type == typeof(DateTime))
-            {
-                return $"DateTime.Parse({expression})";
-            }
-
-            return expression;
         }
         private void OnChildSort(DataGridColumnSortEventArgs<IDictionary<string, object>> args, IDictionary<string, object> parentRow)
         {
@@ -268,7 +106,135 @@ namespace JEO3.Charts
 
             _mappedChildDataCache[keyStr] = sortedData.ToList();
         }
+        private Task ParentRowExpanded(IDictionary<string, object> row)
+        {
+            if (row == null)
+            {
+                return Task.CompletedTask;
+            }
+            object? id = GetParentKeyValue(row);
 
+            if (id != null && OnTableSelectionChanged.HasDelegate)
+            {
+                //return OnTableSelectionChanged.InvokeAsync(id);
+            }
+
+            return Task.CompletedTask;
+        }
+        private async Task OpenDrillDown(object? id, string? name)
+        {
+            if (OnRowClick.HasDelegate)
+            {
+                await OnRowClick.InvokeAsync((id, name));
+            }
+
+            if (id != null && OnTableSelectionChanged.HasDelegate)
+            {
+                await OnTableSelectionChanged.InvokeAsync(id);
+            }
+        }
+        #endregion
+
+        #region Mapping
+        public IEnumerable<IDictionary<string, object>> GetCachedMappedChildData(IDictionary<string, object> parentRow)
+        {
+            var keyStr = Key(GetParentKeyValue(parentRow));
+            if (string.IsNullOrEmpty(keyStr))
+            {
+                return Enumerable.Empty<IDictionary<string, object>>();
+            }
+
+            if (!_mappedChildDataCache.TryGetValue(keyStr, out var cachedData))
+            {
+                var childTable = GetChildDataTable(parentRow);
+                cachedData = MapDataTable(childTable);
+                _mappedChildDataCache[keyStr] = cachedData;
+            }
+
+            return cachedData;
+        }
+        private IEnumerable<IDictionary<string, object>> MapDataTable(DataTable? dt)
+        {
+            var list = new List<IDictionary<string, object>>();
+            if (dt == null) return list;
+
+            foreach (DataRow row in dt.Rows)
+            {
+                var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                foreach (DataColumn col in dt.Columns)
+                {
+                    dict[col.ColumnName] = row[col] == DBNull.Value ? null : row[col];
+                }
+                list.Add(dict);
+            }
+            return list;
+        }
+        private DataTable? GetChildDataTable(IDictionary<string, object> parentRow)
+        {
+            if (ChildDataTable == null || !parentRow.TryGetValue(KeyCol, out var v)) return null;
+
+            var rows = _childByKey[Key(v)].ToList();
+            if (rows.Count == 0) return null;
+
+            var segment = ChildDataTable.Clone();
+            foreach (var row in rows) segment.ImportRow(row);
+            return segment;
+        }
+        #endregion
+
+        #region Helpers
+        private static string Key(object? v) => (v == null || v == DBNull.Value) ? string.Empty : v.ToString()!.Trim();
+        private bool HasChildRows(IDictionary<string, object> parentRow) =>
+            parentRow.TryGetValue(KeyCol, out var v) && _childByKey[Key(v)].Any();
+        #endregion
+
+        #region Functions
+        private object? GetParentKeyValue(IDictionary<string, object> row)
+        {
+            if (row.ContainsKey(KeyCol))
+            {
+                return row[KeyCol];
+            }
+            return null;
+        }
+        private string GetKeyText(object val) { return val?.ToString()?.Trim() ?? ""; }
+        private bool TryGetDouble(object value, out double val)
+        {
+            val = 0; if (value == null || value == DBNull.Value) return false;
+            return double.TryParse(value.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out val);
+        }
+        private string GetDynamicRainbowColor(int index, int total)
+        {
+            if (total <= 0) return "#0078d4";
+            double hue = (double)index / total * 360;
+            return $"hsl({hue}, 70%, 45%)";
+        }
+        private static string GetColumnPropertyExpression(string name, Type type)
+        {
+            var expression = $@"it[""{name}""].ToString()";
+
+            if (type == typeof(int) ||
+                type == typeof(long) ||
+                type == typeof(short) ||
+                type == typeof(byte))
+            {
+                return $"int.Parse({expression})";
+            }
+
+            if (type == typeof(decimal) ||
+                type == typeof(double) ||
+                type == typeof(float))
+            {
+                return $"double.Parse({expression})";
+            }
+
+            if (type == typeof(DateTime))
+            {
+                return $"DateTime.Parse({expression})";
+            }
+
+            return expression;
+        }
         private int CompareValues(object? x, object? y)
         {
             if (x == null && y == null) return 0;
@@ -281,6 +247,69 @@ namespace JEO3.Charts
             }
             return string.Compare(x.ToString(), y.ToString(), StringComparison.OrdinalIgnoreCase);
         }
-        public void Dispose() { }
+        #endregion
+
+        #region Min/Max
+        private void BuildColumnMinMaxCache()
+        {
+            _columnMinMaxCache.Clear();
+            if (DataTable == null) return;
+
+            foreach (DataColumn col in DataTable.Columns)
+            {
+                _columnMinMaxCache[col.ColumnName] = GetColumnMinMax(DataTable, col.ColumnName);
+            }
+        }
+        private (double min, double max) GetColumnMinMax(DataTable? dt, string colName)
+        {
+            if (dt == null || dt.Rows.Count == 0 || !dt.Columns.Contains(colName))
+            {
+                return (0, 0);
+            }
+            double min = double.MaxValue;
+            double max = double.MinValue;
+            bool hasValues = false;
+            foreach (DataRow row in dt.Rows)
+            {
+                var valObj = row[colName];
+                if (TryGetDouble(valObj, out double val))
+                {
+                    if (val < min) min = val;
+                    if (val > max) max = val;
+                    hasValues = true;
+                }
+            }
+            return hasValues ? (min, max) : (0, 0);
+        }
+        private (double min, double max) GetCachedColumnMinMax(string colName)
+        {
+            return _columnMinMaxCache.TryGetValue(colName, out var cached) ? cached : (0, 0);
+        }
+        private (double min, double max) GetChildColumnMinMax(DataTable? childTable, string colName)
+        {
+            try
+            {
+                if (childTable == null) return (0, 0);
+
+                string cacheKey = $"{childTable.Rows.Count}_{colName}";
+
+                if (!_childColumnMinMaxCache.ContainsKey(cacheKey))
+                {
+                    _childColumnMinMaxCache[cacheKey] = new Dictionary<string, (double, double)>();
+                    foreach (DataColumn col in childTable.Columns)
+                    {
+                        _childColumnMinMaxCache[cacheKey][col.ColumnName] = GetColumnMinMax(childTable, col.ColumnName);
+                    }
+                }
+
+                return _childColumnMinMaxCache[cacheKey].TryGetValue(colName, out var cached) ? cached : (0, 0);
+            }
+            catch (Exception ex)
+            {
+                var gptSucks = $"Error in GetChildColumnMinMax: {ex.Message}";
+                return (0, 0);
+            }
+        }
+        #endregion
     }
 }

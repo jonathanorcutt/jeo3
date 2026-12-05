@@ -13,8 +13,8 @@ namespace JEO3.Site.Dashboard
         public WSDiagramState ERDiagram { get; set; } = new() { DiagramType = Diagrams.DiagramType.Er, DiagramZoom = .05, LayoutShape = Diagrams.GraphLayoutShape.KamadaKawai };
         // Node
         public WSDiagramState Diagram { get; set; } = new() { DiagramType = Diagrams.DiagramType.Node, DiagramZoom = 1.05, LayoutShape = Diagrams.GraphLayoutShape.FruchtermanReingold };
-        // ER
-        public WSDiagramState ClrDiagram { get; set; } = new() { DiagramType = Diagrams.DiagramType.Clr, DiagramZoom = 1, LayoutShape = Diagrams.GraphLayoutShape.KamadaKawai };
+        // Clr
+        public WSDiagramState ClrDiagram { get; set; } = new() { DiagramType = Diagrams.DiagramType.Clr, DiagramZoom = .92, LayoutShape = Diagrams.GraphLayoutShape.KamadaKawai };
 
         public WSNavState Nav { get; set; } = new();
         public WSAppearanceState Appearance { get; set; } = new();

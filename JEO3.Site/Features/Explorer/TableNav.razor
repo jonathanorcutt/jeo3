@@ -1,9 +1,9 @@
-﻿@using JEO3.Generation
+﻿@namespace JEO3.Site.Dashboard
+
+@using JEO3.Generation
 @using JEO3.Schema
 @using JEO3.Site.Components.Icons
 @using JEO3.Site.Components.Treeview
-
-@namespace JEO3.Site.Dashboard
 
 <!--------------------------------------------------- TABLES ------------------------------------------------------------>
 
@@ -17,7 +17,8 @@
 			<Tabs>
 				<RadzenTabsItem>
 					<Template>
-						<VSIcon Width="22" Height="22" Name="Consortium" Type="VSIconType.VSCodeGithub" Extension="ImageType.svg"></VSIcon> Object Explorer
+						<VSIcon Width="22" Height="22" Name="SQL_Database" Type="VSIconType.VSCodeGithub" Extension="ImageType.svg" Class="fa-mr10"></VSIcon>
+							Object Explorer
 					</Template>
 					<ChildContent>
 
@@ -29,7 +30,7 @@
 									</div>
 									<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
 
-										<span class="info-icon-btn">
+										<span class="tn-info-icon-btn">
 											<VSIcon Type="VSIconType.VSCodeGithub" Name="Alerts" Width="16" Height="16" Extension="ImageType.svg" Class="" Click="ShowSchemaNavigationDialog"></VSIcon>
 										</span>
 										<button type="button" class="dashboard-pane-titlebar-right-expand-button toggle-fullscreen-btn"
@@ -64,9 +65,9 @@
 						</div>
 					</ChildContent>
 				</RadzenTabsItem>
-				<RadzenTabsItem Style="width:100px">
+				<RadzenTabsItem>
 					<Template>
-						<VSIcon Width="22" Height="22" Name="API_Center" Type="VSIconType.VSCodeGithub" Class="fa-mr7 fa-ml2" Extension="ImageType.svg"></VSIcon> Metadata
+						<VSIcon Width="22" Height="22" Name="Table" Type="VSIconType.VSCodeGithub" Class="fa-mr10" Extension="ImageType.svg"></VSIcon> Metadata
 					</Template>
 					<ChildContent>
 
@@ -102,8 +103,6 @@
 										<RadzenDataGridColumn Property="@nameof(ITable.CreatedBy)" Title="CreatedBy" Width="90px" Resizable="true" />
 										<RadzenDataGridColumn Property="@nameof(ITable.CreatedDate)" Title="CreatedDate" Width="110px" Resizable="true" />
 										<RadzenDataGridColumn Property="@nameof(ITable.DateLastModified)" Title="DateLastModified" Width="110px" Resizable="true" />
-										@* <RadzenDataGridColumn Property="@nameof(ITable.DatabaseName)" Title="DatabaseName" Width="100px" Resizable="true" /> *@
-										@* <RadzenDataGridColumn Property="@nameof(ITable.Durability)" Title="Durability" Width="80px" Resizable="true" /> *@
 										<RadzenDataGridColumn Property="@nameof(ITable.FullName)" Title="FullName" Width="80px" Resizable="true" />
 										<RadzenDataGridColumn Property="@nameof(ITable.Identifier)" Title="Identifier" Width="80px" Resizable="true" />
 										<RadzenDataGridColumn Property="@nameof(ITable.IsLargeTable)" Title="IsLargeTable" Width="60px" Resizable="true" />
@@ -118,14 +117,11 @@
 				</RadzenTabsItem>
 			</Tabs>
 		</RadzenTabs>
-
-		
-
 	</RadzenSplitterPane>
 
 	<!--------------------------------------------------- COLUMNS ------------------------------------------------------------>
 
-	<RadzenSplitterPane @bind-Collapsed="@W.UI.Appearance.IsPaneCollapsedColumns" Size="84px" Collapsible="true" Style="@(W.UI.Appearance.IsPaneFullScreenQueryEditor ? "display: none !important;" : "")">
+	<RadzenSplitterPane @bind-Collapsed="@W.UI.Appearance.IsPaneCollapsedColumns" Size="90px" Collapsible="true" Style="@(W.UI.Appearance.IsPaneFullScreenQueryEditor ? "display: none !important;" : "")">
 		<div class="dashboard-pane-container" @ref="columnsPaneDiv">
 			<div class="dashboard-pane-titlebar-container">
 				<div class="dashboard-pane-titlebar">

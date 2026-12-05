@@ -133,6 +133,10 @@ export function renderQueryDepthSankey(containerId, title, payload) {
         },
         tooltip: {
             trigger: "item",
+            backgroundColor: "rgba(10, 12, 16, 0.92)",
+            borderColor: "#00ff41",
+            borderWidth: 1,
+            textStyle: { color: "#ffffff", fontFamily: "Consolas, monospace", fontSize: 11 },
             formatter: p => {
                 const d = p.data || {};
 

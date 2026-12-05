@@ -4,24 +4,29 @@ namespace JEO3.Wmi
 {
     public sealed class WmiSystemRow : IWmiSystemRow
     {
-        public string Name { get; init; } = string.Empty;
-
-        public uint Processes { get; init; }
-        public uint Threads { get; init; }
-        public uint ProcessorQueueLength { get; init; }
-
-        public uint ContextSwitchesPersec { get; init; }
-        public uint SystemCallsPersec { get; init; }
-        public uint ExceptionDispatchesPersec { get; init; }
-        public uint AlignmentFixupsPersec { get; init; }
-
-        public ulong FileControlBytesPersec { get; init; }
-
-        public ulong SystemUpTime { get; init; }
-
-        public ulong Timestamp_PerfTime { get; init; }
-        public ulong Timestamp_Sys100NS { get; init; }
-        public ulong Frequency_PerfTime { get; init; }
-        public ulong Frequency_Sys100NS { get; init; }
+        public string Caption { get; set; }
+        public string Description { get; set; }
+        public UInt64 Frequency_Object { get; set; }
+        public UInt64 Frequency_PerfTime { get; set; }
+        public UInt64 Frequency_Sys100NS { get; set; }
+        public UInt32 AlignmentFixupsPersec { get; set; }
+        public UInt32 ContextSwitchesPersec { get; set; }
+        public UInt32 ExceptionDispatchesPersec { get; set; }
+        public UInt32 FileControlBytesPersec { get; set; }
+        public UInt32 FileControlOperationsPersec { get; set; }
+        public UInt32 FileDataOperationsPersec { get; set; }
+        public UInt32 FileReadBytesPersec { get; set; }
+        public UInt32 FileReadOperationsPersec { get; set; }
+        public UInt32 FileWriteBytesPersec { get; set; }
+        public UInt32 FileWriteOperationsPersec { get; set; }
+        public UInt32 FloatingEmulationsPersec { get; set; }
+        public UInt32 Processes { get; set; }
+        public UInt32 ProcessorQueueLength { get; set; }
+        public UInt32 SystemCallsPersec { get; set; }
+        public UInt32 SystemUpTime { get; set; }
+        public UInt32 Threads { get; set; }
+        public UInt64 Timestamp_Object { get; set; }
+        public UInt64 Timestamp_PerfTime { get; set; }
+        public UInt64 Timestamp_Sys100NS { get; set; }
     }
 }

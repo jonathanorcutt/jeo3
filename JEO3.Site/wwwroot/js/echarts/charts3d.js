@@ -1491,7 +1491,8 @@ function axisLabelOptions(options = {}) {
 }
 
 function getLiveViewControl(chart) {
-    const defaults = { alpha: 10, beta: 90.01, distance: 200 };
+    const defaults = { alpha: 10, beta: 90.01, distance: 230 };
+    
     if (!chart || chart.isDisposed()) return defaults;
 
     // 1. Try reading directly from the active OrbitControl properties
@@ -1532,7 +1533,6 @@ export function renderWmiBar3DChart(containerId, options) {
 
     const values = data.map(point => Number(point[2]) || 0);
     const maximum = options.valueAxisMax ?? getMaximum(values);
-
     const { alpha, beta, distance } = getLiveViewControl(chart);
 
     chart.setOption({
@@ -1541,7 +1541,8 @@ export function renderWmiBar3DChart(containerId, options) {
         title: {
             text: options.title ?? "",
             left: "center",
-            top: 8,
+            top: 30,
+            bottom: 0,
             textStyle: {
                 color: "#e0e0e0",
                 fontSize: 15,
@@ -1643,13 +1644,13 @@ export function renderWmiBar3DChart(containerId, options) {
 
         grid3D: {
             top: 0,
-            bottom: 20,
-            left: 10,
-            right: 75,
-            boxWidth: options.boxWidth ?? 120,
+            bottom: 0,
+            left: 0,
+            right: 65,
+            boxWidth: options.boxWidth ?? 100,
             boxDepth: Math.max(
                 100,
-                Math.min(1000, yCategories.length * 35)
+                Math.min(1500, yCategories.length * 35)
             ),
             environment: "auto",
 
@@ -1730,7 +1731,7 @@ export function renderWmiLineChart(containerId, options) {
         title: {
             text: options.title ?? "",
             left: "center",
-            top: 18,
+            top: 0,
             textStyle: {
                 color: "#e0e0e0",
                 fontSize: 15,
@@ -1759,9 +1760,9 @@ export function renderWmiLineChart(containerId, options) {
         },
 
         grid: {
-            left: 65,
-            right: 25,
-            top: 60,
+            left: 45,
+            right: 45,
+            top: 40,
             bottom: 55,
             containLabel: true
         },
@@ -1837,3 +1838,229 @@ export function disposeWmiChart(containerId) {
 }
 
 // ---------------------------------------------------------------------------------
+
+function getWaitRate3DChartViewControl(chart) {
+    const defaults = { alpha: 3, beta: 0.01, distance: 400 };
+
+    if (!chart || chart.isDisposed()) return defaults;
+
+    // 1. Try reading directly from the active OrbitControl properties
+    const grid3DModel = chart.getModel()?.getComponent("grid3D");
+    const view = grid3DModel ? chart.getViewOfComponentModel(grid3DModel) : null;
+    const control = view?._control;
+
+    if (control && Number.isFinite(control.alpha)) {
+        return {
+            alpha: control.alpha,
+            beta: control.beta,
+            distance: control.distance
+        };
+    }
+
+    // 2. Fallback to the internal component model option (synced by echarts-gl on move)
+    const liveOpt = grid3DModel?.option?.viewControl;
+    if (liveOpt && Number.isFinite(liveOpt.alpha)) {
+        return {
+            alpha: liveOpt.alpha,
+            beta: liveOpt.beta,
+            distance: liveOpt.distance ?? defaults.distance
+        };
+    }
+
+    return defaults;
+}
+
+export function renderWaitRate3DChart(containerId, options) {
+    const chart = getChart(containerId);
+
+    if (!chart)
+        return;
+
+    const xCategories = options.xCategories ?? [];
+    const metrics = options.metrics ?? [];
+    const data = options.data ?? [];
+
+    const { alpha, beta, distance } = getWaitRate3DChartViewControl(chart);
+
+    const metricColors = options.colors ?? [
+        "#facc15", // CPU %
+        "#a78bfa", // Memory (MB)
+        "#22c55e",  // Wait (ms/sec)
+        "#38bdf8", // I/O Load
+    ];
+
+    const labelStep = Math.max(1, Math.floor(xCategories.length / 7));
+
+    chart.setOption({
+        backgroundColor: "transparent",
+
+        title: {
+            text: options.title ?? "",
+            left: "center",
+            top: 0,
+            textStyle: {
+                color: "#e0e0e0",
+                fontSize: 15,
+                fontWeight: "normal"
+            }
+        },
+
+        tooltip: {
+            trigger: "item",
+            backgroundColor: "rgba(10, 12, 16, 0.94)",
+            borderColor: "#00ff41",
+            borderWidth: 1,
+            textStyle: {
+                color: "#ffffff",
+                fontFamily: "Consolas, monospace",
+                fontSize: 11
+            },
+            formatter: params => {
+                const [x, metricIndex, normVal, rawVal] = params.value;
+                const metric = metrics[metricIndex] ?? metricIndex;
+                const displayVal = rawVal !== undefined ? rawVal : normVal;
+
+                return `<strong>${metric}</strong><br/>` +
+                    `Time: ${xCategories[x] ?? x}<br/>` +
+                    `Value: ${Number(displayVal).toLocaleString(undefined, {
+                        maximumFractionDigits: 2
+                    })} (${Number(normVal).toFixed(0)}%)`;
+            }
+        },
+
+        legend: {
+            show: true,
+            top: 0,
+            right: "38%",
+            textStyle: { color: "#d0d0d0" },
+            data: metrics
+        },
+
+        xAxis3D: {
+            type: "category",
+            name: "Time",
+            data: xCategories,
+            nameGap: 35,
+            nameTextStyle: { color: "#d0d0d0" },
+            axisLabel: {
+                color: "#bcbcbc",
+                interval: (index) => index % labelStep === 0,
+                rotate: 15
+            },
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            }
+        },
+
+        yAxis3D: {
+            type: "category",
+            name: "Metric",
+            data: metrics,
+            nameGap: 35,
+            nameTextStyle: { color: "#d0d0d0" },
+            axisLabel: {
+                color: "#bcbcbc",
+                interval: 0
+            },
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            }
+        },
+
+        zAxis3D: {
+            type: "value",
+            name: "Scale %",
+            min: 0,
+            max: options.valueAxisMax ?? 350000,
+            nameGap: 30,
+            nameTextStyle: { color: "#d0d0d0" },
+            axisLabel: {
+                color: "#bcbcbc",
+                formatter: options.valueFormatter ?? "{value}%"
+            },
+            axisLine: {
+                lineStyle: { color: "#666666" }
+            },
+            splitLine: {
+                lineStyle: {
+                    color: "rgba(150,150,150,0.2)"
+                }
+            }
+        },
+
+        grid3D: {
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            boxWidth: 450,
+            boxHeight: 65,
+            boxDepth: 80,
+            viewControl: {
+                projection: "perspective",
+                autoRotate: false,
+                rotateSensitivity: 1,
+                zoomSensitivity: 1,
+                panSensitivity: 1,
+                distance: 120, //distance,
+                minDistance: 125,
+                maxDistance: 700,
+                alpha: alpha,
+                beta: 0, //beta
+            },
+
+            light: {
+                main: {
+                    intensity: 1.2,
+                    shadow: true,
+                    alpha: 35,
+                    beta: 40
+                },
+                ambient: {
+                    intensity: 0.35
+                }
+            }
+        
+        },
+
+        series: metrics.map((metric, index) => ({
+            name: metric,
+            type: "bar3D",
+            data: data
+                .filter(point => point[1] === index)
+                .map(point => ({
+                    value: point,
+                    itemStyle: {
+                        color: metricColors[index],
+                        opacity: 0.85
+                    }
+                })),
+            shading: "lambert",
+            barSize: options.barSize ?? 5.2,
+            bevelSize: 0.12,
+            minHeight: 0.5,
+            emphasis: {
+                itemStyle: { opacity: 1 }
+            }
+        }))
+
+    }, true);
+
+    chart.resize();
+}
+
+export function disposeWaitRate3DChart(containerId) {
+    const chart = charts.get(containerId);
+
+    if (!chart)
+        return;
+
+    // Disconnect the ResizeObserver created by getChart().
+    chart.__resizeObserver?.disconnect();
+    chart.__resizeObserver = null;
+
+    if (!chart.isDisposed())
+        chart.dispose();
+
+    charts.delete(containerId);
+}

@@ -173,7 +173,7 @@ namespace JEO3.Generation.Diagnostics
             string BuildRelationKey(IRelation r)
             {
                 return string.IsNullOrWhiteSpace(r.KeyName)
-                ? $"FK_{r.ReferencedTable?.Name}_{r.ParentTable?.Name}"
+                ? $"FK_{r.ReferencingTable?.Name}_{r.ParentTable?.Name}"
                 : r.KeyName;
             }
 

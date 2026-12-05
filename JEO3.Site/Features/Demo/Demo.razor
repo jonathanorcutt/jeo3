@@ -1,9 +1,9 @@
 ﻿@using JEO3.Logging
 @using JEO3.Providers
 @using JEO3.Schema
-@using JEO3.Site.Components.Charting
 @using JEO3.Site.Infrastructure
 @using JEO3.Site.Services
+@using JEO3.Charts.Schema
 
 @namespace JEO3.Site.Dashboard
 @inject WSWorkspace W
@@ -21,7 +21,7 @@
 	<Tabs>
 		<RadzenTabsItem>
 			<Template>
-				<label class="nav-label jeo3-typewriter">Globe</label>
+				<label class="demo-nav-label jeo3-typewriter">Globe</label>
 			</Template>
 			<ChildContent>
 				<PanoramicRelations3D Title="Welcome. Feel free to explore." Tables="@W.Context?.Tables" />

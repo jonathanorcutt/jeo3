@@ -1,31 +1,24 @@
 ﻿
+using JEO3.Contracts;
+using JEO3.Core;
 using JEO3.Schema;
 
 namespace JEO3.Generation.Models
 {
-    public sealed class QueryTable
+    public sealed class QueryTable : IQueryTable
     {
         #region Properties
 
         public Guid Id { get; init; } = Guid.NewGuid();
-
-        // Helpers - Expose
         public int TableObjectId => Table?.ObjectId ?? 0;
         public int RelationshipObjectId => Relationship?.ObjectId ?? 0;
-
         public ITable Table { get; init; }
-
-        public QueryTable? Parent { get; init; }
-
+        public IQueryTable? Parent { get; init; }
         public IRelation? Relationship { get; init; }
-
         public TraversalDirection Direction { get; init; }
         public bool RequiresLeftJoin { get; init; }
-
         public string Alias { get; internal set; }
-
         public int Depth { get; init; }
-
 
         // NEW: additive only, defaults false. Every existing node in every existing
         // generator ends up false here since nothing else sets it. Marks a node that
@@ -57,7 +50,7 @@ namespace JEO3.Generation.Models
             return results;
         }
 
-        public List<QueryTable> GetNodesToRoot(List<QueryTable>? results = null)
+        public List<IQueryTable> GetNodesToRoot(List<IQueryTable>? results = null)
         {
             results ??= [];
 

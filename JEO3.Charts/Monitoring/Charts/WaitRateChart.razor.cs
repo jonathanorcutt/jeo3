@@ -90,7 +90,12 @@ namespace JEO3.Charts.Monitoring
         private void AddWaitSample(IWaitRateSample sample)
         {
             double waitValue = sample.TotalWaitMsPerSec;
-            var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
+            //var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
+            var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
+                : sample.Timestamp.ToLocalTime();
+
+            var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
             _waitData.Add(new object[] { timeStr, Math.Round(waitValue, 0) });
 
             if (_waitData.Count > MaxRetention) _waitData.RemoveAt(0);
@@ -100,11 +105,15 @@ namespace JEO3.Charts.Monitoring
         {
             if (sample.Performance == null) return;
 
-            var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
+            //var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
+            var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
+                : sample.Timestamp.ToLocalTime();
 
+            var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
             var cpu = Math.Round(sample.Performance.CpuPercent, 1);
             var mem = Math.Round(sample.Performance.TargetServerMemoryMb, 1);
-            var stallReads = Math.Round(sample.Performance.IoStallReadMs * .3, 1);
+            var stallReads = Math.Round(sample.Performance.IoStallReadMs * .3, 0);
 
             _cpuData.Add(new object[] { timeStr, cpu });
             _memoryData.Add(new object[] { timeStr, mem });

@@ -1,4 +1,5 @@
 ﻿using System.Management;
+using JEO3.Logging;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -18,18 +19,18 @@ namespace JEO3.Wmi
                     store.Update(new WmiMonitorSnapshot
                     {
                         SampledAtUtc = DateTime.UtcNow,
-                        Exceptions = Query("Win32_PerfRawData_NETFramework_NETCLRExceptions"),
-                        Memory = Query("Win32_PerfRawData_NETFramework_NETCLRMemory"),
-                        Locks = Query("Win32_PerfRawData_MSSQLSERVER_SQLServerLocks"),
-                        Databases = Query("Win32_PerfRawData_MSSQLSERVER_SQLServerDatabases"),
-                        QueryStore = Query("Win32_PerfRawData_MSSQLSERVER_SQLServerQueryStore"),
-                        WebService = Query("Win32_PerfRawData_W3SVC_WebService"),
+                        Exceptions = Query("Win32_PerfFormattedData_NETFramework_NETCLRExceptions"),
+                        Memory = Query("Win32_PerfFormattedData_NETFramework_NETCLRMemory"),
+                        Locks = Query("Win32_PerfFormattedData_MSSQLSERVER_SQLServerLocks"),
+                        Databases = Query("Win32_PerfFormattedData_MSSQLSERVER_SQLServerDatabases"),
+                        QueryStore = Query("Win32_PerfFormattedData_MSSQLSERVER_SQLServerQueryStore"),
+                        WebService = Query("Win32_PerfFormattedData_W3SVC_WebService"),
                         Process = Query("Win32_PerfRawData_PerfProc_Process"),
-                        Processor = Query("Win32_PerfRawData_PerfOS_Processor"),
-                        SystemMemory = Query("Win32_PerfRawData_PerfOS_Memory"),
-                        PhysicalDisk = Query("Win32_PerfRawData_PerfDisk_PhysicalDisk"),
-                        NetworkInterface = Query("Win32_PerfRawData_Tcpip_NetworkInterface"),
-                        System = Query("Win32_PerfRawData_PerfOS_System")
+                        Processor = Query("Win32_PerfFormattedData_PerfOS_Processor"),
+                        SystemMemory = Query("Win32_PerfFormattedData_PerfOS_Memory"),
+                        PhysicalDisk = Query("Win32_PerfFormattedData_PerfDisk_PhysicalDisk"),
+                        NetworkInterface = Query("Win32_PerfFormattedData_Tcpip_NetworkInterface"),
+                        System = Query("Win32_PerfFormattedData_PerfOS_System")
                     });
                     //store.Update(new WmiMonitorSnapshot
                     //{
@@ -108,20 +109,27 @@ namespace JEO3.Wmi
                 }
                 catch (Exception ex)
                 {
+                    ExceptionUtility.LogException(ex);
                     logger.LogError(ex, "WMI monitor polling failed.");
                 }
 
                 await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
             }
         }
-
         private static Dictionary<string, List<object?>> Query(string className)
         {
-            using var searcher = new ManagementObjectSearcher(Namespace, $"SELECT * FROM {className}");
+            var options = new ConnectionOptions
+            {
+                Impersonation = ImpersonationLevel.Impersonate,
+                EnablePrivileges = true
+            };
+            var scope = new ManagementScope(Namespace, options);
+            scope.Connect();
+
+            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery($"SELECT * FROM {className}"));
             using var results = searcher.Get();
             var columns = new Dictionary<string, List<object?>>();
-
-            foreach (ManagementObject item in results)
+            foreach (ManagementBaseObject item in results)
             {
                 foreach (PropertyData property in item.Properties)
                 {
@@ -137,5 +145,26 @@ namespace JEO3.Wmi
 
             return columns;
         }
+        //private static Dictionary<string, List<object?>> Query(string className)
+        //{
+        //    using var searcher = new ManagementObjectSearcher(Namespace, $"SELECT * FROM {className}");
+        //    using var results = searcher.Get();
+        //    var columns = new Dictionary<string, List<object?>>();
+        //    foreach (ManagementObject item in results)
+        //    {
+        //        foreach (PropertyData property in item.Properties)
+        //        {
+        //            if (!columns.TryGetValue(property.Name, out var values))
+        //            {
+        //                values = [];
+        //                columns[property.Name] = values;
+        //            }
+
+        //            values.Add(property.Value);
+        //        }
+        //    }
+
+        //    return columns;
+        //}
     }
 }

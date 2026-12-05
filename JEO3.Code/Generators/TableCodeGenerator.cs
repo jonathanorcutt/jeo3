@@ -22,17 +22,19 @@ public sealed class TableCodeGenerator
     #region State
     private readonly IDatabaseContext _ctx;
     private readonly ITable _table;
+    private readonly List<QueryGenerationResult> _results;
     private readonly CodeGenerationSettings _settings;
     private readonly IReadOnlyDictionary<(string Schema, string Name), string> _aliases;
     #endregion
 
     #region Initialization
-    public TableCodeGenerator(IDatabaseContext context, ITable table, CodeGenerationSettings settings) : this(context, table, settings, CodeNaming.BuildTableAliases(context.Tables)) { }
+    public TableCodeGenerator(IDatabaseContext context, ITable table, List<QueryGenerationResult> results, CodeGenerationSettings settings) : this(context, table, results, settings, CodeNaming.BuildTableAliases(context.Tables)) { }
     /// <summary>Preferred: build the alias map once with CodeNaming.BuildTableAliases and share it across tables.</summary>
-    public TableCodeGenerator(IDatabaseContext context, ITable table, CodeGenerationSettings settings, IReadOnlyDictionary<(string Schema, string Name), string> aliases)
+    public TableCodeGenerator(IDatabaseContext context, ITable table, List<QueryGenerationResult> results, CodeGenerationSettings settings, IReadOnlyDictionary<(string Schema, string Name), string> aliases)
     {
         _ctx = context;
         _table = table;
+        _results = results;
         _settings = settings;
         _aliases = aliases;
     }
@@ -118,13 +120,13 @@ public sealed class TableCodeGenerator
         string Group(IEnumerable<string> parts) => "(" + string.Join(", ", parts) + ")";
 
         AddList("Parents:", tbl.ParentRelations.Select(r => Group(r.ColumnPairs.Select(p => $"{p.ParentTableName}.{p.ParentColumnName}"))));
-        AddList("Children:", tbl.ChildRelations.Select(r => Group(r.ColumnPairs.Select(p => $"{p.ReferencedTableName}.{p.ReferencedColumnName}"))));
-        AddList("Foreign Keys:", tbl.ForeignKeys.Select(k => Group(k.ColumnPairs.Select(p => p.ReferencedColumnName))));
+        AddList("Children:", tbl.ChildRelations.Select(r => Group(r.ColumnPairs.Select(p => $"{p.ReferencingTableName}.{p.ReferencingColumnName}"))));
+        AddList("Foreign Keys:", tbl.ForeignKeys.Select(k => Group(k.ColumnPairs.Select(p => p.ReferencingColumnName))));
         AddList("Indexes:", tbl.Indexes.Select(i => Group(i.KeyColumns.Select(c => c.Name))));
         AddList("Missing Indexes:", tbl.MissingIndexes.Select(m => $"({m.SuggestedKeyColumns}, {m.IncludedColumns})"));
 
         if (result.Metrics.AverageTraversalDepth > 1) lines.Add($"{prefix}{"Average Depth:".PadRight(padding)}{Math.Round(result.Metrics.AverageTraversalDepth, 5)}");
-        var joinCount = result.ExecutionNodes?.Count ?? 0;
+        var joinCount = result.Tracker.Nodes?.Count ?? 0;
         if (joinCount >= 2) lines.Add($"{prefix}Linear Unique Table Join Count: {joinCount}  -  Total Reach: {coverage.ReachableTableCount}  ({coverage.ReachablePercentage}%)");
         lines.Add($"{prefix}{"Connected Tables:".PadRight(padding)}{coverage.ReachableTables.Count}  -  Disconnected Tables: {coverage.DisconnectedTables.Count}");
         return string.Join(NewLine, lines);
@@ -136,7 +138,8 @@ public sealed class TableCodeGenerator
     {
         var isUDT = column.SystemTypeId != column.UserTypeId || column.SystemTypeId == 240;
         var isUnmappable = column.SystemDataType?.Length == 0 && isUDT;
-        if (isUnmappable) return $"// SKIPPED [UserDefined/Unmapped]: {column.Name} - UserTypeName={column.UserTypeName}, UserTypeId={column.UserTypeId}, SystemTypeId={column.SystemTypeId}, SystemDataType={column.SystemDataType}";
+        // if (isUnmappable) return $"// SKIPPED [UserDefined/Unmapped]: {column.Name} - UserTypeName={column.UserTypeName}, UserTypeId={column.UserTypeId}, SystemTypeId={column.SystemTypeId}, SystemDataType={column.SystemDataType}";
+        var skipAnnotation = (!isUnmappable) ? string.Empty : $"// SKIPPED [UserDefined/Unmapped]: {column.Name} - UserTypeName={column.UserTypeName}, UserTypeId={column.UserTypeId}, SystemTypeId={column.SystemTypeId}, SystemDataType={column.SystemDataType}";
 
         var property = string.Empty;
         if (_settings.IncludeTableKeyAttributes && (column.IsPrimaryKey || column.IsForeignKey))
@@ -158,51 +161,99 @@ public sealed class TableCodeGenerator
 
         var determinedCType = SQLTypeMapper.SqlTypeToClr(column.DataType, column.IsNullable);
         determinedCType = determinedCType == "object" ? SQLTypeMapper.SqlTypeToClr(column.SystemDataType, column.IsNullable) : determinedCType;
-        property += $"public {SQLTypeMapper.SqlTypeToClr(determinedCType, column.IsNullable)} {CodeNaming.SanitizeIdentifier(column.Name)} {Accessor} {(isUDT ? "// UDT Type: " + column.DataType : "")}";
+        var computed = column.IsComputed ? $"public {determinedCType} {CodeNaming.SanitizeIdentifier(column.Name)} " + "{ get { throw new NotSupportedException(\"Computed Columns Currently Unsupported\"); } } " + "// Computed Definition: " + column.ComputedDefinition + $"{(isUDT ? " - UDT Type: " + column.DataType : "")}" + "\r\n" : "";
+        var normalProperty = $"public {determinedCType} {CodeNaming.SanitizeIdentifier(column.Name)} {Accessor} {(isUDT ? "// UDT Type: " + column.DataType : "")}";
+        if (skipAnnotation.Length > 0)
+        {
+            property += $"public {determinedCType} {CodeNaming.SanitizeIdentifier(column.Name)} {{ get {{ throw new NotSupportedException(\"Computed Columns Currently Unsupported\"); }} }}" + skipAnnotation;
+        }
+        else if (computed.Length == 0)
+        {
+            property += normalProperty;
+        }
+        else
+        {
+            property += computed;
+        }
         return property;
     }
     #endregion
 
     #region Navigation
     internal record ParentEntity(string Schema, string TableName, string TypeName, string PropertyName, string Definition);
-    // ParentTable = PK side. ReferencedTable = FK-holding side. One navigation per relationship.
+    // ParentTable = PK side. ReferencingTable = FK-holding side. One navigation per relationship.
     private List<ParentEntity> BuildParentNavigation(ISet<string> taken)
     {
         var relations = _table.ParentRelations.Where(r => r.ParentTable != null).ToList();
+
+        //var results = _results.Where(v => v.Tracker.Nodes.Any(x => x.TableObjectId == _table.ObjectId)).ToList();
+        //var nodes = _results.SelectMany(v => v.Tracker.Nodes).ToList();
+        //var objectId = new int?[] { _table.ObjectId };
+        //var resultsNodes = nodes
+        //    .Join(objectId, n => n.TableObjectId, o => o, (n, o) => n)
+        //    .GroupBy(v => v.Relationship?.ParentTable?.Name ?? "").Select(v => new 
+        //    { 
+        //        ObjectId = v.FirstOrDefault()?.Table?.ObjectId ?? null, 
+        //        Count = v.Count() 
+        //    })
+        //    .Where(v => v.ObjectId != null)
+        //    .OrderByDescending(v => v.Count).ToList();
+        //var parentNode = relations.FirstOrDefault(v => v.ObjectId == resultsNodes.FirstOrDefault()?.ObjectId);
+
         var lines = new List<ParentEntity>();
-        foreach (var relation in relations)
-        {
-            var parent = relation.ParentTable!;
-            var name = TypeNameOf(parent);
-            // Several FKs to one parent, or a self-reference (property would equal the class name), need a name derived from the FK column.
-            if (IsSameTable(parent, _table) || relations.Count(x => IsSameTable(x.ParentTable!, parent)) > 1)
+        //if (parentNode == null)
+        //{
+            foreach (var relation in relations)
             {
-                var local = relation.ColumnPairs.FirstOrDefault()?.ReferencedColumnName;
-                if (!string.IsNullOrWhiteSpace(local)) name = CodeNaming.SanitizeIdentifier(CodeNaming.StripIdSuffix(local));
+                var parent = relation.ParentTable!;
+                var name = TypeNameOf(parent);
+                // Several FKs to one parent, or a self-reference (property would equal the class name), need a name derived from the FK column.
+                if (IsSameTable(parent, _table) || relations.Count(x => IsSameTable(x.ParentTable!, parent)) > 1)
+                {
+                    var local = relation.ColumnPairs.FirstOrDefault()?.ReferencingColumnName;
+                    if (!string.IsNullOrWhiteSpace(local)) name = CodeNaming.SanitizeIdentifier(CodeNaming.StripIdSuffix(local));
+                }
+                var typeName = QualifiedTypeName(parent);
+                var propertyName = CodeNaming.MakeUniqueName(name, taken);
+                var declaration = $"public virtual {typeName} {propertyName} {Accessor}";
+                // The attribute only applies to the member directly below it, so every parent property gets its own.
+                lines.Add(new ParentEntity(parent.SchemaName, parent.Name, typeName, propertyName, _settings.IncludeParentNavigationPropertyAttribute ? $"[{ParentAttribute}]{NewLine}{declaration}" : declaration));
             }
-            var typeName = QualifiedTypeName(parent);
-            var propertyName = CodeNaming.MakeUniqueName(name, taken);
-            var declaration = $"public virtual {typeName} {propertyName} {Accessor}";
-            // The attribute only applies to the member directly below it, so every parent property gets its own.
-            lines.Add(new ParentEntity(parent.SchemaName, parent.Name, typeName, propertyName, _settings.IncludeParentNavigationPropertyAttribute ? $"[{ParentAttribute}]{NewLine}{declaration}" : declaration));
-        }
+        //}
+        //else
+        //{
+        //    var relation = relations.FirstOrDefault(v => v.ObjectId == parentNode.ParentTable.ObjectId);
+        //    var parent = relation.ParentTable;
+        //    var name = TypeNameOf(parent);
+        //    // Several FKs to one parent, or a self-reference (property would equal the class name), need a name derived from the FK column.
+        //    if (IsSameTable(parent, _table) || relations.Count(x => IsSameTable(x.ParentTable!, parent)) > 1)
+        //    {
+        //        var local = relation.ColumnPairs.FirstOrDefault()?.ReferencingColumnName;
+        //        if (!string.IsNullOrWhiteSpace(local)) name = CodeNaming.SanitizeIdentifier(CodeNaming.StripIdSuffix(local));
+        //    }
+        //    var typeName = QualifiedTypeName(parent);
+        //    var propertyName = CodeNaming.MakeUniqueName(name, taken);
+        //    var declaration = $"public virtual {typeName} {propertyName} {Accessor}";
+        //    // The attribute only applies to the member directly below it, so every parent property gets its own.
+        //    lines.Add(new ParentEntity(parent.SchemaName, parent.Name, typeName, propertyName, _settings.IncludeParentNavigationPropertyAttribute ? $"[{ParentAttribute}]{NewLine}{declaration}" : declaration));
+        //}
         return lines;
     }
 
     // One collection per FK relationship. Do NOT SelectMany(ColumnPairs): a composite FK is one relationship, not several.
     private List<string> BuildChildNavigation(ISet<string> taken)
     {
-        var relations = _table.ChildRelations.Where(r => r.ReferencedTable != null).ToList();
+        var relations = _table.ChildRelations.Where(r => r.ReferencingTable != null).ToList();
         var lines = new List<string>();
         foreach (var relation in relations)
         {
             try
             {
-                var child = relation.ReferencedTable!;
+                var child = relation.ReferencingTable!;
                 var name = CodeNaming.SanitizeIdentifier(child.Name) + "s";
-                if (relations.Count(x => IsSameTable(x.ReferencedTable!, child)) > 1)
+                if (relations.Count(x => IsSameTable(x.ReferencingTable!, child)) > 1)
                 {
-                    var local = relation.ColumnPairs.FirstOrDefault()?.ReferencedColumnName;
+                    var local = relation.ColumnPairs.FirstOrDefault()?.ReferencingColumnName;
                     if (!string.IsNullOrWhiteSpace(local)) name = CodeNaming.SanitizeIdentifier(CodeNaming.StripIdSuffix(local)) + CodeNaming.SanitizeIdentifier(child.Name) + "s";
                 }
                 lines.Add($"public virtual ICollection<{QualifiedTypeName(child)}> {CodeNaming.MakeUniqueName(name, taken)} {Accessor}");
@@ -216,7 +267,7 @@ public sealed class TableCodeGenerator
     private List<string> GetUsings(ITable tbl)
     {
         var current = CodeNaming.QualifiedNamespace(_settings.Namespace, tbl.SchemaName);
-        return tbl.ChildRelations.Select(r => r.ReferencedTable?.SchemaName)
+        return tbl.ChildRelations.Select(r => r.ReferencingTable?.SchemaName)
             .Concat(tbl.ParentRelations.Select(r => r.ParentTable?.SchemaName))
             .Where(schema => !string.IsNullOrWhiteSpace(schema))
             .Select(schema => CodeNaming.QualifiedNamespace(_settings.Namespace, schema))

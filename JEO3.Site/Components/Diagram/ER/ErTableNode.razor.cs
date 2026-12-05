@@ -4,18 +4,8 @@ using Microsoft.AspNetCore.Components;
 
 namespace JEO3.Site.Components.Database
 {
-    // Inherits existing TableNodeBase<TItem> — same NodeData/OnNodeSelected
-    // contract Jarvis's traversal nodes already use. This is a second *view* of
-    // the same node model, not a parallel node system.
-    public partial class ErTableNode //: TableNodeBase<ITable>
+    public partial class ErTableNode
     {
-        // --- Assumption flags — rename these to match real ITable/IColumn shape ---
-        // Column.IsPrimaryKey   -> swap for whatever PK indicator is (e.g. c.IsIdentity, c.KeyOrdinal > 0)
-        // Column.DataType       -> swap for c.SqlDataType / c.TypeName / whatever you expose
-        // ITable.MissingIndexes -> already confirmed present from Tables_DataTable join
-        // ITable.Triggers       -> already confirmed present
-        // ITable.CheckConstraints -> already confirmed present
-
         [Parameter]
         public TableNodeModel Node { get; set; }
 

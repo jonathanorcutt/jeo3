@@ -68,6 +68,14 @@
     letter-spacing: 0.03em;
 }
 
+/* Icon slot inside each tool rail button */
+.jeo-tool-rail-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+}
+
 .jeo-tool-rail-divider {
     width: 22px;
     height: 1px;

@@ -38,7 +38,8 @@
     object-position: center;
 }
 
-.caption {
+/* Caption overlay over the slide image */
+.slideshow-caption {
     position: absolute;
     bottom: 34px;
     left: 50%;
@@ -54,7 +55,8 @@
 
 /* ---------- Arrows: same spot on every card because every stage is the same size ---------- */
 
-.prev, .next {
+.slideshow-btn-prev,
+.slideshow-btn-next {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -71,28 +73,30 @@
     transition: background 0.15s ease;
 }
 
-.next {
+.slideshow-btn-next {
     right: 0;
     border-radius: 6px 0 0 6px;
 }
 
-.prev {
+.slideshow-btn-prev {
     left: 0;
     border-radius: 0 6px 6px 0;
 }
 
-    .prev:hover, .next:hover {
+    .slideshow-btn-prev:hover,
+    .slideshow-btn-next:hover {
         background: rgba(0, 0, 0, 0.85);
     }
 
-    .prev:focus-visible, .next:focus-visible {
+    .slideshow-btn-prev:focus-visible,
+    .slideshow-btn-next:focus-visible {
         outline: 2px solid #E8A33D;
         outline-offset: -2px;
     }
 
-/* ---------- Dots sit on a small pill so they stay readable over any screenshot ---------- */
+/* ---------- Dots row: a pill container pinned to the bottom of the slide ---------- */
 
-.dots-container {
+.slideshow-dots-row {
     position: absolute;
     bottom: 8px;
     left: 50%;
@@ -104,7 +108,8 @@
     border-radius: 999px;
 }
 
-.dot {
+/* Individual pagination dot */
+.slideshow-dot {
     cursor: pointer;
     height: 9px;
     width: 9px;
@@ -114,7 +119,8 @@
     transition: background-color 0.15s ease;
 }
 
-    .dot.active, .dot:hover {
+    .slideshow-dot.active,
+    .slideshow-dot:hover {
         background-color: #4FD1C5;
     }
 
@@ -143,7 +149,8 @@
     cursor: default;
 }
 
-.lb-close, .lb-nav {
+.lb-close,
+.lb-nav {
     position: absolute;
     display: flex;
     align-items: center;
@@ -156,11 +163,13 @@
     transition: background 0.15s ease;
 }
 
-    .lb-close:hover, .lb-nav:hover {
+    .lb-close:hover,
+    .lb-nav:hover {
         background: rgba(79, 209, 197, 0.25);
     }
 
-    .lb-close:focus-visible, .lb-nav:focus-visible {
+    .lb-close:focus-visible,
+    .lb-nav:focus-visible {
         outline: 2px solid #E8A33D;
         outline-offset: 2px;
     }
@@ -201,34 +210,31 @@
     cursor: default;
 }
 
-/* ---------- Motion ---------- */
-
-.fade-in {
-    animation: fadeIn ease 0.5s;
+/* Slide counter inside the lightbox meta row */
+.slideshow-lb-count {
+    color: rgba(255, 255, 255, 0.6);
+    font-variant-numeric: tabular-nums;
 }
 
-@keyframes fadeIn {
-    0% {
-        opacity: 0.4;
-    }
+/* ---------- Motion ---------- */
 
-    100% {
-        opacity: 1;
-    }
+.slideshow-fade-in {
+    animation: slideshow-fadeIn ease 0.5s;
+}
+
+@keyframes slideshow-fadeIn {
+    0%   { opacity: 0.4; }
+    100% { opacity: 1; }
 }
 
 @keyframes lbIn {
-    0% {
-        opacity: 0;
-    }
-
-    100% {
-        opacity: 1;
-    }
+    0%   { opacity: 0; }
+    100% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fade-in, .lightbox {
+    .slideshow-fade-in,
+    .lightbox {
         animation: none;
     }
 }

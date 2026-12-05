@@ -1,4 +1,6 @@
-﻿namespace JEO3.Generation.Models
+﻿using JEO3.Core;
+
+namespace JEO3.Generation.Models
 {
     public sealed class TraversalEvent
     {

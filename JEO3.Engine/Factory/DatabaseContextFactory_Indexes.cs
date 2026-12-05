@@ -34,6 +34,7 @@ namespace JEO3.Engine
                         IsDisabled = first.IsDisabled,
                         IsClustered = first.IsClustered,
                         IsCovering = group.Any(x => x.IsIncluded),
+                        // IsCovering = first.IsClustered || indexColumns.Count == totalTableColumnCount,
                         FragmentationPercentage = first.FragmentationPercentage,
                         PageCount = first.PageCount,
                         XmlIndexType = first.XmlIndexType,

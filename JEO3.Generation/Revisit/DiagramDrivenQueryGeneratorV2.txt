@@ -76,7 +76,7 @@ namespace JEO3.Generation
                     return (Relation: rel, Efficiency: plan.Efficiency, Penalty: basePenalty);
                 })
                 .OrderBy(t => t.Penalty)
-                .ThenBy(t => movingToChild ? t.Relation.ReferencedTable.Rows : t.Relation.ParentTable.Rows)
+                .ThenBy(t => movingToChild ? t.Relation.ReferencingTable.Rows : t.Relation.ParentTable.Rows)
                 .ToList();
 
             foreach (var step in prioritizedSteps)

@@ -28,7 +28,7 @@ namespace JEO3.Generation
                 if (strictTraversal && r.IsNullable) continue;
 
                 string parentName = $"{r.ParentTable?.SchemaName}.{r.ParentTable?.Name}";
-                string childName = $"{r.ReferencedTable?.SchemaName}.{r.ReferencedTable?.Name}";
+                string childName = $"{r.ReferencingTable?.SchemaName}.{r.ReferencingTable?.Name}";
 
                 // Skip self-referencing loops and null checks
                 if (string.IsNullOrEmpty(parentName) || string.IsNullOrEmpty(childName)) continue;

@@ -1,4 +1,6 @@
 ﻿using System.Diagnostics;
+using JEO3.Contracts;
+using JEO3.Core;
 using JEO3.Generation.Models;
 using JEO3.Schema;
 
@@ -12,8 +14,8 @@ namespace JEO3.Generation
         private const int MAX_NODE_LIMIT = 2500;
         private const bool DEBUG = true;
 
-        public QueryTable Root { get; }
-        public List<QueryTable> Nodes { get; } = [];
+        public IQueryTable Root { get; }
+        public List<IQueryTable> Nodes { get; } = [];
 
         // Events Halting Traversal
         public List<TraversalEvent> Events { get; } = [];
@@ -49,17 +51,17 @@ namespace JEO3.Generation
 
         #region Event Checks
 
-        internal QueryTable TryAddVisit(QueryTable node, IRelation relation, TraversalDirection direction, bool enforceGlobalDedup)
+        internal QueryTable TryAddVisit(IQueryTable node, IRelation relation, TraversalDirection direction, bool enforceGlobalDedup)
         {
             var isSelfNullable = relation.IsNullable;
             var parentRequiresLeft = node.RequiresLeftJoin;
 
-            var schema = direction == TraversalDirection.Up ? relation.ParentTable.SchemaName : relation.ReferencedTable.SchemaName;
-            var name = direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name;
+            var schema = direction == TraversalDirection.Up ? relation.ParentTable.SchemaName : relation.ReferencingTable.SchemaName;
+            var name = direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencingTable.Name;
 
             var newNode = new QueryTable()
             {
-                Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencedTable) ?? new Table(),
+                Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencingTable) ?? new Table(),
                 Parent = node,
                 Relationship = relation,
                 Direction = direction,
@@ -74,7 +76,7 @@ namespace JEO3.Generation
             return newNode;
         }
 
-        internal bool CheckMaxDepthReached(QueryTable current, TraversalDirection direction, int levelsRemaining)
+        internal bool CheckMaxDepthReached(IQueryTable current, TraversalDirection direction, int levelsRemaining)
         {
             if (levelsRemaining <= 0)
             {
@@ -95,11 +97,11 @@ namespace JEO3.Generation
             return false;
         }
 
-        internal bool CheckStopTraversal(HashSet<string> sharedBranchPath, QueryTable current, IRelation relationship, TraversalDirection direction)
+        internal bool CheckStopTraversal(HashSet<string> sharedBranchPath, IQueryTable current, IRelation relationship, TraversalDirection direction)
         {
             var targetTable = direction == TraversalDirection.Up
                 ? relationship.ParentTable
-                : relationship.ReferencedTable;
+                : relationship.ReferencingTable;
 
             var exclusionReason = IsRelationExcluded(relationship);
 
@@ -144,14 +146,14 @@ namespace JEO3.Generation
         // opening full bidirectional recursion. Deliberately skips VisitedRelations /
         // dedup bookkeeping since these nodes are diagram-only and are never walked
         // into or joined in generated SQL text.
-        internal QueryTable TryAddReferenceLeaf(QueryTable node, IRelation relation, TraversalDirection direction)
+        internal QueryTable TryAddReferenceLeaf(IQueryTable node, IRelation relation, TraversalDirection direction)
         {
-            var schema = direction == TraversalDirection.Up ? relation.ParentTable.SchemaName : relation.ReferencedTable.SchemaName;
-            var name = direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name;
+            var schema = direction == TraversalDirection.Up ? relation.ParentTable.SchemaName : relation.ReferencingTable.SchemaName;
+            var name = direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencingTable.Name;
 
             var newNode = new QueryTable()
             {
-                Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencedTable) ?? new Table(),
+                Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencingTable) ?? new Table(),
                 Parent = node,
                 Relationship = relation,
                 Direction = direction,
@@ -165,10 +167,10 @@ namespace JEO3.Generation
             return newNode;
         }
 
-        // MORE ACCURATE - MORE ACCURATE
+        // MORE ACCURATE
         //internal QueryTable? TryAddReferenceLeaf(QueryTable node, IRelation relation, TraversalDirection direction)
         //{
-        //    var targetId = direction == TraversalDirection.Up ? relation.ParentTable?.ObjectId : relation.ReferencedTable?.ObjectId;
+        //    var targetId = direction == TraversalDirection.Up ? relation.ParentTable?.ObjectId : relation.ReferencingTable?.ObjectId;
 
         //    if (targetId == null) return null;
 
@@ -185,13 +187,13 @@ namespace JEO3.Generation
 
         //    var newNode = new QueryTable()
         //    {
-        //        Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencedTable) ?? new Table(),
+        //        Table = (direction == TraversalDirection.Up ? relation.ParentTable : relation.ReferencingTable) ?? new Table(),
         //        Parent = node,
         //        Relationship = relation,
         //        Direction = direction,
         //        Depth = node.Depth + 1,
         //        RequiresLeftJoin = node.RequiresLeftJoin || relation.IsNullable,
-        //        Alias = _aliasGenerator.Next(direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencedTable.Name),
+        //        Alias = _aliasGenerator.Next(direction == TraversalDirection.Up ? relation.ParentTable.Name : relation.ReferencingTable.Name),
         //        IsReferenceLeaf = true
         //    };
 
@@ -204,7 +206,7 @@ namespace JEO3.Generation
 
         internal TraversalStopReason IsRelationExcluded(IRelation relation)
         {
-            var uqColNames = relation.ColumnPairs.Select(v => v.ParentColumnName).Concat(relation.ColumnPairs.Select(v => v.ReferencedColumnName)).Distinct().ToList();
+            var uqColNames = relation.ColumnPairs.Select(v => v.ParentColumnName).Concat(relation.ColumnPairs.Select(v => v.ReferencingColumnName)).Distinct().ToList();
             // Look inside the options block to see if this specific relation is marked IsDisabled
             bool isBlacklisted = Options.Traversal.RelationConstraints.Any(c => c.KeyName == relation.KeyName && c.IsDisabled)
                 || (Options.Traversal.OmitFromSelectsList.Count > 0 && Options.Traversal.OmitFromSelectsList.Any(c => uqColNames.Contains(c)));
@@ -222,7 +224,7 @@ namespace JEO3.Generation
                 return false;
             }
 
-            var targetTable = movingToChild ? relation.ReferencedTable : relation.ParentTable;
+            var targetTable = movingToChild ? relation.ReferencingTable : relation.ParentTable;
 
             // Check PreventRootTypeRecursion: If we're moving to a child and the target table is the same as the root table, we should prevent recursion.
             if (Options.Traversal.PreventRootTypeRecursion && movingToChild && targetTable.ObjectId == Root.Table.ObjectId)

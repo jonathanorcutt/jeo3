@@ -10,7 +10,7 @@ namespace JEO3.Schema
         public long? RelationId { get; internal init; }
         public RelationType RelationType { get; internal init; }
         public ITable? ParentTable { get; internal init; }
-        public ITable? ReferencedTable { get; internal init; }
+        public ITable? ReferencingTable { get; internal init; }
         public long? ParentObjectId { get; internal init; }
         public long? ReferencedObjectId { get; internal init; }
         public IReadOnlyList<IRelationColumnPair> ColumnPairs { get; internal set; } = Array.Empty<IRelationColumnPair>();
@@ -25,7 +25,7 @@ namespace JEO3.Schema
             {
                 var cols = ColumnPairs
                     .OrderBy(p => p.Ordinal)
-                    .SelectMany(p => new[] { p.ParentColumn, p.ReferencedColumn })
+                    .SelectMany(p => new[] { p.ParentColumn, p.ReferencingColumn })
                     .Where(c => c is not null)
                     .DistinctBy(c => c!.Name, StringComparer.OrdinalIgnoreCase)
                     .Cast<IColumn>()

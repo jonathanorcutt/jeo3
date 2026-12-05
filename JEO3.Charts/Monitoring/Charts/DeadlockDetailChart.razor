@@ -1,7 +1,9 @@
 ﻿@namespace JEO3.Charts.Monitoring
 @using Microsoft.JSInterop
 @using PanoramicData.ECharts
+@implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject IJSRuntime JSRuntime
 
 <div class="monitor-panel">
 	<div class="echart-container-wrapper">
@@ -15,27 +17,120 @@
 </div>
 
 @code {
+	#region Properties
+
 	[Parameter] public string Title { get; set; } = "";
 	[Parameter] public string Width { get; set; } = "100%";
 	[Parameter] public string Height { get; set; } = "100%";
 	[Parameter] public string? DeadlockXml { get; set; }
-	[Parameter] public ChartTheme Theme { get; set; } = new();
+
+	[CascadingParameter] public ChartThemeType ActiveTheme { get; set; } = ChartThemeType.Default;
+	private ChartThemeType _lastTheme;
 
 	protected EChart? Chart;
-	protected ChartOptions Options { get; set; } = ChartOptionsLibrary.DeadlockDetailChart_Options;
+	protected ChartOptions Options { get; set; }
+
+	private bool _isDisposed;
+	public bool IsDisposed
+	{
+		get
+		{
+			return _isDisposed;
+		}
+		protected set
+		{
+			_isDisposed = value;
+		}
+	}
 
 	private string? _lastAppliedXml;
+
+	#endregion
+
+	#region Initialization
 
 	public DeadlockDetailChart() { Height = "100%"; }
 
 	protected override async Task OnParametersSetAsync()
 	{
+		var theme = new ChartTheme();
+		// Only rebuild options if the theme actually changed
+		if (ActiveTheme != _lastTheme || Options == null)
+		{
+			_lastTheme = ActiveTheme;
+			theme = ChartThemePresets.FromEnum(ActiveTheme);
+			Options = ChartOptionsLibrary.BuildDeadlockDetailChartOptions(theme);
+		}
+
 		await base.OnParametersSetAsync();
 
 		if (!string.IsNullOrWhiteSpace(DeadlockXml) && DeadlockXml != _lastAppliedXml)
 		{
 			_lastAppliedXml = DeadlockXml;
-			DeadlockGraphBuilder.Apply(Options, Theme, DeadlockXml);
+			DeadlockGraphBuilder.Apply(Options, theme, DeadlockXml);
+			await SafeUpdateChartAsync();
 		}
 	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			if (Chart == null) return;
+
+			try
+			{
+				// Hand off observation entirely to the global JavaScript observer routine
+				await JSRuntime.InvokeVoidAsync("jeoResize.observe", Chart.Id);
+			}
+			catch (JSDisconnectedException)
+			{
+				// Circuit broken mid-initialization
+			}
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		if (IsDisposed) return;
+		IsDisposed = true;
+
+		if (Chart != null && !string.IsNullOrEmpty(Chart.Id))
+		{
+			try
+			{
+				await JSRuntime.InvokeVoidAsync("jeoResize.unobserve", Chart.Id);
+			}
+			catch { }
+		}
+
+		GC.SuppressFinalize(this);
+	}
+
+	#endregion
+
+	#region Updates
+
+	protected async Task SafeUpdateChartAsync()
+	{
+		try
+		{
+			await InvokeAsync(StateHasChanged);
+
+			if (Chart != null)
+			{
+				await Chart.UpdateAsync();
+			}
+		}
+		catch (JSDisconnectedException)
+		{
+			// Silently ignore: The browser circuit dropped right mid-render execution.
+		}
+		catch (Exception ex) when (ex.Message.Contains("JavaScript interop"))
+		{
+			// Fallback catch-all boundary for general interop disconnect errors
+		}
+	}
+
+	#endregion
 }

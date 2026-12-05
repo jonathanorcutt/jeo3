@@ -3,47 +3,53 @@
 @inherits MonitorBase
 @namespace JEO3.Charts.Monitoring
 
-@if (OrderedVictims is not null && OrderedVictims.Count > 0)
-{
-	<div class="monitor-panel">
+<div class="monitor-panel">
 
-		<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
-			<div class="dashboard-pane-body-container-scroll">
+	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
+		<div class="dashboard-pane-body-container-scroll">
 
-				<RadzenDataGrid Data="@OrderedVictims" TItem="IDeadlockParticipant" AllowSorting="true" AllowFiltering="false" AllowColumnResize="true" AllowColumnReorder="false" Density="Density.Compact" 
-					AllowAlternatingRows="true" AllowVirtualization="true" AllowColumnPicking="true" RowSelect="@HandleRowSelect" Style="width: 100%;">
-					<Columns>
-						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.Timestamp)" Title="Time (UTC)" Width="75px">
-							<Template Context="p">
-								<span style="font-size: 11px; color: #ccc;">@p.Timestamp.ToString("HH:mm:ss.fff")</span>
-							</Template>
-						</RadzenDataGridColumn>
-						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.SessionId)" Title="Victim SPID" TextAlign="TextAlign.Center" Width="50px">
-							<Template Context="p">
-								<span style="font-weight: bold; color: #FF4D4D;">@p.SessionId</span>
-							</Template>
-						</RadzenDataGridColumn>
-						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.HostName)" Title="Host" Width="75px" />
-						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.LoginName)" Title="Login" Width="75px" />
-						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.ProgramName)" Title="Client App" Width="120px" />
-						<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.LastStatement)" Title="Victim Statement" Width="300px">
-							<Template Context="p">
-								<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #aaa;" title="@p.LastStatement">
-									@p.LastStatement
-								</div>
-							</Template>
-						</RadzenDataGridColumn>
-					</Columns>
-				</RadzenDataGrid>
+			<RadzenDataGrid Data="@OrderedVictims"
+							TItem="IDeadlockParticipant"
+							Density="Density.Compact"
+							AllowSorting="true"
+							AllowFiltering="false"
+							AllowColumnResize="true"
+							AllowColumnReorder="false"
+							AllowAlternatingRows="true"
+							AllowVirtualization="true"
+							AllowColumnPicking="true"
+							RowSelect="@HandleRowSelect" Style="width: 100%;">
+				<Columns>
+					<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.Timestamp)" Title="Time (UTC)" Width="75px">
+						<Template Context="p">
+							<span style="font-size: 11px; color: #ccc;">@p.Timestamp.ToString("HH:mm:ss.fff")</span>
+						</Template>
+					</RadzenDataGridColumn>
+					<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.SessionId)" Title="Victim SPID" TextAlign="TextAlign.Center" Width="50px">
+						<Template Context="p">
+							<span style="font-weight: bold; color: #FF4D4D;">@p.SessionId</span>
+						</Template>
+					</RadzenDataGridColumn>
+					<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.HostName)" Title="Host" Width="75px" />
+					<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.LoginName)" Title="Login" Width="75px" />
+					<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.ProgramName)" Title="Client App" Width="120px" />
+					<RadzenDataGridColumn TItem="IDeadlockParticipant" Property="@nameof(IDeadlockParticipant.LastStatement)" Title="Victim Statement" Width="300px">
+						<Template Context="p">
+							<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: #aaa;" title="@p.LastStatement">
+								@p.LastStatement
+							</div>
+						</Template>
+					</RadzenDataGridColumn>
+				</Columns>
+			</RadzenDataGrid>
 
-			</div>
 		</div>
 	</div>
-}
+</div>
 
 @code {
 	[Parameter] public EventCallback<IDeadlockEvent> OnSelectionChanged { get; set; }
-	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
+	[Parameter] public EventCallback<IDeadlockEvent> OnDataChanged { get; set; }
 
 	private readonly Dictionary<long, IDeadlockEvent> _deadlocksById = new();
 	private IReadOnlyList<IDeadlockParticipant> OrderedVictims = Array.Empty<IDeadlockParticipant>();
@@ -68,6 +74,7 @@
 				if (firstEvent != null)
 				{
 					await OnSelectionChanged.InvokeAsync(firstEvent);
+					await OnDataChanged.InvokeAsync(firstEvent);
 				}
 			}
 
@@ -112,7 +119,6 @@
 		if (parentEvent != null)
 		{
 			await OnSelectionChanged.InvokeAsync(parentEvent);
-			await OnRowClick.InvokeAsync((parentEvent.DeadlockEventId, parentEvent.VictimSessionId));
 		}
 	}
 }

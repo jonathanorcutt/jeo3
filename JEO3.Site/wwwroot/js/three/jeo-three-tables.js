@@ -1,6 +1,6 @@
-﻿import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import SpriteText from 'three-spritetext';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const graphs = new Map();
 
@@ -9,6 +9,11 @@ const isUp = d => /^(up|parent)/i.test(String(d));
 const sizeOf = n => n.isRoot ? 16 : Math.max(5, 10 - n.depth * 0.5);
 
 const validModes = ['schema', 'depth', 'direction'];
+
+/* Faces only get built for cubes closer to the camera than this. */
+const FACE_DISTANCE = 300;
+/* Max face sets built per update so zooming in never hitches. */
+const FACE_BUILDS_PER_UPDATE = 6;
 
 const depthColors = [
     // Pass 1: Red -> Pink -> Blue -> Teal -> Green -> Yellow -> Orange
@@ -28,49 +33,138 @@ const depthColors = [
     '#ff7033', // Depth 11: Red Orange
     '#850000', // Depth 12: Crimson Red
     '#6b6b6b', // Depth 13: Muted Plum-Gray
-    '#ebebeb',  // Depth 14: Silver
+    '#ebebeb', // Depth 14: Silver
 
-    '#c779c4', // Depth : Orchid Pink
-    '#52a8e0', // Depth : Sky Blue
-    '#34b9b0', // Depth : Bright Teal
-    '#67c466', // Depth : Leaf Green
-    '#a3c452', // Depth : Yellow-Green
-    '#de7a48', // Depth : Burnt Orange
-    '#6c78c9', // Depth : Indigo Violet
-    '#4394b8', // Depth : Deep Cerulean
-    '#8ebf54', // Depth : Lime Green
-    '#9e474b', // Depth : Deep Maroon
+    '#c779c4', // Orchid Pink
+    '#52a8e0', // Sky Blue
+    '#34b9b0', // Bright Teal
+    '#67c466', // Leaf Green
+    '#a3c452', // Yellow-Green
+    '#de7a48', // Burnt Orange
+    '#6c78c9', // Indigo Violet
+    '#4394b8', // Deep Cerulean
+    '#8ebf54', // Lime Green
+    '#9e474b', // Deep Maroon
 ];
 
+/* Darker, more saturated so cubes keep contrast against the dark background. */
 const schemaColors = [
-    // Original 12
-    '#3498db', // Blue
-    '#2ecc71', // Emerald
-    '#bd79dc', // Lavender Purple
-    '#e5a33c', // Amber
-    '#e56b6f', // Coral Red
-    '#32b9b0', // Teal
-    '#8b9ee8', // Periwinkle
-    '#c4a34b', // Ochre Gold
-    '#56a6a0', // Sage Teal
-    '#d17bb1', // Pink Magenta
-    '#8cbf55', // Lime Olive
-    '#de8952', // Tangerine
-    '#54b4eb', // Sky Blue
-    '#45c490', // Mint Green
-    '#9b7fe6', // Soft Violet
-    '#e0bd48', // Marigold
-    '#e37893', // Rose Pink
-    '#43b5c4', // Cyan Turquoise
-    '#748be0', // Cornflower
-    '#b0b349', // Chartreuse Moss
-    '#5cb874', // Meadow Green
-    '#c96b8e', // Berry
-    '#a3b856', // Pistachio
-    '#db7a58'  // Terracotta
+    '#1f6fd1', // Blue
+    '#14975a', // Emerald
+    '#8a3fc2', // Purple
+    '#c97a12', // Amber
+    '#c93a42', // Red
+    '#0f8f8a', // Teal
+    '#4f5fd1', // Indigo
+    '#a08410', // Ochre
+    '#2f7f7a', // Sage Teal
+    '#b83f8f', // Magenta
+    '#5f9a1f', // Olive Lime
+    '#cf5a1e', // Tangerine
+    '#1e86c8', // Sky
+    '#1f9f6f', // Mint
+    '#6d45d6', // Violet
+    '#c9a40f', // Marigold
+    '#c93d68', // Rose
+    '#1799ad', // Cyan
+    '#3f63d6', // Cornflower
+    '#8a9412', // Moss
+    '#2a9a4a', // Green
+    '#a8326c', // Berry
+    '#7a9a1f', // Pistachio
+    '#c4472a'  // Terracotta
 ];
 
-export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColorMode = 'schema') {
+const directionUpColor = '#1e5fd0';
+const directionDownColor = '#0b9a63';
+
+/* ---------- Face detail helpers ---------- */
+
+const typeBadge = t => {
+    const s = String(t || '');
+    if (/guid|uniqueidentifier/i.test(s)) return 'ID';
+    if (/char|text|string|xml|json/i.test(s)) return 'Aa';
+    if (/int|dec|num|float|real|money|double/i.test(s)) return '123';
+    if (/date|time/i.test(s)) return 'DT';
+    if (/bit|bool/i.test(s)) return '0/1';
+    return '{}';
+};
+
+/* [kind, direction on the cube, rotation about Y]. A plane faces +Z by default. */
+const FACE_DEFS = [
+    ['name', [0, 0, 1], 0],
+    ['cols', [1, 0, 0], Math.PI / 2],
+    ['keys', [0, 0, -1], Math.PI],
+    ['stats', [-1, 0, 0], -Math.PI / 2]
+];
+
+function drawFace(n, kind, accent) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+
+    const g = c.getContext('2d');
+    const mono = '"Consolas", "Courier New", monospace';
+
+    g.fillStyle = 'rgba(8,14,22,0.88)';
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = accent;
+    g.lineWidth = 6;
+    g.strokeRect(8, 8, 240, 240);
+    g.textBaseline = 'middle';
+
+    const text = (t, x, y, color, font = `22px ${mono}`, max = 20) => {
+        const s = String(t ?? '');
+        g.font = font;
+        g.fillStyle = color;
+        g.fillText(s.length > max ? s.slice(0, max - 1) + '…' : s, x, y);
+    };
+
+    const cols = n.columns || [];
+
+    if (kind === 'name') {
+        text(n.schemaName, 18, 45, '#7dd3fc');
+        text(n.tableName, 18, 85, '#d7ffe9', `bold 20px ${mono}`, 20);
+        text(`Alias: ${n.alias}`, 18, 125, '#d7ffe9', `bold 22px ${mono}`, 20);
+        text(`${cols.length} columns`, 18, 165, '#aab8c5');
+    }
+    else if (kind === 'cols') {
+        cols.slice(0, 7).forEach((col, i) => {
+            const y = 36 + i * 31;
+            text(typeBadge(col.t), 18, y, accent, `bold 20px ${mono}`, 4);
+            text(col.n, 60, y, '#d7ffe9', `18px ${mono}`, 19);
+        });
+    }
+    else if (kind === 'keys') {
+        const keys = cols.filter(col => col.pk || col.fk).slice(0, 7);
+
+        if (!keys.length) text('no keys', 24, 128, '#aab8c5');
+
+        keys.forEach((col, i) => {
+            const y = 36 + i * 31;
+            text(col.pk ? 'PK' : 'FK', 18, y, col.pk ? '#ffd54a' : '#7dd3fc', `bold 18px ${mono}`, 3);
+            text(col.n, 55, y, '#d7ffe9', `18px ${mono}`, 19);
+        });
+    }
+    else {
+
+        text(`Depth       ${n.depth}`, 18, 33, '#d7ffe9');
+        text(`Max Depth   ${n.maxDepth}`, 18, 66, '#d7ffe9');
+        text(`Avg Depth   ${n.avgDepth}`, 18, 99, '#d7ffe9');
+        text(`Joins       ${n.joinCount}`, 18, 132, '#d7ffe9');
+        text(`Popularity  ${n.popularity}`, 18, 165, '#d7ffe9');
+        text(`Schema %    ${n.schemaCoverage}%`, 18, 198, '#d7ffe9');
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    return tex;
+}
+
+/* ---------- Main render ---------- */
+
+export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColorMode = 'schema', options = {}) {
     const el = document.getElementById(containerId);
 
     if (!el) {
@@ -85,9 +179,18 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
 
     disposeQueryCubeTree(containerId);
 
-    let colorMode = validModes.includes(initialColorMode)
-        ? initialColorMode
-        : 'schema';
+    let colorMode = validModes.includes(initialColorMode) ? initialColorMode : 'schema';
+
+    /* Options live in one shared object so a rebuild never loses UI state. */
+    const opts = {
+        spline: false,
+        rounded: true,
+        roundness: 0.35,
+        lighting: 'studio',
+        repulsion: 1,
+        faces: false,
+        ...(options || {})
+    };
 
     /* One cube per unique table. Duplicates only come from legacy generators:
        the shallowest wins and its children are re-pointed. */
@@ -123,7 +226,14 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
             target: n.id,
             up: n.up
         }))
-        .filter(l => ids.has(l.source)); // && l.source !== l.target);
+        .filter(l => ids.has(l.source));
+
+    /* A parentId that matches no node leaves that cube floating with no link. Make it loud. */
+    const dangling = nodes.filter(n => n.parentId && !ids.has(remap.get(n.parentId) ?? n.parentId));
+
+    if (dangling.length) {
+        console.warn(`JEO3 cube tree: ${dangling.length} node(s) reference a parentId that is not in the payload and will be unlinked.`, dangling.map(n => `${n.schemaName}.${n.tableName} -> ${n.parentId}`));
+    }
 
     /* Root sits dead center. */
     const root = nodes.find(n => n.isRoot);
@@ -134,71 +244,154 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
         root.fz = 0;
     }
 
+    /* Radial DAG rings are a fixed distance apart, so repulsion can only spread
+       nodes around a ring. Size the ring from the busiest level so hubs get room. */
+    const dagActive = remap.size === 0;
+    const levelCounts = new Map();
+
+    for (const n of nodes) levelCounts.set(n.depth, (levelCounts.get(n.depth) || 0) + 1);
+
+    const busiest = Math.max(1, ...levelCounts.values());
+    const ringBase = Math.max(45, Math.sqrt(busiest) * 11);
+
     const nodeMaterials = new Map();
     const nodeMeshes = new Map();
+    const faceGroups = new Map();
+    const geoCache = new Map();
+    const facePlane = new THREE.PlaneGeometry(1, 1);
 
-    let roundedEnabled = true;
-    let roundness = 0.875;
+    /* Geometry is shared per size, so N cubes cost ~10 geometries instead of N. */
+    const getGeometry = size => {
+        const key = `${size}|${opts.rounded}|${opts.roundness}`;
+        let g = geoCache.get(key);
 
-    const createNodeGeometry = size => {
-        if (!roundedEnabled)
-            return new THREE.BoxGeometry(size, size, size);
+        if (!g) {
+            g = opts.rounded
+                ? new RoundedBoxGeometry(size, size, size, 4, (size / 2) * opts.roundness)
+                : new THREE.BoxGeometry(size, size, size);
+            geoCache.set(key, g);
+        }
 
-        return new RoundedBoxGeometry(
-            size, size, size,
-            10,
-            (size / 2) * roundness
-        );
+        return g;
     };
+
+    const makeMaterial = color => opts.lighting === 'studio'
+        ? new THREE.MeshPhysicalMaterial({
+            color,
+            metalness: 0,
+            roughness: 0.03,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.02,
+            envMapIntensity: 1.2,
+            reflectivity: 1.0
+        })
+        : new THREE.MeshStandardMaterial({
+            color,
+            metalness: 0.1,
+            roughness: 0.45
+        });
 
     const makeNode = n => {
         const size = sizeOf(n);
-        const group = new THREE.Group();       
-        const material = new THREE.MeshLambertMaterial({
-            color: nodeColor(n, colorMode),
-            transparent: true,
-            opacity: 0.9
-        });
+        const group = new THREE.Group();
+        const material = makeMaterial(nodeColor(n, colorMode));
 
         nodeMaterials.set(n.id, material);
 
-        const mesh = new THREE.Mesh(createNodeGeometry(size), material);
+        const mesh = new THREE.Mesh(getGeometry(size), material);
 
         nodeMeshes.set(n.id, { mesh, size });
-
         group.add(mesh);
 
-        // const edgeMaterial = new THREE.LineBasicMaterial({
-        //     color: 0xffffff,
-        //     transparent: true,
-        //     opacity: 0.35
-        // });
-
-        // Renders Box Lines
-        // group.add(new THREE.LineSegments(
-        //     new THREE.EdgesGeometry(box),
-        //     edgeMaterial
-        // ));
-
-        const label = new SpriteText(
-            n.label,
-            n.isRoot ? 5 : 3.5,
-            '#d7ffe9'
-        );
+        const label = new SpriteText(n.label, n.isRoot ? 5 : 3.5, '#d7ffe9');
 
         label.fontFace = 'Consolas, "Courier New", monospace';
         label.position.y = size / 2 + 4;
-
         group.add(label);
 
-        // nodeMaterials.set(n.id, material);
+        faceGroups.set(n.id, { n, group, size, faces: null });
 
         return group;
     };
 
-    let fitted = false;
+    /* Face scale must stay inside the flat part of a rounded cube. */
+    const faceScale = size => size * Math.max(0.2, Math.min(0.85, 1 - opts.roundness * (opts.rounded ? 0.8 : 0)));
 
-    //const graph = ForceGraph3D()(el)
+    const buildFaces = entry => {
+        const { n, group, size } = entry;
+        const accent = '#' + nodeMaterials.get(n.id).color.getHexString();
+        const faces = new THREE.Group();
+        const k = faceScale(size);
+
+        for (const [kind, dir, ry] of FACE_DEFS) {
+            const mesh = new THREE.Mesh(
+                facePlane,
+                new THREE.MeshBasicMaterial({
+                    map: drawFace(n, kind, accent),
+                    transparent: true,
+                    depthWrite: false,
+                    toneMapped: false
+                })
+            );
+
+            mesh.position.set(dir[0], dir[1], dir[2]).multiplyScalar(size / 2 + 0.05);
+            mesh.rotation.y = ry;
+            mesh.scale.set(k, k, 1);
+            faces.add(mesh);
+        }
+
+        group.add(faces);
+        entry.faces = faces;
+    };
+
+    const cameraPos = new THREE.Vector3();
+    const nodePos = new THREE.Vector3();
+
+    function updateFaces() {
+        let builds = 0;
+
+        if (!opts.faces) {
+            for (const entry of faceGroups.values()) if (entry.faces) entry.faces.visible = false;
+            return;
+        }
+
+        graph.camera().getWorldPosition(cameraPos);
+
+        for (const entry of faceGroups.values()) {
+            entry.group.getWorldPosition(nodePos);
+
+            const near = nodePos.distanceTo(cameraPos) < FACE_DISTANCE;
+
+            if (near && !entry.faces && builds < FACE_BUILDS_PER_UPDATE) {
+                buildFaces(entry);
+                builds++;
+            }
+
+            if (entry.faces) entry.faces.visible = near;
+        }
+    }
+
+    function rescaleFaces() {
+        for (const entry of faceGroups.values()) {
+            if (!entry.faces) continue;
+
+            const k = faceScale(entry.size);
+
+            for (const m of entry.faces.children) m.scale.set(k, k, 1);
+        }
+    }
+
+    function rebuildGeometry() {
+        for (const g of geoCache.values()) g.dispose();
+        geoCache.clear();
+
+        for (const { mesh, size } of nodeMeshes.values()) mesh.geometry = getGeometry(size);
+
+        rescaleFaces();
+    }
+
+    let tickCount = 0;
+
     const graph = ForceGraph3D({ controlType: 'orbit' })(el)
         .width(el.clientWidth)
         .height(el.clientHeight)
@@ -208,82 +401,157 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
             `${n.schemaName}.${n.tableName} - depth ${n.depth} ${n.isRoot ? '(root)' : n.up ? '(up)' : '(down)'}`
         )
         .nodeThreeObject(makeNode)
-        .linkColor(l => l.up ? '#2f9fd6' : '#00ff9c')
-        .linkOpacity(0.5)
-        .linkWidth(0.6)
-        // .linkCurvature(0.15)
+        .linkColor(l => l.up ? '#38bdf8' : '#00ff9c')
+        .linkOpacity(0.62)
+        .linkWidth(1.5)
+        .linkCurvature(opts.spline ? 0.15 : 0)
+        .linkDirectionalParticles(l => l.up ? 3 : 4)
+        .linkDirectionalParticleSpeed(0.002)
+        .linkDirectionalParticleWidth(1.4)
+        .linkDirectionalParticleColor(l => l.up ? '#66ceff' : '#33ffae') //'#7dd3fc' : '#a7ffdc')
+        /* Tick-based cooldown + warmup: layout no longer depends on wall-clock time
+           or requestAnimationFrame, so a page loaded in a background tab still settles. */
+        .warmupTicks(150)
+        .cooldownTicks(400)
+        .cooldownTime(Infinity)
+        .onEngineTick(() => {
+            if (opts.faces && ++tickCount % 20 === 0) updateFaces();
+        })
+        .onEngineStop(() => updateFaces())
+        .onNodeRightClick((node, event) => {
+            event.preventDefault();
+            focusOnNode(containerId, node);
+        })
         .onNodeClick(n => {
             if (!n.isRoot && dotNetRef) {
-                dotNetRef.invokeMethodAsync(
-                    'CubeClicked',
-                    n.schemaName,
-                    n.tableName
-                );
-            }
-        })
-        .onEngineStop(() => {
-            if (!fitted) {
-                fitted = true;
-                // graph.zoomToFit(600, 40);
-                // graph.zoomToFit(0, 0); // Snap to standard fit first
-
-                // const cam = graph.camera();
-                // const controls = graph.controls();
-                // const center = controls.target.clone();
-                // const zoomedPos = center.clone().lerp(cam.position, 0.55); // 0.55 = 45% closer
-                // //graph.cameraPosition({ x: 0, y: 0, z: 250 }, { x: 0, y: 0, z: 0 }, 350);
-
-                // graph.cameraPosition(
-                //     { x: zoomedPos.x, y: zoomedPos.y, z: zoomedPos.z },
-                //     { x: center.x, y: center.y, z: center.z },
-                //     600
-                // );
+                dotNetRef.invokeMethodAsync('CubeClicked', n.schemaName, n.tableName);
             }
         });
 
-    // const scene = graph.scene();
-    // const loader = new THREE.TextureLoader();
-    // loader.load('./img/branding/stars.webp', (texture) => {
-    //     texture.mapping = THREE.EquirectangularReflectionMapping;
-    //     texture.colorSpace = THREE.SRGBColorSpace;
+    const scene = graph.scene();
+    const renderer = graph.renderer();
 
-    //     scene.background = texture;
-    //     // Optional: Also use it for realistic lighting reflections on metallic/glossy materials
-    //     scene.environment = texture;
-    // });
+    /* ---------- Lighting ---------- */
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.15);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    keyLight.position.set(100, 150, 100);
+
+    const fillLight = new THREE.DirectionalLight(0x8abfff, 0.4);
+    fillLight.position.set(-100, 30, -80);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    rimLight.position.set(0, -100, -100);
+
+    scene.add(ambient, keyLight, fillLight, rimLight);
+
+    /* Built lazily: Basic lighting never pays for the PMREM pass or clearcoat shaders. */
+    let envTexture = null;
+
+    const buildEnvironment = () => {
+        const pmremGenerator = new THREE.PMREMGenerator(renderer);
+        const envScene = new THREE.Scene();
+
+        envScene.background = new THREE.Color(0x080c14);
+
+        const addSoftbox = (x, y, z, width, height, color, intensity) => {
+            const mat = new THREE.MeshBasicMaterial({
+                color: new THREE.Color(color).multiplyScalar(intensity),
+                side: THREE.DoubleSide,
+                toneMapped: false
+            });
+            const light = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+
+            light.position.set(x, y, z);
+            light.lookAt(0, 0, 0);
+            envScene.add(light);
+        };
+
+        addSoftbox(-3, 2, 4, 2.5, 1.5, 0xffffff, 8);
+        addSoftbox(3, 1, 2, 1.5, 2.5, 0xffffff, 7);
+        addSoftbox(0, 4, -2, 3.5, 0.8, 0xb9eaff, 6);
+
+        const tex = pmremGenerator.fromScene(envScene).texture;
+
+        pmremGenerator.dispose();
+
+        envScene.traverse(o => {
+            o.geometry?.dispose();
+            o.material?.dispose();
+        });
+
+        return tex;
+    };
+
+    const applyLighting = mode => {
+        opts.lighting = mode === 'basic' ? 'basic' : 'studio';
+
+        const studio = opts.lighting === 'studio';
+
+        scene.environment = studio ? (envTexture ??= buildEnvironment()) : null;
+        renderer.toneMapping = studio ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+        renderer.toneMappingExposure = 1.0;
+
+        ambient.intensity = studio ? 0.15 : 0.7;
+        keyLight.intensity = studio ? 1.2 : 0.9;
+        fillLight.visible = studio;
+        rimLight.visible = studio;
+
+        for (const [id, { mesh }] of nodeMeshes) {
+            const old = nodeMaterials.get(id);
+            const next = makeMaterial(old.color.clone());
+
+            mesh.material = next;
+            nodeMaterials.set(id, next);
+            old.dispose();
+        }
+    };
+
+    applyLighting(opts.lighting);
+
+    /* ---------- Layout forces ---------- */
+
+    const applyRepulsion = () => {
+        const r = opts.repulsion;
+
+        graph.d3Force('charge')
+            .strength(n => (n.isRoot ? -400 : -180) * r)
+            .distanceMax(700);
+
+        graph.d3Force('link')
+            .distance(l => (l.source.isRoot ? 90 : 65) * Math.sqrt(r))
+            .strength(0.4);
+
+        if (dagActive) graph.dagLevelDistance(ringBase * Math.sqrt(r));
+    };
 
     /* Tracker tree is a DAG, so rings radiate out from the root.
        Skip if legacy duplicates were re-pointed, since that can create a cycle. */
+    if (dagActive) graph.dagMode('radialout');
 
-    if (remap.size === 0) {
-        graph.dagMode('radialout').dagLevelDistance(45);
-    }
+    graph.d3VelocityDecay(0.35);
+
+    /* Forces are configured before graphData so warmup ticks use them. */
+    applyRepulsion();
 
     graph.graphData({ nodes, links });
 
-    // radius = distance (zoom)
-    // phi (beta) = polar angle from top Y-axis (0 = top-down, Math.PI / 2 = flat horizon)
-    // theta (alpha) = azimuthal angle around Y-axis (horizontal rotation)
-    // const spherical = new THREE.Spherical(
-    //     400,                // radius (zoom distance)
-    //     Math.PI / 2,      // beta (tilted slightly from above)
-    //     Math.PI / 8         // alpha (45-degree horizontal angle)
-    // );
-
-    // const startPos = new THREE.Vector3().setFromSpherical(spherical);
-
     graph.cameraPosition(
-        { x: 0, y: 0, z: 400 },
-        { x: 0, y: 0, z: 0 }, // Look at pinned root
-        0                     // 0ms = instant on load
+        { x: 0, y: 0, z: 440 },
+        { x: 0, y: 0, z: 0 },
+        0
     );
 
-    // Enable auto-rotate on OrbitControls
     const controls = graph.controls();
+
     controls.autoRotate = true;
     controls.autoRotateSpeed = 1.2;
     controls.addEventListener('start', () => {
         controls.autoRotate = false;
+    });
+    controls.addEventListener('change', () => {
+        if (opts.faces) updateFaces();
     });
 
     /* JS-only resize, no timers or polling. */
@@ -296,10 +564,18 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
     graphs.set(containerId, {
         graph,
         observer,
+        renderer,
+        opts,
         nodeMaterials,
         nodeMeshes,
-        roundedEnabled,
-        roundness,
+        faceGroups,
+        geoCache,
+        facePlane,
+        applyLighting,
+        applyRepulsion,
+        rebuildGeometry,
+        updateFaces,
+        getEnvTexture: () => envTexture,
         setColorMode(mode) {
             if (!validModes.includes(mode)) return;
 
@@ -308,13 +584,24 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
             for (const node of nodes) {
                 const material = nodeMaterials.get(node.id);
 
-                if (material) {
-                    material.color.set(nodeColor(node, colorMode));
-                }
+                if (material) material.color.set(nodeColor(node, colorMode));
             }
+
+            /* Face borders use the cube color, so drop built faces and let them rebuild. */
+            for (const entry of faceGroups.values()) {
+                if (!entry.faces) continue;
+
+                disposeObject(entry.faces);
+                entry.group.remove(entry.faces);
+                entry.faces = null;
+            }
+
+            if (opts.faces) updateFaces();
         }
     });
 }
+
+/* ---------- Colors ---------- */
 
 function schemaColor(schemaName) {
     const name = String(schemaName || 'Unknown').toLowerCase();
@@ -342,65 +629,109 @@ function nodeColor(n, mode) {
 
         case 'direction':
         default:
-            return n.up ? '#2f9fd6' : '#00c985';
+            return n.up ? directionUpColor : directionDownColor;
     }
+}
+
+/* ---------- Exported setters ---------- */
+
+function entryOf(containerId, caller) {
+    const entry = graphs.get(containerId);
+
+    if (!entry) console.warn(`JEO3 cube tree: '${caller}' ignored, '${containerId}' is not registered.`);
+
+    return entry;
 }
 
 export function setQueryCubeTreeColorMode(containerId, mode) {
-    const entry = graphs.get(containerId);
-
-    console.log('Cube tree color update:', {
-        containerId,
-        mode,
-        graphFound: !!entry,
-        materialCount: entry?.nodeMaterials.size
-    });
-
-    if (!entry) {
-        console.error('Cube tree not registered:', containerId);
-        return;
-    }
-
-    entry.setColorMode(mode);
-
-    console.log('Cube tree color update completed:', mode);
+    entryOf(containerId, 'setQueryCubeTreeColorMode')?.setColorMode(mode);
 }
 
 export function setCubeGraphSpline(containerId, enabled) {
-    const entry = graphs.get(containerId);
+    const entry = entryOf(containerId, 'setCubeGraphSpline');
+
     if (!entry) return;
 
+    entry.opts.spline = !!enabled;
     entry.graph.linkCurvature(enabled ? 0.15 : 0);
+
+    /* Link geometry is only recomputed on layout ticks, and the engine has usually
+       stopped by now, so wake it. (refresh() would rebuild every node object.) */
+    entry.graph.d3ReheatSimulation();
 }
 
 export function setCubeGraphRounded(containerId, enabled) {
-    const entry = graphs.get(containerId);
+    const entry = entryOf(containerId, 'setCubeGraphRounded');
+
     if (!entry) return;
 
-    entry.roundedEnabled = enabled;
-    updateNodeGeometry(entry);
+    entry.opts.rounded = !!enabled;
+    entry.rebuildGeometry();
 }
 
 export function setCubeGraphRoundness(containerId, value) {
-    const entry = graphs.get(containerId);
+    const entry = entryOf(containerId, 'setCubeGraphRoundness');
+
     if (!entry) return;
 
-    entry.roundness = Math.max(0, Math.min(1, value));
-    updateNodeGeometry(entry);
+    entry.opts.roundness = Math.max(0, Math.min(1, value));
+    entry.rebuildGeometry();
 }
 
-function updateNodeGeometry(entry) {
-    for (const { mesh, size } of entry.nodeMeshes.values()) {
-        mesh.geometry.dispose();
+export function setCubeGraphLighting(containerId, mode) {
+    entryOf(containerId, 'setCubeGraphLighting')?.applyLighting(mode);
+}
 
-        mesh.geometry = entry.roundedEnabled
-            ? new RoundedBoxGeometry(
-                size, size, size,
-                10,
-                (size / 2) * entry.roundness
-            )
-            : new THREE.BoxGeometry(size, size, size);
-    }
+export function setCubeGraphRepulsion(containerId, value) {
+    const entry = entryOf(containerId, 'setCubeGraphRepulsion');
+
+    if (!entry) return;
+
+    entry.opts.repulsion = Math.max(0.1, Number(value) || 1);
+    entry.applyRepulsion();
+    entry.graph.d3ReheatSimulation();
+}
+
+export function setCubeGraphFaces(containerId, enabled) {
+    const entry = entryOf(containerId, 'setCubeGraphFaces');
+
+    if (!entry) return;
+
+    entry.opts.faces = !!enabled;
+    entry.updateFaces();
+}
+
+function focusOnNode(containerId, node, distance = 70) {
+    const entry = graphs.get(containerId);
+    const graph = entry?.graph;
+    if (!graph) return;
+    // Keep the current camera-to-node viewing angle, just move closer
+    const dx = graph.camera().position.x - node.x;
+    const dy = graph.camera().position.y - node.y;
+    const dz = graph.camera().position.z - node.z;
+    const currentDist = Math.hypot(dx, dy, dz) || 1;
+    const ratio = distance / currentDist;
+
+    const newPos = {
+        x: node.x + dx * ratio,
+        y: node.y + dy * ratio,
+        z: node.z + dz * ratio
+    };
+
+    // Moves camera to newPos AND sets controls.target to { x: node.x, y: node.y, z: node.z }
+    graph.cameraPosition(newPos, node, 470);
+}
+/* ---------- Dispose ---------- */
+
+function disposeObject(root) {
+    root.traverse(o => {
+        const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+
+        for (const m of mats) {
+            m.map?.dispose();
+            m.dispose();
+        }
+    });
 }
 
 export function disposeQueryCubeTree(containerId) {
@@ -408,24 +739,28 @@ export function disposeQueryCubeTree(containerId) {
 
     if (!entry) return;
 
-    for (const { mesh } of entry.nodeMeshes.values()) {
-        mesh.geometry.dispose();
-    }
+    try { entry.graph.controls()?.dispose?.(); } catch { /* controls already gone */ }
 
-    for (const material of entry.nodeMaterials.values()) {
-        material.dispose();
-    }
+    for (const g of entry.geoCache.values()) g.dispose();
+    entry.facePlane.dispose();
 
+    disposeObject(entry.graph.scene());
+
+    entry.getEnvTexture()?.dispose();
+
+    entry.geoCache.clear();
     entry.nodeMeshes.clear();
     entry.nodeMaterials.clear();
-
-    if (entry.controls) {
-        entry.controls.dispose();
-        entry.controls = null;
-    }
+    entry.faceGroups.clear();
 
     entry.observer.disconnect();
     entry.graph._destructor();
+
+    /* Release the WebGL context now; browsers cap live contexts and we rebuild often. */
+    try {
+        entry.renderer.dispose();
+        entry.renderer.forceContextLoss?.();
+    } catch { /* renderer already disposed */ }
 
     graphs.delete(containerId);
 

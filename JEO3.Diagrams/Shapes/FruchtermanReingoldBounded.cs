@@ -73,25 +73,6 @@ namespace JEO3.Diagrams
                 )
             );
 
-            //// 2. Pass the rectangles directly into the FSAAlgorithm constructor
-            //var overlapParameters = new OverlapRemovalParameters { HorizontalGap = 30, VerticalGap = 30 };
-            //var overlapAlgorithm = new FSAAlgorithm<QueryBaseNodeModel>(rectangles, overlapParameters);
-
-            //// 3. Execute the Force-directed Semantic Adjustment (FSA) pipeline
-            //overlapAlgorithm.Compute();
-
-            //// 4. Update positions on the Blazor canvas using the adjusted layout results
-            //diagram.Batch(() =>
-            //{
-            //    foreach (var kvp in overlapAlgorithm.Rectangles)
-            //    {
-            //        QueryBaseNodeModel uiComponentNode = kvp.Key;
-            //        GraphShape.Rect safeBox = kvp.Value;
-
-            //        uiComponentNode.SetPosition(safeBox.X, safeBox.Y);
-            //    }
-            //});
-
             // FLUSH COORDINATES TO INTERACTIVE BLAZOR CANVAS
             diagram.Batch(() =>
             {

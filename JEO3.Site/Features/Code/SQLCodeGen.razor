@@ -1,0 +1,535 @@
+﻿@using System.Text
+@using JEO3.Core
+@using JEO3.Extensions
+@using JEO3.Generation.DDL
+@using JEO3.Generation.Diagnostics
+@using JEO3.Generation.Diagnostics.Health
+@using JEO3.Schema
+@using JEO3.Site.Components
+
+@namespace JEO3.Site.Dashboard
+@inject WSWorkspace W
+
+<RadzenSplitter @ref="@actionSplitter" Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
+	<RadzenSplitterPane Size="100%">
+		<RadzenSplitter @ref="@actionInnerSplitter" class="splitter-full-hw">
+			<RadzenSplitterPane Size="50%">
+				<div class="scaffold-layout-container" style="padding: 12px; height: 100%; overflow-y: auto;">
+
+					<!-- Header Component Section -->
+					<div class="scaffold-header" style="margin-bottom: 1.25rem; border-bottom: 1px solid var(--rz-border-color); padding-bottom: 0.75rem;">
+						<h3 style="color: var(--rz-text-color); margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.5px;">SQL Code Generation Blueprint</h3>
+						<span style="font-size: 0.75rem; color: #888; font-family: var(--rz-font-family);">Interactive DDL &amp; Relational Script Tools</span>
+					</div>
+
+					<RadzenAccordion Multiple="true">
+						<Items>
+
+							<!-- SECTION 1: DATABASE LEVEL -->
+							<RadzenAccordionItem Text="Database Operations" Icon="storage" Selected="true">
+								<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+									<!-- Create Database -->
+									<div class="gen-action-card" style="background: rgba(0, 123, 255, 0.05); border-left: 4px solid #007bff; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create Database (@($"{W.Context?.Database?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Generates full <code>CREATE</code> DDL scripts for the active database container, schemas, and tables.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateCreateDatabaseToEditor" Style="background: var(--jeo-gradient-blue); min-width: 75px;" />
+									</div>
+
+									<!-- Drop & Create Database -->
+									<div class="gen-action-card" style="background: rgba(220, 53, 69, 0.05); border-left: 4px solid #dc3545; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Drop &amp; Create Database (@($"{W.Context?.Database?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Outputs destructive <code>DROP</code> and full rebuild <code>CREATE</code> DDL scripts for the entire database.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateDropAndCreateDatabaseToEditor" Style="background: var(--jeo-gradient-red); min-width: 75px;" />
+									</div>
+
+									<!-- Create All Tables -->
+									<div class="gen-action-card" style="background: rgba(100, 149, 237, 0.05); border-left: 4px solid #6495ed; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create All Tables (@($"{W.Context?.Database?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Topologically orders and scripts <code>CREATE TABLE</code> definitions across every table in the database.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateCreateAllTablesToEditor" Style="background: var(--jeo-gradient-cornflowerblue); min-width: 75px;" />
+									</div>
+
+									<!-- Drop & Create All Tables -->
+									<div class="gen-action-card" style="background: rgba(232, 62, 140, 0.05); border-left: 4px solid #e83e8c; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Drop &amp; Create All Tables (@($"{W.Context?.Database?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Generates dependency-safe <code>DROP</code> and <code>CREATE TABLE</code> scripts for all tables in the database.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateDropAndCreateAllTablesToEditor" Style="background: var(--jeo-gradient-pink); min-width: 75px;" />
+									</div>
+
+									<!-- All Indexes -->
+									<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">All Indexes (@($"{W.Context?.Database?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Analyzes table layouts to list key constraints, cluster details, fragmentation metrics, and missing index optimizations.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@(async (args) => await GenerateDatabaseIndexesToEditor(false))" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+									</div>
+
+									<!-- Schema Diagnostic Report -->
+									<div class="gen-action-card" style="background: rgba(254, 251, 0, 0.05); border-left: 4px solid #FEFB00; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Schema Diagnostic Report (@($"{W.Context?.Database?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Analyzes the database object model and generates a comprehensive schema diagnostic report.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateSchemaDiagnosticReport" Style="background: var(--jeo-gradient-yellow); min-width: 75px;" />
+									</div>
+
+								</RadzenStack>
+							</RadzenAccordionItem>
+
+							<!-- SECTION 2: SCHEMA LEVEL -->
+							<RadzenAccordionItem Text="Schema Operations" Icon="account_tree" Selected="true">
+								<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+									<!-- Create Schema -->
+									<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #28a745; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create Schema (@($"{CurrentSchema?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Scripts <code>CREATE SCHEMA</code> along with all contained tables, keys, and constraints for the active schema.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateCreateSchemaToEditor" Style="background: var(--jeo-gradient-green); min-width: 75px;" />
+									</div>
+
+									<!-- Drop & Create Schema -->
+									<!-- Create Schema Tables -->
+									<div class="gen-action-card" style="background: rgba(23, 162, 184, 0.05); border-left: 4px solid #17a2b8; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create Schema Tables (@($"{CurrentSchema?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Outputs <code>CREATE TABLE</code> DDL scripts exclusively for tables belonging to this schema.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateCreateSchemaTablesToEditor" Style="background: var(--jeo-gradient-primary); min-width: 75px;" />
+									</div>
+
+									<!-- Drop & Create Schema Tables -->
+									<div class="gen-action-card" style="background: rgba(0, 0, 0, 0.05); border-left: 4px solid #black; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Drop &amp; Create Schema Tables (@($"{CurrentSchema?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Scripts <code>DROP</code> and <code>CREATE TABLE</code> statements for every table within this schema.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateDropAndCreateSchemaTablesToEditor" Style="background: var(--jeo-gradient-black); min-width: 75px;" />
+									</div>
+
+								</RadzenStack>
+							</RadzenAccordionItem>
+
+							<!-- SECTION 3: TABLE LEVEL -->
+							<RadzenAccordionItem Text="Table Operations" Icon="table_chart" Selected="true">
+								<RadzenStack Orientation="Orientation.Vertical" Gap="0.75rem" Style="width: 100%; margin-top: 0.75rem; padding: 0 4px;">
+
+									<!-- Create Table -->
+									<div class="gen-action-card" style="background: rgba(0, 123, 255, 0.05); border-left: 4px solid #007bff; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create Table (@($"{W.SelectedTable?.SchemaName}.{W.SelectedTable?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Generates <code>CREATE TABLE</code> DDL including columns, indexes, foreign keys, and triggers.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateCreateTableToEditor" Style="background: var(--jeo-gradient-cornflowerblue); min-width: 75px;" />
+									</div>
+
+									<!-- Drop & Create Table -->
+									<div class="gen-action-card" style="background: rgba(220, 53, 69, 0.05); border-left: 4px solid #dc3545; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Drop &amp; Create Table (@($"{W.SelectedTable?.SchemaName}.{W.SelectedTable?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Outputs <code>DROP TABLE IF EXISTS</code> followed by a complete <code>CREATE TABLE</code> script.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateDropAndCreateTableToEditor" Style="background: var(--jeo-gradient-red); min-width: 75px;" />
+									</div>
+
+									<!-- Select Top 1000 -->
+									<div class="gen-action-card" style="background: rgba(40, 167, 69, 0.05); border-left: 4px solid #28a745; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Select Top 1000 (@($"{W.SelectedTable?.SchemaName}.{W.SelectedTable?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Builds an explicit column-enumerated <code>SELECT TOP (1000)</code> query for the selected table.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateSelectTop1000ToEditor" Style="background: var(--jeo-gradient-green); min-width: 75px;" />
+									</div>
+
+									<!-- Stored Procedures -->
+									<div class="gen-action-card" style="background: rgba(253, 126, 20, 0.05); border-left: 4px solid #fd7e14; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Stored Procedures (@($"{W.SelectedTable?.SchemaName}.{W.SelectedTable?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Compiles transactional execution patterns by outputting <code>CREATE</code>/<code>UPDATE</code>/<code>DELETE</code> raw SQL script setups.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateSQLProceduresToEditor" Style="background: var(--jeo-gradient-orange); min-width: 75px;" />
+									</div>
+
+									<!-- Create Indexes -->
+									<div class="gen-action-card" style="background: rgba(111, 66, 193, 0.05); border-left: 4px solid #6f42c1; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create Indexes (@($"{W.SelectedTable?.SchemaName}.{W.SelectedTable?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Generates <code>CREATE INDEX</code> DDL scripts for all indexes defined on the selected table.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateTableIndexesToEditor" Style="background: var(--jeo-gradient-violet); min-width: 75px;" />
+									</div>
+
+									<!-- Create Foreign Keys -->
+									<div class="gen-action-card" style="background: rgba(232, 62, 140, 0.05); border-left: 4px solid #e83e8c; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Create Foreign Keys (@($"{W.SelectedTable?.SchemaName}.{W.SelectedTable?.Name}"))</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Scripts <code>ALTER TABLE ... ADD CONSTRAINT</code> DDL for all foreign keys on the selected table.</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateTableForeignKeysToEditor" Style="background: var(--jeo-gradient-pink); min-width: 75px;" />
+									</div>
+
+									<!-- Misc Metrics -->
+									<div class="gen-action-card" style="background: rgba(130, 130, 130, 0.05); border-left: 4px solid black; border-top: 1px solid rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); border-radius: 0 4px 4px 0; padding: 10px; display: flex; align-items: flex-start; justify-content: space-between;">
+										<div style="flex-grow: 1; padding-right: 12px;">
+											<div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 2px;">Misc Metrics</div>
+											<div style="font-size: 0.75rem; color: #aaa; line-height: 1.3;">Misc Metrics</div>
+										</div>
+										<RadzenButton class="rz-shadow-2" Variant="Variant.Filled" Size="ButtonSize.Small" Icon="play_arrow" Text="Run" Click="@GenerateMetrics" Style="background: var(--jeo-gradient-black); min-width: 75px;" />
+									</div>
+
+								</RadzenStack>
+							</RadzenAccordionItem>
+
+						</Items>
+					</RadzenAccordion>
+				</div>
+			</RadzenSplitterPane>
+
+			<RadzenSplitterPane Size="50%">
+				@if (W.UI.Appearance.IsSchemaLoaded == false)
+				{
+					<LoadingSplash></LoadingSplash>
+				}
+				else
+				{
+					<GenericEditor Height="100%" @ref="@queryEditorActions" Id="txtEditorAction" Title="SQL Code Generation Output" DefaultText="Click run" DefaultLanguage="MonacoLanguageType.SQL" />
+				}
+			</RadzenSplitterPane>
+		</RadzenSplitter>
+	</RadzenSplitterPane>
+</RadzenSplitter>
+
+
+@code {
+	// Dummies
+	private RadzenSplitter actionSplitter;
+	private RadzenSplitter actionInnerSplitter;
+	private GenericEditor queryEditorActions;
+	private bool _isDisposed;
+
+	private ISchema CurrentSchema =>
+		W.Context?.Database?.Schemas?.FirstOrDefault(v => v.Name == W.SelectedTable?.SchemaName);
+
+	#region Helper
+	private async Task WriteSqlToEditor(string sql)
+	{
+		if (queryEditorActions.DefaultLanguage != MonacoLanguageType.SQL)
+		{
+			await queryEditorActions.UpdateEditorLanguage(MonacoLanguageType.SQL);
+		}
+		await queryEditorActions.UpdateEditorQuery(sql ?? string.Empty);
+	}
+	#endregion
+
+	#region Database Level Actions
+	private async Task GenerateCreateDatabaseToEditor()
+	{
+		if (W.Context?.Database == null) return;
+		var sql = SqlDdlGenerator.ScriptCreateDatabase(W.Context.Database);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateDropAndCreateDatabaseToEditor()
+	{
+		if (W.Context?.Database == null) return;
+		var sql = SqlDdlGenerator.ScriptDropAndCreateDatabase(W.Context.Database);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateCreateAllTablesToEditor()
+	{
+		if (W.Context?.Tables == null) return;
+		var sql = SqlDdlGenerator.ScriptCreateTables(W.Context.Tables);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateDropAndCreateAllTablesToEditor()
+	{
+		if (W.Context?.Tables == null) return;
+		var sql = SqlDdlGenerator.ScriptDropAndCreateTables(W.Context.Tables);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateMissingDatabaseIndexesToEditor()
+	{
+		await GenerateDatabaseIndexesToEditor(true);
+	}
+	private async Task GenerateAllDatabaseIndexesToEditor()
+	{
+		await GenerateDatabaseIndexesToEditor(false);
+	}
+	private async Task GenerateDatabaseIndexesToEditor(bool missingOnly)
+	{
+		var content = IndexCodeStringGenerator.GetDatabaseMissingIndexesSql(W.Context, W.Result.DiagramResultDatabase, missingOnly);
+		await WriteSqlToEditor(content);
+	}
+	private async Task GenerateSchemaDiagnosticReport()
+	{
+		var report = SchemaDiagnosticAnalyzer.Analyze(W.Context);
+		var reportText = report.ToText();
+		await WriteSqlToEditor(reportText);
+	}
+	#endregion
+
+	#region Schema Level Actions
+	private async Task GenerateCreateSchemaToEditor()
+	{
+		var schema = CurrentSchema;
+		if (schema == null) return;
+		var sql = SqlDdlGenerator.ScriptCreateSchema(schema);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateDropAndCreateSchemaToEditor()
+	{
+		var schema = CurrentSchema;
+		if (schema == null) return;
+		var sql = SqlDdlGenerator.ScriptDropAndCreateSchema(schema);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateCreateSchemaTablesToEditor()
+	{
+		var schema = CurrentSchema;
+		if (schema?.Tables == null) return;
+		var sql = SqlDdlGenerator.ScriptCreateTables(schema.Tables, new[] { schema.Name });
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateDropAndCreateSchemaTablesToEditor()
+	{
+		var schema = CurrentSchema;
+		if (schema?.Tables == null) return;
+		var sql = SqlDdlGenerator.ScriptDropAndCreateTables(schema.Tables, new[] { schema.Name });
+		await WriteSqlToEditor(sql);
+	}
+	#endregion
+
+	#region Table Level Actions
+	private async Task GenerateCreateTableToEditor()
+	{
+		if (W.SelectedTable == null) return;
+		var sql = SqlDdlGenerator.ScriptCreateTable(W.SelectedTable);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateDropAndCreateTableToEditor()
+	{
+		if (W.SelectedTable == null) return;
+		var sql = SqlDdlGenerator.ScriptDropAndCreateTable(W.SelectedTable);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateSelectTop1000ToEditor()
+	{
+		if (W.SelectedTable == null) return;
+		var sql = SqlDdlGenerator.ScriptSelectTop1000(W.SelectedTable);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateSQLProceduresToEditor()
+	{
+		if (W.SelectedTable == null) return;
+		var sql = SqlDdlGenerator.ScriptTableProceduresBundle(W.SelectedTable, W.Context, W.Result.DiagramResultDatabase);
+		await WriteSqlToEditor(sql);
+	}
+	private async Task GenerateTableIndexesToEditor()
+	{
+		if (W.SelectedTable?.Indexes == null) return;
+		var sb = new StringBuilder();
+		foreach (var index in W.SelectedTable.Indexes)
+		{
+			sb.AppendLine(SqlDdlGenerator.ScriptCreateIndex(index));
+		}
+		await WriteSqlToEditor(sb.ToString());
+	}
+	private async Task GenerateTableForeignKeysToEditor()
+	{
+		if (W.SelectedTable?.ForeignKeys == null) return;
+		var sb = new StringBuilder();
+		foreach (var fk in W.SelectedTable.ForeignKeys)
+		{
+			sb.AppendLine(SqlDdlGenerator.ScriptCreateForeignKey(fk));
+		}
+		await WriteSqlToEditor(sb.ToString());
+	}
+	private async Task GenerateProcedureModels()
+	{
+		var allCSharpClasses = string.Empty;
+
+		foreach (var procedure in W.Context.Procedures)
+		{
+			if (procedure != null && new string[] { "insert", "update", "delete" }.Any(v => (procedure.Name ?? string.Empty).Trim().ToLower().Contains(v)) == false)
+			{
+				var query = $"EXEC sys.sp_describe_first_result_set "
+					+ $"N'EXEC {procedure.SchemaName}.{procedure.Name} {(string.Join(", ", procedure.Parameters.Select(v => $"{v.Name} = NULL")))}'";
+				procedure.OutputColumns = (await W.Context.Provider.GetInstances<DescribeFirstResultSet>(query)).ToList();
+				procedure.OutputCSharpDefinition = GenerateDescriptor(procedure.Name, procedure.OutputColumns);
+				allCSharpClasses += $"// Name: {procedure.SchemaName}.{procedure.Name}" + "\r\n"
+					+ "// Parameters: " + string.Join(", ", procedure.Parameters.Select(v => v.Name + "(" + v.DataType + ")")) + "\r\n"
+					+ "// Output Columns: " + string.Join(", ", procedure.OutputColumns.Select(v => v.name + "(" + v.system_type_name + ")")) + "\r\n"
+					+ procedure.OutputCSharpDefinition + "\r\n";
+			}
+			else if (procedure != null && new string[] { "insert", "update" }.Any(v => procedure.Name.ToLower().Contains(v)) && procedure.Parameters.Any())
+			{
+				var parameters = procedure.Parameters.Select(v => new DescribeFirstResultSet() { name = v.Name.TrimStart('@'), system_type_name = v.DataType, column_ordinal = v.Ordinal, is_nullable = v.IsNullable }).ToList();
+				procedure.OutputCSharpDefinition = GenerateDescriptor(procedure.Name, parameters);
+				allCSharpClasses += $"// Name: {procedure.SchemaName}.{procedure.Name}" + "\r\n"
+					+ "// Parameters: " + string.Join(", ", procedure.Parameters.Select(v => v.Name + "(" + v.DataType + ")" + (v.IsNullable ? " NULL" : string.Empty))) + "\r\n"
+					+ "// Output Columns: " + string.Join(", ", parameters.Select(v => v.name + "(" + v.system_type_name + ")")) + "\r\n"
+					+ procedure.OutputCSharpDefinition + "\r\n";
+			}
+		}
+	}
+	private static string GenerateDescriptor(string className, IEnumerable<DescribeFirstResultSet> columns)
+	{
+		var sb = new StringBuilder();
+
+		sb.AppendLine($"public sealed class {className}");
+		sb.AppendLine("{");
+
+		foreach (var c in columns.OrderBy(x => x.column_ordinal))
+		{
+			var type = SQLTypeMapper.SqlTypeToClr(c.system_type_name, c.is_nullable.GetValueOrDefault());
+
+			sb.AppendLine($"    public {type} {c.name} {{ get; init; }}");
+		}
+
+		sb.AppendLine("}");
+
+		return sb.ToString();
+	}
+
+	private async Task GenerateMetrics()
+	{
+		var sb = new StringBuilder();
+		sb.AppendLine($"Database: {W.Context.Database?.Name}");
+		sb.AppendLine($"Schemas: {W.Context.Schemas.Count}");
+		sb.AppendLine($"Tables: {W.Context.Tables.Count}");
+		sb.AppendLine($"Columns: {W.Context.Columns.Count}");
+		sb.AppendLine($"Indexes: {W.Context.Indexes.Count}");
+		sb.AppendLine($"Missing Indexes: {W.Context.MissingIndexes.Count}");
+		sb.AppendLine($"Constraints: {W.Context.CheckConstraints.Count}");
+		sb.AppendLine($"FK's: {W.Context.ForeignKeys.Count}");
+		sb.AppendLine($"Relations: {W.Context.Relations.Count}");
+		sb.AppendLine($"Views: {W.Context.Views.Count}");
+		sb.AppendLine($"Procedures: {W.Context.Procedures.Count}");
+		sb.AppendLine($"Functions: {W.Context.Functions.Count}");
+		sb.AppendLine($"UDT's: {W.Context.UserDefinedTypes.Count}");
+		sb.AppendLine($"Ext Props: {W.Context.ExtendedProperties.Count}");
+		sb.AppendLine($"Statistics: {W.Context.Statistics.Count}");
+		sb.AppendLine($"Synonyms: {W.Context.Synonyms.Count}");
+		sb.AppendLine($"Triggers: {W.Context.Triggers.Count}");
+		var overview = sb.ToString().ToDisplayTable();
+
+		sb = new StringBuilder();
+		var maxJoin = W.Result.Databars.Results.OrderByDescending(v => v.Metrics.JoinCount).FirstOrDefault();
+		var minJoin = W.Result.Databars.Results.OrderBy(v => v.Metrics.JoinCount).FirstOrDefault();
+		sb = new StringBuilder();
+		sb.AppendLine($"Max Join Count: {maxJoin.Metrics.JoinCount} ({maxJoin.Tracker.Root.Table?.Name})");
+		sb.AppendLine($"Min Join Count: {minJoin.Metrics.JoinCount} ({minJoin.Tracker.Root.Table?.Name})");
+		sb.AppendLine($"Average Join Count: {W.Result.Databars.Results.Average(v => v.Metrics.JoinCount)} / {(W.Context.Tables.Count - 1)}");
+		var overviewX = sb.ToString().ToDisplayTable();
+
+		sb = new StringBuilder();
+		var maxTbl = W.Context.Tables.OrderByDescending(v => v.Rows).FirstOrDefault();
+		var minTbl = W.Context.Tables.OrderBy(v => v.Rows).FirstOrDefault();
+		sb.AppendLine($"Max Rows: {maxTbl.Rows} ({maxTbl.Name})");
+		sb.AppendLine($"Min Rows: {minTbl.Rows} ({minTbl.Name})");
+		var zeroTbls = W.Context.Tables.Where(v => v.Rows == 0).ToList();
+		sb.AppendLine($"Zero Rows: {zeroTbls.Count} ({string.Join(", ", zeroTbls.Select(v => v.Name))})");
+		var overview2 = sb.ToString().ToDisplayTable();
+		var healthList = TableHealthMetricBuilder.Build(W.Context);
+		var tblInfoList = W.Result.Databars.Results.Select(v =>
+		{
+			var tbl = W.Context.Tables.FirstOrDefault(x => x.ObjectId == v.Tracker.Root.TableObjectId);
+			var health = healthList.FirstOrDefault(x => x.ObjectId == v.Tracker.Root.TableObjectId);
+			var sb2 = new StringBuilder();
+			sb2.AppendLine($"Schema: {tbl.SchemaName}");
+			sb2.AppendLine($"Table: {tbl.Name}");
+			sb2.AppendLine($"Rows: {tbl.Rows}");
+			sb2.AppendLine($"Columns: {tbl.Columns.Count}");
+			sb2.AppendLine($"Indexes: {tbl.Indexes.Count}");
+			sb2.AppendLine($"Foreign Keys: {tbl.ForeignKeys.Count}");
+			sb2.AppendLine($"Referenced By Foreign Keys: {tbl.ReferencedByForeignKeys.Count}");
+			sb2.AppendLine($"Check Constraints: {tbl.CheckConstraints.Count}");
+			sb2.AppendLine($"Statistics: {tbl.Statistics.Count}");
+			sb2.AppendLine($"Triggers: {tbl.Triggers.Count}");
+			sb2.AppendLine($"Extended Properties: {tbl.ExtendedProperties.Count}");
+			var overview3 = sb2.ToString().ToDisplayTable();
+			sb2 = new StringBuilder();
+			sb2.AppendLine($"Reach: {v.Coverage.ReachableTableCount} ({v.Coverage.ReachablePercentage}%)");
+			sb2.AppendLine($"Disconnect: {v.Coverage.DisconnectedTableCount} ({v.Coverage.DisconnectedPercentage}%)");
+			sb2.AppendLine($"Average Traversal Depth: {v.Metrics.AverageTraversalDepth}");
+			if (v.Metrics.DuplicateCount > 0)
+			{
+				sb2.AppendLine($"Duplicate Count: {v.Metrics.DuplicateCount}");
+				sb2.AppendLine($"Duplicate Tables: {string.Join(", ", v.Metrics.DuplicateDetails)}");
+			}
+			sb2.AppendLine($"Hit Depth Limit: {v.Metrics.HitDepthLimit}");
+			sb2.AppendLine($"Join Count: {v.Metrics.JoinCount}");
+			sb2.AppendLine($"Max Traversal Depth: {v.Metrics.MaxTraversalDepth}");
+			sb2.AppendLine($"Nodes Visited: {v.Metrics.NodesVisited}");
+			var overview4 = sb2.ToString().ToDisplayTable();
+			sb2 = new StringBuilder();
+			sb2.AppendLine($"Score: {v.Metrics.Score.ConfidenceScore}");
+			sb2.AppendLine($"Score Details: {string.Join("\r\n", v.Metrics.Score.Details.Select(x => "Value: " + x.Delta + ". Reason: " + x.Message))}");
+			var overview5 = sb2.ToString();
+			sb2 = new StringBuilder();
+			if (health != null)
+			{
+				var sb3 = new StringBuilder();
+				sb3.AppendLine($"Coverage Severity: {Math.Round(health.CoverageSeverity, 1)}");
+				sb3.AppendLine($"Fragmentation Severity: {Math.Round(health.FragmentationSeverity, 1)}");
+				sb3.AppendLine($"Missing Index Severity: {Math.Round(health.MissingIndexSeverity, 1)}");
+				sb3.AppendLine($"Unindexed Fk Severity: {Math.Round(health.UnindexedFkSeverity, 1)}");
+				sb3.AppendLine($"Raw Coverage Percent: {Math.Round(health.RawCoveragePercent, 1)}");
+				sb3.AppendLine($"Raw Fragmentation Percent: {Math.Round(health.RawFragmentationPercent, 1)}");
+				sb3.AppendLine($"Raw MissingIndex Count: {health.RawMissingIndexCount}");
+				sb3.AppendLine($"Raw Unindexed Fk Count: {health.RawUnindexedFkCount}");
+				sb2.AppendLine(sb3.ToString().ToDisplayTable());
+			}
+			if (v.Tracker.Events.Count > 0)
+			{
+				sb2.AppendLine($"Traversal Events: {string.Join(", ", v.Tracker.Events.Select(x => x.Timestamp + " - " + x.Reason))}");
+			}
+			var overview6 = sb2.ToString().ToDisplayTable();
+			return overview3 + "\r\n" + overview4 + "\r\n" + overview5 + "\r\n" + overview6;
+		}).ToList();
+
+		var report = overview + "\r\n\r\n" + overview2 + "\r\n\r\n" + overviewX + "\r\n\r\n" + string.Join("\r\n", tblInfoList);
+		
+		await WriteSqlToEditor(report);
+	}
+
+	#endregion
+
+	#region Initialization
+	protected override void OnInitialized()
+	{
+		W.OnDashboardStateChanged += HandleStateChanged;
+	}
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender && W.UI.Appearance.IsSchemaLoaded)
+		{
+			HandleStateChanged();
+		}
+	}
+	private async void HandleStateChanged()
+	{
+		if (_isDisposed) return;
+		await InvokeAsync(StateHasChanged);
+	}
+	public void Dispose()
+	{
+		if (W != null)
+		{
+			W.OnDashboardStateChanged -= HandleStateChanged;
+		}
+		_isDisposed = true;
+	}
+	#endregion
+
+}

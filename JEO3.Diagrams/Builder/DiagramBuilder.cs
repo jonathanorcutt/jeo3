@@ -6,6 +6,7 @@ using Blazor.Diagrams.Options;
 using GraphShape.Algorithms.Layout;
 using GraphShape.Algorithms.OverlapRemoval;
 using JEO3.Clr;
+using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Generation.Models;
 using QuikGraph;
@@ -41,9 +42,9 @@ namespace JEO3.Diagrams
 
         #region Precursor - Get Execution Nodes
 
-        public static List<QueryTable> GetFinalExecutionNodes(this QueryGenerationResult result)
+        public static List<IQueryTable> GetFinalExecutionNodes(this QueryGenerationResult result)
         {
-            var allNodes = result.ExecutionNodes;
+            var allNodes = result.Tracker.Nodes;
             if (allNodes == null || !allNodes.Any()) return [];
 
             var activeGraph = BuildActiveGraph(result.Tracker);
@@ -150,7 +151,7 @@ namespace JEO3.Diagrams
 
         #region Create Diagram
 
-        public static BlazorDiagram CreateDiagramFromQueryTables(IReadOnlyList<QueryTable> queryTables, bool lightTheme = false)
+        public static BlazorDiagram CreateDiagramFromQueryTables(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
         {
             try
             {
@@ -334,7 +335,7 @@ namespace JEO3.Diagrams
                         .Cast<TableNodeModel>()
                         .Where(n => n != orphan &&
                                    (n.Title == orphanData.Relationship.ParentTable.Name ||
-                                    n.Title == orphanData.Relationship.ReferencedTable.Name))
+                                    n.Title == orphanData.Relationship.ReferencingTable.Name))
                         .ToList();
 
                     if (candidateTargets.Any())
@@ -375,7 +376,7 @@ namespace JEO3.Diagrams
                 throw;
             }
         }
-        public static BlazorDiagram CreateDiagramFromQueryTablesFull(IReadOnlyList<QueryTable> queryTables, bool lightTheme = false)
+        public static BlazorDiagram CreateDiagramFromQueryTablesFull(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
         {
             try
             {
@@ -535,7 +536,7 @@ namespace JEO3.Diagrams
                         .Cast<TableNodeModel>()
                         .Where(n => n != orphan &&
                                    (n.Title == orphanData.Relationship.ParentTable.Name ||
-                                    n.Title == orphanData.Relationship.ReferencedTable.Name))
+                                    n.Title == orphanData.Relationship.ReferencingTable.Name))
                         .ToList();
 
                     if (candidateTargets.Any())

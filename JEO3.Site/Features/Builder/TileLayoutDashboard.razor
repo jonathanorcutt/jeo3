@@ -1,5 +1,6 @@
 ﻿@using JEO3.Charts.Generic
 @using JEO3.Charts.Monitoring
+@using JEO3.Charts.Schema
 @using JEO3.Schema
 @using JEO3.Site.Components.Charting
 @using JEO3.Site.Components.Icons
@@ -22,7 +23,11 @@
 <div class="dashboard-pane-container query-results-pane">
 	<div class="dashboard-pane-body-container-scroll">
         <div class="sample-tile-layout">
-			<TileLayoutManager DefaultTiles="@DashboardLayout" StorageKey="user_homepage_grid" EditMode="@editMode" ShowGrid="@showGrid" />
+			<TileLayoutManager DefaultTiles="@DashboardLayout" StorageKey="user_homepage_grid" EditMode="@editMode" ShowGrid="@showGrid" >
+                <LoadingContent>
+                    <LoadingSplash/>
+                </LoadingContent>
+            </TileLayoutManager>
 		</div>
 	</div>
 </div>
@@ -113,7 +118,7 @@
             Id = "analytics_widget9",
             Title = "Top Waits",
             Icon = "analytics",
-            Col = 1, Row = 65, ColSpan = 31, RowSpan = 30,
+            Col = 1, Row = 50, ColSpan = 31, RowSpan = 30,
             ChildContent = @<DiagramViewerJarvis></DiagramViewerJarvis>
         },
 		new GenericTileItem
@@ -121,7 +126,7 @@
             Id = "analytics_widget10",
             Title = "Top Waits",
             Icon = "analytics",
-            Col = 33, Row = 65, ColSpan = 31, RowSpan = 30,
+            Col = 33, Row = 50, ColSpan = 31, RowSpan = 30,
             ChildContent = @<DiagramViewerDatabase></DiagramViewerDatabase>
         },
 		new GenericTileItem
@@ -140,72 +145,6 @@
             Col = 33, Row = 95, ColSpan = 31, RowSpan = 30,
             ChildContent = @<SchemaInternetGraph Tables="W.Context.Tables" />
         },
-
-
-        
-
-
-        
-		// new GenericTileItem
-  //       {
-  //           Id = "analytics_widget7",
-  //           Title = "ER Diagram",
-  //           Icon = "analytics",
-  //           Col = 1, Row = 67, ColSpan = 16, RowSpan = 25,
-  //           ChildContent = @<TableNav />
-
-  //       },
-		// new GenericTileItem
-  //       {
-  //           Id = "analytics_widget8",
-  //           Title = "ER Diagram",
-  //           Icon = "analytics",
-  //           Col = 33, Row = 67, ColSpan = 32, RowSpan = 25,
-  //           ChildContent = @<VoxChart3D Title="Voxel Asset Blueprint" ImageUrl="../../img/branding/vox.jpg"  Width="600px" Height="400px" />
-
-  //       },
-		// new GenericTileItem
-  //       {
-  //           Id = "analytics_widget9",
-  //           Title = "ER Diagram",
-  //           Icon = "analytics",
-  //           Col = 1, Row = 12, ColSpan = 64, RowSpan = 30,
-  //           ChildContent = @<JEOGrid AllowVirtualization="true" PrimaryKeyColumn="PrimaryKeyColumn" DataTable="@W.Result?.Databars?.Tables"  />
-
-  //       },
-  //       new GenericTileItem
-  //       {
-  //           Id = "analytics_widget7",
-  //           Title = "Database Treeview",
-  //           Icon = "analytics",
-  //           Col = 49, Row = 33, ColSpan = 16, RowSpan = 25,
-  //           ChildContent = @<JeoTreeView Items="@(new List<IObject>() { W.Context.Database})" />
-  //       },
-		// new GenericTileItem
-  //       {
-  //           Id = "analytics_widget5",
-  //           Title = "ER Diagram",
-  //           Icon = "analytics",
-  //           Col = 1, Row = 59, ColSpan = 20, RowSpan = 25,
-  //           ChildContent = @<DiagramViewerDatabase />
-
-  //       },
-  //       new GenericTileItem
-  //       {
-  //           Id = "analytics_widget6",
-  //           Title = "Node Diagram",
-  //           Icon = "analytics",
-  //           Col = 21, Row = 59, ColSpan = 28, RowSpan = 25,
-  //           ChildContent = @<DiagramViewerJarvis />
-  //       },
-  //       new GenericTileItem
-  //       {
-  //           Id = "analytics_widget7",
-  //           Title = "Database Treeview",
-  //           Icon = "analytics",
-  //           Col = 49, Row = 59, ColSpan = 16, RowSpan = 36,
-  //           ChildContent = @<JeoTreeView Items="@(new List<IObject>() { W.Context.Database})" />
-  //       }
     };
 
 } 

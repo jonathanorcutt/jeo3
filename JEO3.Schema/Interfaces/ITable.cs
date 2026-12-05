@@ -29,7 +29,7 @@
         bool IsLargeTable => Rows > 1_000_000;
         string SqlSafeName { get; }
         IReadOnlyList<IColumn> Columns { get; }
-        IReadOnlyList<IIndex> Indexes { get; }
+        IReadOnlyList <IIndex> Indexes { get; }
         IReadOnlyList<IColumnIndexLink> ColumnIndexLinks { get; }
         IReadOnlyList<IRelation> Relations { get; }
         IReadOnlyList<IForeignKey> ForeignKeys { get; }

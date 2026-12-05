@@ -3,32 +3,44 @@
     width: 250px;
     height: 230px;
     padding: 0px;
-    margin: -40px 0 0 -40px;
+    margin: -39px 0 0 -40px;
     /*margin: -50px 0 0 -50px;*/
 }
 
 .monitor-panel {
-    background: transparent;
     position: absolute;
-    bottom: 18px;
-    right: 18px;
+    bottom: 10px;
+    right: 10px;
     z-index: 999999;
-    box-shadow: 20px 40px 90px 20px rgba(0,255,0,.4) inset !important;
-    border: 3px solid lime;
-    border-inline: 2px solid black;
-    border-top-left-radius: 110px;
-    border-bottom-right-radius: 110px;
-    border-bottom-left-radius: 110px;
-    border-top-right-radius: 110px;
-    padding: 0px;
-    outline: none !important;
     width: 195px;
-    height: 200px;
-    /*animation: insane-glow 1.8s ease-in-out infinite alternate !important;*/
-    position: absolute;
+    height: 203px;
+    padding: 0;
+    border-radius: 110px;
     overflow: hidden;
+    outline: none !important;
     cursor: crosshair;
+    /* Deep slate-blue radial vignette instead of pure transparent green */
+    background: radial-gradient(circle at 50% 45%, rgba(11, 15, 20, 0.72) 45%, rgba(8, 24, 48, 0.92) 100%);
+    /* Outer machined bezel: deep crimson top, midnight cobalt bottom, gunmetal sides */
+    border-top: 8px solid #710000;
+    border-bottom: 8px solid #000269;
+    border-inline: 2px solid rgba(255, 60, 160, .4);
+    /* Stacked rim rings + subtle crimson/green/cyan CRT bloom */
+    box-shadow: 0 0 0 1px rgba(30, 30, 30, .6), inset 0 0 0 2px #ff00ea, 0 0 22px 2px rgba(255, 0, 76, 0.35), 
+        inset 0 18px 40px rgba(105, 50, 60, 0.34), inset 0 -18px 40px rgba(0, 120, 255, 0.18), inset 20px 40px 90px 20px rgba(0, 255, 156, 0.12) !important;
 }
+
+    /* Inner neon core hugging just the top & bottom arcs */
+    .monitor-panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        border-top: 2px solid #970000;
+        border-bottom: 5px solid #0032ad;
+        border-inline: none;
+    }
 
 /*insane-float 4s ease-in-out infinite,*/
 

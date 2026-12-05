@@ -67,22 +67,6 @@ namespace JEO3.Diagrams
                     kvp.Key.Size?.Height ?? 40
                 )
             );
-            //// PERFORM OVERLAP REMOVAL USING NODEMODEL CONSTRAINTS
-            //var overlapParameters = new OverlapRemovalParameters { HorizontalGap = 40, VerticalGap = 40 };
-            //var overlapAlgorithm = new FSAAlgorithm<NodeModel>(rectangles, overlapParameters);
-
-            //// Await the overlap removal task
-            //await Task.Run(() => overlapAlgorithm.Compute());
-            //// SINGLE BATCH UPDATE - Commit structural mutations to the UI canvas concurrently
-            //diagram.Batch(() =>
-            //{
-            //    foreach (var kvp in overlapAlgorithm.Rectangles)
-            //    {
-            //        // Set position directly using calculated coordinates
-            //        kvp.Key.SetPosition(kvp.Value.X, kvp.Value.Y);
-            //    }
-            //});
-
 
             // MAP RAW BALLOON POSITIONS DIRECTLY
             diagram.Batch(() =>
@@ -93,6 +77,5 @@ namespace JEO3.Diagrams
                 }
             });
         }
-
     }
 }

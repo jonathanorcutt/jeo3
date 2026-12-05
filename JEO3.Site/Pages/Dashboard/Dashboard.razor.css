@@ -14,25 +14,25 @@
     font-family: "Open Sans", Arial, Helvetica, sans-serif;
 }*/
 
-.dashboard-nav {
+::deep .dashboard-nav {
     width: 100%;
 }
 
-.dashboard-nav-menu,
-.dashboard-nav-menu ul {
+::deep .dashboard-nav-menu,
+::deep .dashboard-nav-menu ul {
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
-.dashboard-nav-menu {
+::deep .dashboard-nav-menu {
     display: flex;
     flex-direction: column;
     width: 100%;
     gap: 0; /* SmartAdmin tiles touch each other with borders */
 }
 
-    .dashboard-nav-menu > li {
+    ::deep .dashboard-nav-menu > li {
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -40,7 +40,7 @@
     }
 
         /* Main Tile Styling */
-        .dashboard-nav-menu > li > a {
+        ::deep .dashboard-nav-menu > li > a {
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -62,14 +62,14 @@
         }
 
             /* Hover State */
-            .dashboard-nav-menu > li > a:hover {
+            ::deep .dashboard-nav-menu > li > a:hover {
                 background: linear-gradient(to bottom, #524d4a 0%, #403c39 100%);
                 color: #ffffff;
                 text-decoration: none;
             }
 
         /* Active Tile State (White/Light Gray inversion from screenshot 1) */
-        .dashboard-nav-menu > li.active > a {
+        ::deep .dashboard-nav-menu > li.active > a {
             background: #f4f4f4;
             border-top: 1px solid #ffffff;
             border-bottom: 1px solid #cccccc;
@@ -87,7 +87,7 @@
         }*/
 
 /* Navigation Labels */
-.dashboard-nav-menu-item {
+::deep .dashboard-nav-menu-item {
     display: block;
     width: 100%;
     font-size: 12px;
@@ -98,12 +98,12 @@
     padding-top: 6px !important;
 }
 
-.dashboard-nav-menu img {
+::deep .dashboard-nav-menu img {
     flex-shrink: 0;
     object-fit: contain;
 }
 
-.dashboard-nav-menu li > ul {
+::deep .dashboard-nav-menu li > ul {
     display: none;
     flex-direction: column;
     width: 100%;
@@ -112,15 +112,15 @@
     box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.15);
 }
 
-.dashboard-nav-menu li.active > ul {
+::deep .dashboard-nav-menu li.active > ul {
     display: flex;
 }
 
-.dashboard-nav-menu li > ul > li {
+::deep .dashboard-nav-menu li > ul > li {
     width: 100%;
 }
 
-    .dashboard-nav-menu li > ul > li > a {
+    ::deep .dashboard-nav-menu li > ul > li > a {
         display: flex;
         flex-direction: row; /* Horizontal icon + text inside dropdown */
         align-items: center;
@@ -138,28 +138,28 @@
         cursor: pointer;
     }
 
-        .dashboard-nav-menu li > ul > li > a .dashboard-nav-menu-item {
+        ::deep .dashboard-nav-menu li > ul > li > a .dashboard-nav-menu-item {
             text-align: left;
         }
 
-        .dashboard-nav-menu li > ul > li > a:hover {
+        ::deep .dashboard-nav-menu li > ul > li > a:hover {
             background-color: #f0f0f0;
             color: #000000;
         }
 
-    .dashboard-nav-menu li > ul > li.active > a {
+    ::deep .dashboard-nav-menu li > ul > li.active > a {
         /*background-color: #e6e6e6;*/
         font-weight: 700;
         /*color: #111111;*/
         background-color: #c5def7;
         border: 1px solid #72acea;
         color: #1c5ba9;
-/*        outline: 1px solid rgba(51, 153, 255, 0.45);
+        /*        outline: 1px solid rgba(51, 153, 255, 0.45);
         outline-offset: -1px;*/
     }
 
 /* Sidebar Container */
-#dashboard-nav-wrapper {
+::deep #dashboard-nav-wrapper {
     display: flex;
     flex-direction: column;
     flex: 0 0 120px;

@@ -1,49 +1,69 @@
+/* QueryEditor.razor.css
+   titlebar-left-wrapper, titlebar-right-wrapper-gap, theme-dropdown — in jeo3.css.
+   info-icon-btn — defined in DashboardTopBar.razor.css via fa-helpers sizing.
+*/
 
-/* moved from jeo3.css */
+/* --- Right sidebar section label bar (matches sidebar-label pattern) ------- */
+
 .sidebar-right-section-titlebar {
-    color: var(--rz-white);
-    height: 24px;
-    font-family: Consolas, Monaco, monospace;
+    color: var(--jeo-sidebar-label-color);
+    height: var(--jeo-sidebar-label-height);
+    font-family: var(--jeo-sidebar-section-font);
     font-size: 10pt;
     font-weight: bold;
-    padding-left: 5px;
-    margin-top: 5px;
+    padding-left: var(--fa-space-5);
+    margin-top: var(--fa-space-5);
     display: flex;
-    border-bottom: 1px solid var(--jeo-border-teal);
-    background: var(--jeo-gradient-black) !important;
+    border-bottom: 1px solid var(--jeo-sidebar-label-border);
+    background: var(--jeo-sidebar-label-bg) !important;
 }
+
+/* --- Sidebar header row ---------------------------------------------------- */
 
 .sidebar-header-row-inner {
     display: flex;
     align-items: center;
-    padding: 6px 6px 4px 10px;
+    padding: var(--fa-space-6) var(--fa-space-6) var(--fa-space-4) var(--fa-space-10);
 }
 
 .sidebar-generation-options-label {
     font-size: 11px;
     font-weight: bold;
-    padding-left: 5px;
+    padding-left: var(--fa-space-5);
     text-transform: uppercase;
     color: var(--rz-text-color);
 }
 
+/* --- Config block labels --------------------------------------------------- */
+
 .sidebar-config-label-sm {
-    font-size: 8.5pt;
-    margin-left: 5px;
+    font-size: var(--jeo-config-label-size);
+    margin-left: var(--fa-space-5);
 }
 
+.sidebar-config-section-title {
+    font-size: var(--jeo-config-label-size);
+    font-weight: 600;
+    color: var(--rz-text-secondary-color);
+}
+
+/* --- Toggle button --------------------------------------------------------- */
+
 .query-pane-toggle-btn {
-    height: 22px;
-    width: 22px;
+    height: var(--jeo-toggle-btn-size);
+    width: var(--jeo-toggle-btn-size);
     border: none;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--rz-white);
-    background-color: var(--jeo-gradient-rz);
+    background-color: transparent;
     padding: 0;
 }
+
+/* --- Grid helpers --------------------------------------------------------- */
+
 .grid-two-col-gap-1 {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -56,42 +76,47 @@
     gap: 3px;
 }
 
-.select-policy-dropdown {
-    height: 26px;
-    padding-bottom: 0px;
-    padding-left: 0px;
-    width: 102px;
-    font-size: 7.5pt !important;
+/* --- Form controls -------------------------------------------------------- */
+
+.sidebar-select-dropdown {
+    height: var(--jeo-dropdown-sm-height);
+    padding-bottom: 0;
+    padding-left: 0;
+    width: var(--jeo-dropdown-sm-width);
+    font-size: var(--jeo-config-label-size-xs) !important;
 }
 
-.levels-numeric-input {
-    height: 26px;
-    padding-bottom: 0px;
+.sidebar-numeric-input {
+    height: var(--jeo-numeric-sm-height);
+    padding-bottom: 0;
     padding-top: 2px;
-    padding-right: 0px;
+    padding-right: 0;
     padding-left: 2px;
-    width: 100px;
+    width: var(--jeo-numeric-sm-width);
     font-size: 9pt;
 }
 
 .sidebar-config-checkbox-label {
-    font-size: 8.5pt;
-    margin-left: 5px;
+    font-size: var(--jeo-config-label-size);
+    margin-left: var(--fa-space-5);
     font-weight: bold;
 }
 
-.display-none {
-    display: none;
-}
+/* --- Annotation checklist ------------------------------------------------- */
 
 .annotation-checklist {
     width: 200px;
 }
 
-.dialog-footer-action-row {
-    margin-top: 5px;
+/* --- Utility / layout ----------------------------------------------------- */
+
+.display-none {
+    display: none;
 }
 
+.dialog-footer-action-row {
+    margin-top: var(--fa-space-5);
+}
 
 .dialog-flex-column-minheight {
     height: 100%;
@@ -110,6 +135,43 @@
     width: 80px;
 }
 
+/* --- Sidebar config blocks ------------------------------------------------ */
+
+.sidebar-config-block {
+    padding: var(--fa-space-5) 2px 3px var(--fa-space-10);
+}
+
+.sidebar-config-block-no-border {
+    border-bottom: none;
+}
+
+/* --- Editor config sidebar ------------------------------------------------ */
+
+.query-editor-config-sidebar {
+    height: 100%;
+    background-color: var(--rz-panel-background-color, #f5f5f5);
+    transition: var(--jeo-diagram-sidebar-transition);
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    position: relative;
+    z-index: 10;
+}
+
+.query-editor-config-sidebar-open {
+    width: var(--jeo-sidebar-width-sm);
+    min-width: var(--jeo-sidebar-width-sm);
+    border-left: 1px solid var(--jeo-accent-fk, #ccc);
+}
+
+.query-editor-config-sidebar-closed {
+    width: 0;
+    min-width: 0;
+    border-left: none;
+}
+
+/* --- Sidebar toggle buttons ----------------------------------------------- */
 
 .sidebar-toggle-button-right.expanded,
 .sidebar-toggle-button-left.collapsed {
@@ -126,12 +188,12 @@
 }
 
 .sidebar-toggle-button-left.expanded {
-    top: 0px;
+    top: 0;
     left: 13px !important;
 }
 
 .sidebar-toggle-button-right.collapsed {
-    top: 0px;
+    top: 0;
     right: 1px;
 }
 
@@ -139,21 +201,14 @@
 .sidebar-toggle-button-right-output-2,
 .sidebar-toggle-button-right-output-3 {
     position: absolute;
-    margin-right: 0px;
+    margin-right: 0;
     right: 1px;
 }
 
-.sidebar-toggle-button-right-output-1 {
-    margin-top: 115px;
-}
+.sidebar-toggle-button-right-output-1 { margin-top: 115px; }
+.sidebar-toggle-button-right-output-2 { margin-top: 150px; }
+.sidebar-toggle-button-right-output-3 { margin-top: 185px; }
 
-.sidebar-toggle-button-right-output-2 {
-    margin-top: 150px;
-}
-
-.sidebar-toggle-button-right-output-3 {
-    margin-top: 185px;
-}
 /* Cleanup for interior blocks */
 .sidebar-config-block {
     padding: 5px 2px 3px 10px;
@@ -189,13 +244,13 @@
 }
 
 .info-icon-btn {
-    width: 16px;
-    height: 16px;
+    width: var(--jeo-icon-btn-size);
+    height: var(--jeo-icon-btn-size);
     border: none;
     background: transparent;
     cursor: pointer;
     color: var(--rz-info);
-    margin: 0 20px;
+    margin: 0 var(--fa-space-15);
     display: inline-flex;
     align-items: center;
     justify-content: center;

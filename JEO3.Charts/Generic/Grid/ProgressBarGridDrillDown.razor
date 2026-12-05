@@ -37,7 +37,7 @@
 
 					bool isPrimaryKey = colName.Equals(KeyCol, StringComparison.OrdinalIgnoreCase);
 					bool isTableName = colName.Equals(KeyCol, StringComparison.OrdinalIgnoreCase)
-						|| colName.Equals("Name", StringComparison.OrdinalIgnoreCase);
+						|| colName.Equals(DisplayNameColumn, StringComparison.OrdinalIgnoreCase);
 
 					var radzenSortType = col.DataType.IsValueType && Nullable.GetUnderlyingType(col.DataType) == null
 							? typeof(Nullable<>).MakeGenericType(col.DataType)
@@ -114,7 +114,7 @@
 
 							bool isPrimaryKey = childColName.Equals(KeyCol, StringComparison.OrdinalIgnoreCase);
 							bool isTableName = childColName.Equals("PrimaryKeyColumn", StringComparison.OrdinalIgnoreCase)
-								|| childColName.Equals("Name", StringComparison.OrdinalIgnoreCase);
+								|| childColName.Equals(DisplayNameColumn, StringComparison.OrdinalIgnoreCase);
 
 							var childSortType = childCol.DataType.IsValueType && Nullable.GetUnderlyingType(childCol.DataType) == null
 															? typeof(Nullable<>).MakeGenericType(childCol.DataType)

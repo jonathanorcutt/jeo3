@@ -4,26 +4,31 @@ namespace JEO3.Wmi
 {
     public sealed class WmiNetworkInterfaceRow : IWmiNetworkInterfaceRow
     {
-        public string Name { get; init; } = string.Empty;
-
-        public ulong BytesReceivedPersec { get; init; }
-        public ulong BytesSentPersec { get; init; }
-        public ulong BytesTotalPersec { get; init; }
-
-        public uint PacketsReceivedPersec { get; init; }
-        public uint PacketsSentPersec { get; init; }
-        public uint PacketsPersec { get; init; }
-
-        public uint PacketsReceivedErrors { get; init; }
-        public uint PacketsOutboundErrors { get; init; }
-        public uint PacketsReceivedDiscarded { get; init; }
-        public uint PacketsOutboundDiscarded { get; init; }
-
-        public ulong CurrentBandwidth { get; init; }
-
-        public ulong Timestamp_PerfTime { get; init; }
-        public ulong Timestamp_Sys100NS { get; init; }
-        public ulong Frequency_PerfTime { get; init; }
-        public ulong Frequency_Sys100NS { get; init; }
+        public string Caption { get; set; }
+        public string Description { get; set; }
+        public UInt64 Frequency_Object { get; set; }
+        public UInt64 Frequency_PerfTime { get; set; }
+        public UInt64 Frequency_Sys100NS { get; set; }
+        public UInt64 BytesReceivedPersec { get; set; }
+        public UInt64 BytesSentPersec { get; set; }
+        public UInt64 BytesTotalPersec { get; set; }
+        public UInt32 CurrentBandwidth { get; set; }
+        public UInt32 OutputQueueLength { get; set; }
+        public UInt32 PacketsOutboundDiscarded { get; set; }
+        public UInt32 PacketsOutboundErrors { get; set; }
+        public UInt32 PacketsPersec { get; set; }
+        public UInt32 PacketsReceivedDiscarded { get; set; }
+        public UInt32 PacketsReceivedErrors { get; set; }
+        public UInt32 PacketsReceivedNonUnicastPersec { get; set; }
+        public UInt32 PacketsReceivedPersec { get; set; }
+        public UInt32 PacketsReceivedUnicastPersec { get; set; }
+        public UInt32 PacketsReceivedUnknown { get; set; }
+        public UInt32 PacketsSentNonUnicastPersec { get; set; }
+        public UInt32 PacketsSentPersec { get; set; }
+        public UInt32 PacketsSentUnicastPersec { get; set; }
+        public String Name { get; set; }
+        public UInt64 Timestamp_Object { get; set; }
+        public UInt64 Timestamp_PerfTime { get; set; }
+        public UInt64 Timestamp_Sys100NS { get; set; }
     }
 }

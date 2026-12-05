@@ -19,7 +19,7 @@ namespace JEO3.Site.Dashboard
         [Parameter] public EventCallback<ITable> OnGenerateAllDatabaseIndexesToEditor { get; set; }
         [Parameter] public EventCallback<ITable> OnGenerateMissingDatabaseIndexesToEditor { get; set; }
         [Parameter] public EventCallback<GenerationMethod> OnArchiveGeneratorSelected { get; set; }
-        [Parameter] public EventCallback<string> OnTreeObjectSelectedToEditor { get; set; }
+        [Parameter] public EventCallback<(JEO3.Schema.DatabaseObjectType, string)> OnTreeObjectSelectedToEditor { get; set; }
 
         // Elements
         public RadzenDataGrid<ITable> gridTables = new();
@@ -133,19 +133,19 @@ namespace JEO3.Site.Dashboard
             await OnGenerateSQLProceduresToEditor.InvokeAsync(table);
         }
         private Task GenerateSelectTop1000(MenuItemEventArgs? args, ITable table) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptSelectTop1000(table));
+            OnTreeObjectSelectedToEditor.InvokeAsync(( DatabaseObjectType.Table, SqlDdlGenerator.ScriptSelectTop1000(table)));
         private Task GenerateCreateTableScript(MenuItemEventArgs? args, ITable table) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptCreateTable(table));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, SqlDdlGenerator.ScriptCreateTable(table)));
         private Task GenerateDropRecreateTableScript(MenuItemEventArgs? args, ITable table) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptDropAndCreateTable(table));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, SqlDdlGenerator.ScriptDropAndCreateTable(table)));
         private Task GenerateCreateSchemaTablesScript(MenuItemEventArgs? args, ISchema schema) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptCreateSchema(schema));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Schema, SqlDdlGenerator.ScriptCreateSchema(schema)));
         private Task GenerateDropRecreateSchemaTablesScript(MenuItemEventArgs? args, ISchema schema) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptDropAndCreateSchema(schema));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, SqlDdlGenerator.ScriptDropAndCreateSchema(schema)));
         private Task GenerateCreateDatabaseTablesScript(MenuItemEventArgs? args, IDatabase database) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptCreateDatabase(database));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Database, SqlDdlGenerator.ScriptCreateDatabase(database)));
         private Task GenerateDropRecreateDatabaseTablesScript(MenuItemEventArgs? args, IDatabase database) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(SqlDdlGenerator.ScriptDropAndCreateDatabase(database));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Database, SqlDdlGenerator.ScriptDropAndCreateDatabase(database)));
         #endregion
 
         #region Selection
@@ -176,7 +176,6 @@ namespace JEO3.Site.Dashboard
             }
 
             W.NotifyMainLayoutStateChanged();
-            StateHasChanged();
         }
         private async Task OnColumnSelected(IColumn column)
         {
@@ -193,7 +192,6 @@ namespace JEO3.Site.Dashboard
             }
 
             //W.NotifyMainLayoutStateChanged();
-            StateHasChanged();
         }
         private async Task OnColumnSearchFilterChange(object value)
         {
@@ -242,28 +240,28 @@ namespace JEO3.Site.Dashboard
             else if (obj is IIndex)
             {
                 var script = SqlDdlGenerator.ScriptCreateIndex((IIndex)obj);
-                await OnTreeObjectSelectedToEditor.InvokeAsync(script);
+                await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Index, script));
             }
             else if (obj is IView)
             {
-                await OnTreeObjectSelectedToEditor.InvokeAsync(((IView)obj).Definition);
+                await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.View, ((IView)obj).Definition));
             }
             else if (obj is IForeignKey)
             {
                 var script = SqlDdlGenerator.ScriptCreateForeignKey((IForeignKey)obj);
-                await OnTreeObjectSelectedToEditor.InvokeAsync(script);
+                await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.ForeignKey, script));
             }
             else if (obj is IProcedure)
             {
-                await OnTreeObjectSelectedToEditor.InvokeAsync(((IProcedure)obj).Definition);
+                await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Procedure, ((IProcedure)obj).Definition));
             }
             else if (obj is IFunction)
             {
-                await OnTreeObjectSelectedToEditor.InvokeAsync(((IFunction)obj).Definition);
+                await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Function, ((IFunction)obj).Definition));
             }
             else if (obj is ITrigger)
             {
-                await OnTreeObjectSelectedToEditor.InvokeAsync(((ITrigger)obj).Definition);
+                await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Trigger, ((ITrigger)obj).Definition));
             }
         }
         private void OnTablesTabIndexChanged()

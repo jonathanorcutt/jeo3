@@ -1,0 +1,312 @@
+@using System.Diagnostics
+@using JEO3.Charts.Monitoring
+@using JEO3.Site.Components.Charting
+@using JEO3.Site.Components.Media
+@inject WSWorkspace W
+
+@namespace JEO3.Site.Dashboard
+
+
+@* 
+	<h1>Welcome to JEO3!</h1>
+	<h2>See your entire SQL Server architecture in a new dimension.</h2>
+	<p>
+		Navigate multi-schema dependencies in 3D, trace circular references effortlessly, and monitor live database health from a single unified workspace.
+	</p>
+	<h2>Stop wrestling with flat, unreadable ER diagrams.</h2>
+	<p>
+		JEO3 renders massive SQL Server schemas and live telemetry in interactive 3D space, turning tangled enterprise databases into clear, explorable visual maps.
+	</p>
+	<h2>Explore, untangle, and monitor SQL Server databases in interactive 3D.</h2>
+	<p>
+		JEO3 transforms dense schemas, circular foreign-key webs, and live performance metrics into spatial graphs, diagrams, and diagnostic dashboards—giving you instant clarity into complex data architectures.
+	</p>
+*@
+
+<div class="dashboard-pane-container">
+	<div class="dashboard-pane-body-container-scroll">
+		<div class="jeo-landing">
+
+			<section class="hero">
+				<div class="hero-left">
+					<div class="hero-title-group">
+						<h1>JEO3</h1>
+						<p class="hero-tagline">Spatial SQL Server exploration &amp; code generation.</p>
+						@* <p class="hero-byline">Designed and built by Jonathan Orcutt</p> *@
+					</div>
+
+					<p class="hero-sub">
+						See SQL Server architecture in a new dimension.
+						Navigate schemas, monitor server health, and search metadata from a single workspace.
+						JEO3 provides insights into complex data architectures.
+					</p>
+
+					<div class="hero-code-card">
+						<div class="code-card-bar">
+							<span class="dot dot-amber"></span>
+							<span class="dot dot-teal"></span>
+							<span class="hud-status"><span class="pulse-dot"></span>LIVE SQL MONITOR</span>
+							<span class="code-card-label">INTERACTIVE</span>
+						</div>
+						<div class="code-card-body">
+							@* 							<span class="tok-schema">[Sales].[SalesOrderHeader]</span>
+							<span class="tok-arrow">&rarr;</span>
+							<span class="tok-type">SalesOrderHeader.g.cs</span> *@
+							<span class="tok-muted">
+								<WaitRateChart Width="auto" Height="235px" />
+							</span>
+						</div>
+					</div>
+
+					<div class="hero-actions">
+						<a class="btn btn-primary" @onclick="() => Navigate((NavType.Monitoring, NavViewType.SqlMonitor))">SQL Monitoring</a>
+						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.GenerateCode, NavViewType.GenerateCSharpCode))">Generate C#</a>
+						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.GenerateCode, NavViewType.GenerateSqlCode))">Generate SQL</a>
+						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.EntityRelationDiagram))">ER Diagrams</a>
+						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.NodeDiagram))">Node Diagrams</a>
+						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.ClrDiagram))">CLR Diagrams</a>
+						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.EntityGrids, NavViewType.EntityGrids))">Db Entities</a>
+						<a class="btn btn-primary" @onclick="() => Navigate((NavType.Cube3D, NavViewType.Cube3DTables))">See Example&rarr;</a>
+					</div>
+				</div>
+
+				<div class="hero-right">
+					<div class="viewport-frame">
+						<div class="viewport-hud">
+							<span class="hud-status"><span class="pulse-dot"></span> INTERACTIVE 3D STAGE</span>
+							<span class="hud-meta">CLICK NODE TO CHANGE DIAGRAM &bull; RIGHT CLICK NODE TO CHANGE CAMERA &bull; DRAG TO ORBIT &bull; SCROLL TO ZOOM</span>
+						</div>
+						<div class="viewport-canvas">
+							<CubeTables3D @ref="CubesTables" Tracker="@W.Result.DiagramResultDatabase?.Tracker"
+										  ShowTitleBar="false"
+										  TitlebarText="@W.Result.DiagramResultDatabase?.Tracker?.Root?.Table?.TablePath"
+										  OnTableClicked="@TableClicked"
+										  Height="460px"
+										  Width="100%" />
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="features-section">
+				<div class="section-header">
+					<h2>Engine Modules</h2>
+					<span class="section-count">@_sections.Sum(s => s.Cards.Length) VIEWS</span>
+				</div>
+
+				@foreach (FeatureSection section in _sections)
+				{
+					<div class="module-group sec-@section.Key">
+						<div class="group-head">
+							<h2>@section.Title</h2>
+							<p>@section.Blurb</p>
+						</div>
+
+						<div class="features">
+							@foreach (FeatureCardItem feature in section.Cards)
+							{
+								<article class="feature-card">
+									<div class="feature-body">
+										<header>
+											<span class="feature-key">@feature.Badge</span>
+											<h3>@feature.Title</h3>
+										</header>
+										<p class="feature-note">@feature.Description</p>
+									</div>
+
+									<div class="feature-media">
+										<Slideshow Images="@GetImgPaths(feature.Type, feature.ImageNames)"
+												   Alt="@feature.Title"
+												   IntervalSeconds="4"
+												   ShowCaptions="false" />
+									</div>
+
+									<div class="feature-actions">
+										<button type="button" class="btn btn-card" @onclick="() => Navigate((feature.ViewCategory, feature.Type))">@feature.ButtonText &rarr;</button>
+									</div>
+								</article>
+							}
+						</div>
+					</div>
+				}
+			</section>
+@* 
+			<section class="live-preview">
+				<div class="live-preview-head">
+					<h2>Live from your schema</h2>
+					<p>Wired directly to active traversal, diagram, and telemetry services.</p>
+				</div>
+
+				<div class="preview-tabs" role="tablist">
+					@foreach (string tab in _tabs)
+					{
+						<button role="tab"
+								class="@(tab == _activeTab ? "active" : "")"
+								aria-selected="@(tab == _activeTab)"
+								@onclick="() => _activeTab = tab">
+							@tab
+						</button>
+					}
+				</div>
+
+				<div class="preview-stage">
+					@_activeTab
+				</div>
+			</section> *@
+
+		</div>
+	</div>
+</div>
+
+@code {
+	[Parameter]
+	public EventCallback<JEO3.Schema.ITable> OnTableClicked { get; set; }
+	[Parameter]
+	public string RelativeFolderPath { get; set; } = "../img/gallery/";
+	[Parameter]
+	public EventCallback<(NavType, NavViewType)> OnNavigate { get; set; }
+
+	public CubeTables3D CubesTables;
+
+	private async Task Navigate((NavType, NavViewType) type)
+	{
+		if (OnNavigate.HasDelegate)
+		{
+			await OnNavigate.InvokeAsync(type);
+		}
+	}
+
+	private static string GetGalleryFolder(NavViewType type)
+	{
+		switch (type)
+		{
+			case NavViewType.ClrDiagram:
+				return "clr_diagram";
+			case NavViewType.Cube3DSchema:
+				return "graph";
+			case NavViewType.Cube3DTables:
+				return "graph";
+			case NavViewType.Documentation:
+				return "";
+			case NavViewType.EntityGrids:
+				return "entity";
+			case NavViewType.EntityRelationDiagram:
+				return "er_diagram";
+			case NavViewType.QueryGeneration:
+				return "query_gen";
+			case NavViewType.GenerateCSharpCode:
+				return "code_gen_cs";
+			case NavViewType.GenerateSqlCode:
+				return "code_gen_sql";
+			case NavViewType.Globe3D:
+				return "globe";
+			case NavViewType.Heatmap:
+				return "heatmap";
+			case NavViewType.NodeDiagram:
+				return "node_diagram";
+			case NavViewType.ObjectExplorer:
+				return "object_explorer";
+			case NavViewType.SchemaInternetGraph:
+				return "web";
+			case NavViewType.SqlMonitor:
+				return "sql_monitor";
+			case NavViewType.TableInternetGraph:
+				return "web";
+			case NavViewType.Treemaps:
+				return "treemap";
+			case NavViewType.WMI:
+				return "wmi";
+			case NavViewType.BarChart3D:
+			case NavViewType.Buildings3D:
+			case NavViewType.Countour:
+			case NavViewType.DashboardBuilder:
+			case NavViewType.HierarchyTree:
+			case NavViewType.FlowSankey:
+			case NavViewType.JEO3Voxelized:
+			case NavViewType.LesMiserables:
+			case NavViewType.Pacman:
+			case NavViewType.Panoramic2D:
+			case NavViewType.RadzenCharts:
+			case NavViewType.SchemaDepth:
+			case NavViewType.SimplexNoise:
+			default:
+				return "";
+		}
+	}
+
+	public async Task DestroyGraph()
+	{
+		Trace.WriteLine("Pausing animation for 3d graph ");
+		CubesTables?.DestroyGraph();
+	}
+
+	private async Task TableClicked(JEO3.Schema.ITable table)
+	{
+		if (OnTableClicked.HasDelegate)
+		{
+			await OnTableClicked.InvokeAsync(table);
+		}
+	}
+
+	private sealed record FeatureCardItem(NavType ViewCategory, NavViewType Type, string Badge, string Title, string[] ImageNames, string Description, string ButtonText);
+
+	// Key drives the section's accent color in Landing.razor.css (.sec-diagrams, .sec-generation, .sec-monitoring, .sec-more).
+	private sealed record FeatureSection(string Key, string Title, string Blurb, FeatureCardItem[] Cards);
+
+	private readonly string[] _tabs = ["Traversal", "Diagrams", "Query", "Gauge"];
+	private string _activeTab = "Traversal";
+
+	// Every section is exactly two cards wide, so the grid never leaves an orphan.
+	private readonly FeatureSection[] _sections =
+	[
+		new("diagrams", "Diagrams", "", // "See the same schema four different ways.",
+		[
+			new(NavType.Cube3D, NavViewType.Cube3DTables, "3D", "3D Cube Diagrams", ["1", "2", "3", "4"],
+				"Fly through your foreign-key graph in 3D. Circular and self-referencing tables never trap the traversal.",
+				"Explore Traversal"),
+			new(NavType.Diagrams, NavViewType.EntityRelationDiagram, "ER", "Entity Relation Diagrams", ["1", "2"],
+				"Classic ER diagrams generated straight from the live database, with every key and relationship laid out.",
+				"Open ER Diagrams"),
+			new(NavType.Diagrams, NavViewType.NodeDiagram, "NODE", "Node Diagrams", ["1", "2", "3"],
+				"Search tables, views, procedures, and indexes as a connected graph, even across enterprise databases!.",
+				"Browse Schema"),
+			new(NavType.Diagrams, NavViewType.ClrDiagram, "CLR", "CLR Diagrams", ["1", "2"],
+				"Map compiled .NET types, SQL CLR objects, and cross-assembly references in a single graph.",
+				"Inspect CLR"),
+		]),
+
+		new("generation", "Code Generation", "", //"Pick a root table. JEO3 writes the plumbing.",
+		[
+			new(NavType.GenerateCode, NavViewType.GenerateCSharpCode, "C#", "C# Generation", ["1", "2"],
+				"Get strongly typed entities, repository helpers, and DTOs from your live schema, with no mapping files.",
+				"Generate C#"),
+			new(NavType.Diagrams, NavViewType.QueryGeneration, "SQL", "Query Generation", ["1"],
+				"JEO3 resolves multi-hop join paths from your root table, so all you write is the filter.",
+				"Generate Queries"),
+		]),
+
+		new("monitoring", "Monitoring", "", //"Watch your servers while they work.",
+		[
+			new(NavType.Monitoring, NavViewType.SqlMonitor, "DMV", "Live SQL Monitoring", ["6", "7", "1", "2","5", ],
+				"Follow active sessions, wait stats, and DMV telemetry in real time, next to your schema.",
+				"View Live Monitor"),
+			new(NavType.Monitoring, NavViewType.WMI, "WMI", "Live WMI", ["1", "2", "3"],
+				"Track machine health with live WMI counters, including a real-time 3D bar chart.",
+				"Open WMI"),
+		]),
+
+		// PLACEHOLDERS: swap in whichever one-offs you want to show (progress bar grids, Pacman, etc.).
+		new("more", "Beyond the Schema",  "", //"A few more ways to look at your data.",
+		[
+			new(NavType.Cube3D, NavViewType.Globe3D, "GEO", "3D Schema Globe", ["1", "2"],
+				"Plot geographic columns and server locations on an interactive 3D globe.",
+				"Display 3D Globe"),
+			new(NavType.Maps, NavViewType.Treemaps, "TREE", "Treemaps", ["1"],
+				"Spot your biggest tables and indexes at a glance with sized, color-coded treemaps.",
+				"See Treemap"),
+		]),
+	];
+
+	private List<string> GetImgPaths(NavViewType type, string[] names, string extension = ".webp") =>
+		names.Select(name => $"{RelativeFolderPath}{GetGalleryFolder(type)}/{name}{extension}").ToList();
+}

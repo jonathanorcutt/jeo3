@@ -1,3 +1,5 @@
+using JEO3.Contracts;
+using JEO3.Core;
 using JEO3.Generation.ExecutionPlan;
 using JEO3.Generation.Models;
 using JEO3.Schema;
@@ -51,7 +53,7 @@ namespace JEO3.Generation
             return QueryResultBuilder.GenerateQueryResult(tracker, options, GenerationMethod.PlanDrivenExecution);
         }
 
-        private void TraverseWide(QueryTable current, int depthRemaining, HashSet<string> sharedBranchPath, QueryTracker tracker, TraversalDirection direction, bool enforceGlobalDedup)
+        private void TraverseWide(IQueryTable current, int depthRemaining, HashSet<string> sharedBranchPath, QueryTracker tracker, TraversalDirection direction, bool enforceGlobalDedup)
         {
             if (tracker.CheckMaxDepthReached(current, direction, depthRemaining))
             {
@@ -64,7 +66,10 @@ namespace JEO3.Generation
             var relationships = rawRelationships
                 .Where(rel => tracker.IsPathAllowed(rel, movingToChild))
                 .ToList();
-
+            //var prioritizedSteps = relationships
+            //.Select(rel => (Relation: rel, Next: movingToChild ? rel.ReferencingTable : rel.ParentTable, Penalty: _strategy.EdgePolicy.SortByIndexWeight ? TraversalOptimizer.EvaluateJoinQuality(rel, movingToChild).WeightPenalty : 0))
+            //.OrderBy(t => t.Penalty).ThenBy(t => t.Next.SchemaName == current.Table.SchemaName ? 0 : 1)
+            //.ThenBy(t => t.Next.SchemaName).ThenBy(t => t.Next.Name).ToList();
             var prioritizedSteps = relationships
                 .Select(rel =>
                 {
@@ -74,7 +79,7 @@ namespace JEO3.Generation
                     return (Relation: rel, Efficiency: plan.Efficiency, Penalty: basePenalty);
                 })
                 .OrderBy(t => t.Penalty)
-                .ThenBy(t => movingToChild ? t.Relation.ReferencedTable.Rows : t.Relation.ParentTable.Rows)
+                .ThenBy(t => movingToChild ? t.Relation.ReferencingTable.Rows : t.Relation.ParentTable.Rows)
                 .ToList();
 
             foreach (var step in prioritizedSteps)
@@ -125,7 +130,7 @@ namespace JEO3.Generation
         // each allowed one as a terminal reference leaf. Skips the relation that
         // was just used to reach `node` in the first place, so we don't just
         // re-surface where we came from.
-        private void AddReferenceLeaves(QueryTable node, QueryTracker tracker)
+        private void AddReferenceLeaves(IQueryTable node, QueryTracker tracker)
         {
             var cameFromRelationId = node.Relationship?.ObjectId;
 

@@ -271,7 +271,6 @@ namespace JEO3.Diagrams
                 }
             }
 
-            // 🔥 METADATA STEP 1: Correlate Blazor UI Node Models directly with the Query Tracker ViewModels
             var nodeMetadata = new Dictionary<NodeModel, DiagramNodeViewModel>();
             if (activeGraph != null)
             {
@@ -288,7 +287,6 @@ namespace JEO3.Diagrams
                 }
             }
 
-            // 🔥 METADATA STEP 2: Structural Edge Traversal Caching
             var parentIdToChildIds = new Dictionary<Guid, HashSet<Guid>>();
             var childIdToParentIds = new Dictionary<Guid, HashSet<Guid>>();
 
@@ -305,8 +303,7 @@ namespace JEO3.Diagrams
                     childIdToParentIds[edge.TargetNodeId].Add(edge.SourceNodeId);
                 }
             }
-
-            // 🔥 METADATA STEP 3: O(1) Sibling Identification Cache
+                        
             var siblingCache = new Dictionary<NodeModel, HashSet<NodeModel>>();
             foreach (var v in nodes)
             {

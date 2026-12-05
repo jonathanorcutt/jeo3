@@ -1,0 +1,43 @@
+/* -----------------------------------------------------------------------
+   variables.css — Component layout tokens
+   Augments jeo3.css :root (read-only). Imported after jeo3.css in App.razor.
+   ----------------------------------------------------------------------- */
+
+:root {
+    /* Titlebar / toolbar geometry */
+    --jeo-titlebar-height: 38px;
+    --jeo-pane-titlebar-height: 25px;
+
+    /* Interactive control sizes */
+    --jeo-toggle-btn-size: 22px;
+    --jeo-fullscreen-btn-size: 20px;
+    --jeo-icon-btn-size: 16px;
+    --jeo-icon-svg-size: 12px;
+
+    /* Sidebar geometry */
+    --jeo-sidebar-width: 240px;
+    --jeo-sidebar-width-sm: 225px;
+    --jeo-sidebar-label-height: 24px;
+
+    /* Form control sizes */
+    --jeo-dropdown-sm-height: 26px;
+    --jeo-dropdown-sm-width: 102px;
+    --jeo-numeric-sm-height: 26px;
+    --jeo-numeric-sm-width: 100px;
+
+    /* Config typography */
+    --jeo-config-label-size: 8.5pt;
+    --jeo-config-label-size-xs: 7.5pt;
+    --jeo-sidebar-section-font: Consolas, Monaco, monospace;
+
+    /* Sidebar section label bar */
+    --jeo-sidebar-label-bg: var(--jeo-gradient-black);
+    --jeo-sidebar-label-border: var(--jeo-border-teal);
+    --jeo-sidebar-label-color: var(--rz-white);
+
+    /* Diagram body */
+    --jeo-diagram-sidebar-transition: width 0.2s ease-in-out, min-width 0.2s ease-in-out;
+
+    /* Diagram canvas backdrop */
+    --jeo-canvas-bg: white;
+}

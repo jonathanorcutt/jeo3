@@ -5,4 +5,10 @@
         Development,
         Production
     }
+    public enum TraversalDirection
+    {
+        Root,
+        Up,
+        Down
+    }
 }

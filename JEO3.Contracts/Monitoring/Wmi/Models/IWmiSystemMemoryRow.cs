@@ -2,36 +2,39 @@
 {
     public interface IWmiSystemMemoryRow
     {
-        ulong AvailableBytes { get; }
-        ulong AvailableKBytes { get; }
-        ulong AvailableMBytes { get; }
-        ulong CommittedBytes { get; }
-        ulong CommitLimit { get; }
-        ulong CacheBytes { get; }
-        ulong CacheBytesPeak { get; }
-        ulong CacheFaultsPersec { get; }
-
-        ulong PageFaultsPersec { get; }
-        ulong PageReadsPersec { get; }
-        ulong PageWritesPersec { get; }
-        ulong PagesInputPersec { get; }
-        ulong PagesOutputPersec { get; }
-        ulong PagesPersec { get; }
-
-        ulong PoolPagedBytes { get; }
-        ulong PoolNonpagedBytes { get; }
-        ulong PoolPagedAllocs { get; }
-        ulong PoolNonpagedAllocs { get; }
-
-        ulong FreeAndZeroPageListBytes { get; }
-        ulong ModifiedPageListBytes { get; }
-        ulong SystemCacheResidentBytes { get; }
-        ulong SystemCodeResidentBytes { get; }
-        ulong SystemDriverResidentBytes { get; }
-
-        ulong Timestamp_PerfTime { get; }
-        ulong Timestamp_Sys100NS { get; }
-        ulong Frequency_PerfTime { get; }
-        ulong Frequency_Sys100NS { get; }
+        string Caption { get; }
+        string Description { get; }
+        UInt64 Frequency_Object { get; }
+        UInt64 Frequency_PerfTime { get; }
+        UInt64 Frequency_Sys100NS { get; }
+        UInt64 AvailableBytes { get; }
+        UInt64 AvailableKBytes { get; }
+        UInt64 AvailableMBytes { get; }
+        UInt64 CacheBytes { get; }
+        UInt64 CacheBytesPeak { get; }
+        UInt64 CacheFaultsPersec { get; }
+        UInt64 CommitLimit { get; }
+        UInt64 CommittedBytes { get; }
+        UInt32 DemandZeroFaultsPersec { get; }
+        UInt64 FreeSystemPageTableEntries { get; }
+        UInt32 PagesInputPersec { get; }
+        UInt32 PagesOutputPersec { get; }
+        UInt32 PagesPersec { get; }
+        UInt32 PageFaultsPersec { get; }
+        UInt32 PageReadsPersec { get; }
+        UInt32 PageWritesPersec { get; }
+        UInt64 PoolNonpagedBytes { get; }
+        UInt64 PoolPagedBytes { get; }
+        UInt64 PoolPagedResidentBytes { get; }
+        UInt32 SystemCacheResidentBytes { get; }
+        UInt32 SystemCodeResidentBytes { get; }
+        UInt32 SystemCodeTotalBytes { get; }
+        UInt32 SystemDriverResidentBytes { get; }
+        UInt32 SystemDriverTotalBytes { get; }
+        UInt32 TransitionFaultsPersec { get; }
+        UInt32 WriteCopiesPersec { get; }
+        UInt64 Timestamp_Object { get; }
+        UInt64 Timestamp_PerfTime { get; }
+        UInt64 Timestamp_Sys100NS { get; }
     }
 }

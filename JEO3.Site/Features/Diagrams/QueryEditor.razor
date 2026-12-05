@@ -14,13 +14,13 @@
 		<div class="dashboard-pane-titlebar diagram-titlebar">
 			<div class="titlebar-left-wrapper">
 				<span class="titlebar-text-bold">Query Editor</span>
+				<button type="button" @onclick="ShowJeo3MetricDialog" title="View JEO3 Metric Definition" class="info-icon-btn" style="margin: 0px 0px 0px 8px; display:">
+					<VSIcon Type="VSIconType.VSCodeGithub" Name="Information" Width="16" Height="16" Extension="ImageType.svg" Class="" Click="ShowJeo3MetricDialog"></VSIcon>
+				</button>
 			</div>
 			<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
 
 				
-				<button type="button" @onclick="ShowJeo3MetricDialog" title="View JEO3 Metric Definition" class="info-icon-btn" style="margin: 0px 15px 0px 0px; display:">
-					<VSIcon Type="VSIconType.VSCodeGithub" Name="Information" Width="16" Height="16" Extension="ImageType.svg" Class="" Click="ShowSchemaNavigationDialog"></VSIcon>
-					</button>
 				<RadzenCheckBox @bind-Value=@W.UI.Settings.FlagAutoGenerateQueries
 								TValue="bool"
 								Name="autoGenerateQueries"
@@ -29,8 +29,8 @@
 
 				@* 				<input type="checkbox" checked="@W.UI.Settings.FlagAutoGenerateQueries" @onchange="@(async (args) => { W.UI.Settings.FlagAutoGenerateQueries = (bool)args.Value!; await OnGenerationSettingChanged.InvokeAsync(); })" />
 				<span class="titlebar-count-text">Auto-Generate</span> *@
-				<RadzenDropDown TValue="SqlEditorTheme" Data="@Enum.GetValues(typeof(SqlEditorTheme))" @bind-Value="@W.UI.Appearance.EditorTheme"
-								Change="@(args => OnThemeChange((SqlEditorTheme)args))" class="theme-dropdown" />
+@* 				<RadzenDropDown TValue="SqlEditorTheme" Data="@Enum.GetValues(typeof(SqlEditorTheme))" @bind-Value="@W.UI.Appearance.EditorTheme"
+								Change="@(args => OnThemeChange((SqlEditorTheme)args))" class="theme-dropdown" /> *@
 
 				<button type="button" class="dashboard-pane-titlebar-right-expand-button query-pane-toggle-btn"
 						@onclick="ToggleQueryPaneExpansionFullScreen">
@@ -96,12 +96,12 @@
 				<div class="sidebar-config-block">
 					<div class="grid-two-col-gap-3">
 						<span>
-							<span class="sidebar-config-title">Levels Up</span>
-							<RadzenNumeric TValue="int" Min="0" Max="15" @bind-Value="@W.UI.Settings.LevelsUp" Change="@(async (val) => await OnLevelsChanged(val))" class="levels-numeric-input" />
+							<span class="sidebar-config-section-title">Levels Up</span>
+							<RadzenNumeric TValue="int" Min="0" Max="15" @bind-Value="@W.UI.Settings.LevelsUp" Change="@(async (val) => await OnLevelsChanged(val))" class="qe-numeric-input" />
 						</span>
 						<span>
-							<span class="sidebar-config-title">Levels Down</span>
-							<RadzenNumeric TValue="int" Min="0" Max="15" @bind-Value="@W.UI.Settings.LevelsDown" Change="@(async (val) => await OnLevelsChanged(val))" class="levels-numeric-input" />
+							<span class="sidebar-config-section-title">Levels Down</span>
+							<RadzenNumeric TValue="int" Min="0" Max="15" @bind-Value="@W.UI.Settings.LevelsDown" Change="@(async (val) => await OnLevelsChanged(val))" class="qe-numeric-input" />
 						</span>
 					</div>
 				</div>

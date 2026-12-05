@@ -41,7 +41,7 @@
 				@if (_showGauge)
 				{
 					<!-- SQL Waits -->
-					<EGauge />
+					<EGauge OnClose="() => { W.UI.Appearance.ShowMonitorGauge = false; }" />
 				}
 			}
 			<!------- Animations ------->

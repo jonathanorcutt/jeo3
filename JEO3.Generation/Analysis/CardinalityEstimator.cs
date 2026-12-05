@@ -1,4 +1,5 @@
-﻿using JEO3.Generation.Models;
+﻿using JEO3.Contracts;
+using JEO3.Generation.Models;
 
 namespace JEO3.Generation
 {
@@ -24,7 +25,7 @@ namespace JEO3.Generation
         /// <summary>
         /// Analyzes a compiled list of QueryTable nodes to estimate output rows at each step.
         /// </summary>
-        internal Dictionary<Guid, double> ComputeEstimates(List<QueryTable> nodes, EstimationOptions options)
+        internal Dictionary<Guid, double> ComputeEstimates(List<IQueryTable> nodes, EstimationOptions options)
         {
             var estimates = new Dictionary<Guid, double>();
             if (nodes == null || !nodes.Any()) return estimates;
@@ -54,7 +55,7 @@ namespace JEO3.Generation
                 var tableStats = _statsCatalog.Get(node.Table.TablePath);
 
                 // Determine if moving down the hierarchy (Parent -> Child) or up (Child -> Parent)
-                bool isMovingDown = rel.ReferencedTable == node.Table;
+                bool isMovingDown = rel.ReferencingTable == node.Table;
 
                 double nodeEstimate;
 

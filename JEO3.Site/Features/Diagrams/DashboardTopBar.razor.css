@@ -87,15 +87,6 @@
     user-select: none;
 }
 
-.metric-value-wrapper-2 {
-    font-size: 9.5pt;
-    font-weight: bold;
-    color: var(--rz-primary);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
 .penalty-message {
     word-break: break-all;
     font-weight: 600;
@@ -175,12 +166,12 @@
 }
 
 .info-icon-btn {
-    width: 16px;
-    height: 16px;
+    width: var(--fa-control-icon-size);
+    height: var(--fa-control-icon-size);
     border: none;
     background: transparent;
     cursor: pointer;
-    color: var(--rz-info);
+    color: cornflowerblue !important;
     margin: 0 20px;
     display: inline-flex;
     align-items: center;
@@ -188,8 +179,8 @@
 }
 
 .warning-icon-btn {
-    width: 16px;
-    height: 16px;
+    width: var(--fa-control-icon-size);
+    height: var(--fa-control-icon-size);
     border: none;
     background: transparent;
     cursor: pointer;
@@ -219,22 +210,14 @@
     padding-right: 5px;
 }
 
-.dashboard-config-section-right,
 .dashboard-config-section-right-start {
+    margin-left: auto !important;
     display: flex;
     flex-direction: column;
     gap: 2px;
     font-size: 8pt;
     justify-content: center;
     text-align: right;
-}
-
-.dashboard-config-section-right {
-    margin-left: 20px;
-}
-
-.dashboard-config-section-right-start {
-    margin-left: auto !important;
 }
 
 ::deep .dashboard-config-container {

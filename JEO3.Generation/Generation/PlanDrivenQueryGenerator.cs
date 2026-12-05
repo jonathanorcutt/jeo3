@@ -1,4 +1,6 @@
-﻿using JEO3.Generation.ExecutionPlan;
+﻿using JEO3.Contracts;
+using JEO3.Core;
+using JEO3.Generation.ExecutionPlan;
 using JEO3.Generation.Models;
 using JEO3.Schema;
 
@@ -44,7 +46,7 @@ namespace JEO3.Generation
         }
 
         // Jarvis
-        private void TraverseWide(QueryTable current, int depthRemaining, HashSet<string> sharedBranchPath, QueryTracker tracker, TraversalDirection direction, bool enforceGlobalDedup)
+        private void TraverseWide(IQueryTable current, int depthRemaining, HashSet<string> sharedBranchPath, QueryTracker tracker, TraversalDirection direction, bool enforceGlobalDedup)
         {
             if (tracker.CheckMaxDepthReached(current, direction, depthRemaining)) { return; }
 
@@ -72,7 +74,7 @@ namespace JEO3.Generation
                     return (Relation: rel, Efficiency: plan.Efficiency, Penalty: basePenalty - semanticBonus);
                 })
                 .OrderBy(t => t.Penalty)
-                .ThenBy(t => movingToChild ? t.Relation.ReferencedTable.Rows : t.Relation.ParentTable.Rows)
+                .ThenBy(t => movingToChild ? t.Relation.ReferencingTable.Rows : t.Relation.ParentTable.Rows)
                 .ToList();
 
             foreach (var step in prioritizedSteps)

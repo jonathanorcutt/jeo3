@@ -99,6 +99,7 @@ namespace JEO3.Charts.Monitoring
                         _deadlocks.Add(dl);
                         freshDeadlocks.Add(dl);
                     }
+                    if (freshDeadlocks.Count > 0) _deadlocks.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
                     if (_deadlocks.Count > MaxDeadlocks) _deadlocks.RemoveRange(0, _deadlocks.Count - MaxDeadlocks);
                 }
 

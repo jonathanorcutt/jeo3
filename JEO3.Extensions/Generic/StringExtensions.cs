@@ -103,5 +103,42 @@
             var lines = s.Split(LineBreaks, StringSplitOptions.None).Where(predicate);
             return (trimEntries ? lines.Select(l => l.Trim()) : lines).ToList();
         }
+
+        public static string ToDisplayTable(this string input, char delimiter = ':')
+        {
+            var pairs = input
+                .Split(new[] { "\r\n", "\n", "\r" },
+                    StringSplitOptions.RemoveEmptyEntries)
+                .Select(v => v.Split(delimiter, 2))
+                .Where(v => v.Length == 2)
+                .Select(v => new
+                {
+                    Name = v[0].Trim(),
+                    Value = v[1].Trim()
+                })
+                .ToList();
+
+            if (pairs.Count == 0)
+                return string.Empty;
+
+            var widths = pairs.Select(p =>
+                Math.Max(p.Name.Length, p.Value.Length)).ToArray();
+
+            string Border() =>
+                "+" + string.Join("+", widths.Select(w => new string('-', w + 2))) + "+";
+
+            string Row(IEnumerable<string> values) =>
+                "|" + string.Join("|", values.Select((v, i) =>
+                    " " + v.PadRight(widths[i]) + " ")) + "|";
+
+            return string.Join(Environment.NewLine, new[]
+            {
+                Border(),
+                Row(pairs.Select(p => p.Name)),
+                Border(),
+                Row(pairs.Select(p => p.Value)),
+                Border()
+            });
+        }
     }
 }

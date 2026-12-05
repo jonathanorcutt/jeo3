@@ -9,6 +9,7 @@ namespace JEO3.Charts.Monitoring
     public partial class EGauge : MonitorChartBase
     {
         #region Properties
+        [Parameter] public EventCallback OnClose { get; set; }
         [Parameter] public override string Width { get; set; } = "270px";
         [Parameter] public override string Height { get; set; } = "270px";
         [Parameter] public string Title { get; set; } = "SQL WAIT TIME";
@@ -24,6 +25,17 @@ namespace JEO3.Charts.Monitoring
             UpdateChartData();
             await base.SafeUpdateChartAsync();
         }
+        #endregion
+
+        #region Events
+        private async Task Close()
+        {
+            if (OnClose.HasDelegate)
+            {
+                await OnClose.InvokeAsync();
+            }
+        }
+
         #endregion
 
         #region Updates

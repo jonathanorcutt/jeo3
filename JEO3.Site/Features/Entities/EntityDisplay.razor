@@ -12,7 +12,7 @@
 			<ChildContent>
 				<div class="dashboard-pane-container">
 					<div class="dashboard-pane-body-container-scroll">
-						<ProgressBarGridDrillDown DataTable="@W.Result.Databars?.Tables" ChildDataTable="@W.Result.Databars?.Columns"
+						<ProgressBarGridDrillDown DataTable="@W.Result.Databars?.DrillDownTables" ChildDataTable="@W.Result.Databars?.DrillDownColumns"
 												  OnRowClick="@HandleTableGridDrillDown" OnTableSelectionChanged="@DrillDownTableSelected"
 												  AllowVirtualization="true" PrimaryColumnWidth="260" />
 					</div>
@@ -26,7 +26,7 @@
 			<ChildContent>
 				<div class="dashboard-pane-container">
 					<div class="dashboard-pane-body-container-scroll">
-						<ProgressBarGrid DataTable="@W.Result.Databars?.Tables" PrimaryKeyColumn="PrimaryKeyColumn"
+						<ProgressBarGrid DisplayNameColumnWidth="350" DataTable="@W.Result.Databars?.Tables" PrimaryKeyColumn="PrimaryKeyColumn"
 										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
 										 AllowVirtualization="true" />
 					</div>
@@ -40,7 +40,7 @@
 			<ChildContent>
 				<div class="dashboard-pane-container">
 					<div class="dashboard-pane-body-container-scroll">
-						<ProgressBarGrid DataTable="@W.Result.Databars?.Columns" PrimaryKeyColumn="PrimaryKeyColumn"
+						<ProgressBarGrid DisplayNameColumnWidth="400" DataTable="@W.Result.Databars?.Columns" PrimaryKeyColumn="PrimaryKeyColumn"
 										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
 										 AllowVirtualization="true" />
 					</div>
@@ -94,7 +94,7 @@
 			<ChildContent>
 				<div class="dashboard-pane-container">
 					<div class="dashboard-pane-body-container-scroll">
-						<ProgressBarGrid DataTable="@W.Result.Databars?.Indexes" PrimaryKeyColumn="PrimaryKeyColumn"
+						<ProgressBarGrid DisplayNameColumnWidth="600" DataTable="@W.Result.Databars?.Indexes" PrimaryKeyColumn="PrimaryKeyColumn"
 										 OnRowClick="@(async ((object? a, string? b) row) => { await HandleTableGridDrillDown((row.a, row.b)); })"
 										 AllowVirtualization="true" />
 					</div>

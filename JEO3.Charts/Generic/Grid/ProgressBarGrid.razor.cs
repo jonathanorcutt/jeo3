@@ -1,7 +1,4 @@
 using System.Data;
-using System.Runtime.Intrinsics.Arm;
-using System.Text;
-using System.Xml.Linq;
 using Microsoft.AspNetCore.Components;
 using Radzen;
 
@@ -36,7 +33,7 @@ namespace JEO3.Charts
         private IEnumerable<IDictionary<string, object>>? _gridData;
         private Dictionary<string, (double Min, double Max)> _columnMinMaxCache = new();
         private DataTable? _lastDataTable;
-
+        private IDictionary<string, object>? _selectedRow;
         private bool _isDisposed;
 
         #endregion
@@ -75,11 +72,44 @@ namespace JEO3.Charts
                 _columnMinMaxCache.Clear();
             }
         }
-
         public void Dispose()
         {
             if (_isDisposed) return;
             _isDisposed = true;
+        }
+        #endregion
+
+        #region Events
+        private async Task OnRowSelect(IDictionary<string, object> row)
+        {
+            _selectedRow = row;
+
+            var id = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+                     row.TryGetValue(PrimaryKeyColumn, out var value)
+                ? value?.ToString() ?? string.Empty
+                : string.Empty;
+
+            var name = !string.IsNullOrEmpty(DisplayNameColumn) &&
+                       row.TryGetValue(DisplayNameColumn, out var displayValue)
+                ? displayValue?.ToString() ?? string.Empty
+                : string.Empty;
+
+            if (OnRowClick.HasDelegate)
+            {
+                await OnRowClick.InvokeAsync((id, name));
+            }
+        }
+
+        private void OnRowRender(RowRenderEventArgs<IDictionary<string, object>> args)
+        {
+            if (_selectedRow != null &&
+                !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+                args.Data.TryGetValue(PrimaryKeyColumn, out var selectedId) &&
+                _selectedRow.TryGetValue(PrimaryKeyColumn, out var currentId) &&
+                Equals(selectedId, currentId))
+            {
+                args.Attributes["class"] = "jeo-grid-row-selected";
+            }
         }
         #endregion
 
@@ -94,7 +124,6 @@ namespace JEO3.Charts
                 _columnMinMaxCache[col.ColumnName] = GetColumnMinMax(DataTable, col.ColumnName);
             }
         }
-
         private async Task RowDisplayNameClick(object? id, string? name)
         {
             if (OnRowClick.HasDelegate)

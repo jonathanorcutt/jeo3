@@ -6,24 +6,26 @@
 
 @namespace JEO3.Site.Dashboard
 
-
-<ProgressBarGrid DataTable="@W.Result.Databars?.Triggers" PrimaryKeyColumn="PrimaryKeyColumn"
-				 OnRowClick="@(async ((object? a, string? b) row) => {  await updateTriggersQuery((row.a, row.b)); })"
-				 AllowVirtualization="true" />
-
-<div class="dashboard-query-editor-container" style="min-height:300px">
-
-	<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }">
-		<GenericEditor @ref="@queryEditorTriggers" Title="Trigger SQL Text" DefaultText="Select a trigger" DefaultLanguage="MonacoLanguageType.SQL"></GenericEditor>
-	</div>
-
-</div>
+<RadzenSplitter Style="height:100%; width:100%;" Orientation="Orientation.Vertical">
+	<RadzenSplitterPane Size="50%" Collapsible="true">
+		<ProgressBarGrid DisplayNameColumnWidth="400" DataTable="@W.Result.Databars?.Triggers" PrimaryKeyColumn="PrimaryKeyColumn"
+						 OnRowClick="@(async ((object? a, string? b) row) => {  await updateTriggersQuery((row.a, row.b)); })"
+						 AllowVirtualization="true" />
+	</RadzenSplitterPane>
+	<RadzenSplitterPane Collapsible="true" Size="50%">
+		<div class="dashboard-query-editor-container" style="min-height:360px">
+			<div class="grid-query-editor" oncontextmenu="return false;" onpointerup="if(event.button === 2) { this.releasePointerCapture(event.pointerId); }">
+				<GenericEditor @ref="@queryEditorTriggers" Height="100%" Title="Trigger SQL Text" DefaultText="Select a trigger" DefaultLanguage="MonacoLanguageType.SQL"></GenericEditor>
+			</div>
+		</div>
+	</RadzenSplitterPane>
+</RadzenSplitter>
 
 
 @code {
 	private GenericEditor queryEditorTriggers;
 
-	async Task updateTriggersQuery((object? a, object? b) x)
+	private async Task updateTriggersQuery((object? a, object? b) x)
 	{
 		if (queryEditorTriggers == null) { return; }
 		var func = W.Context.Triggers.FirstOrDefault(v => x.b.ToString().EndsWith(v.Name));

@@ -307,7 +307,7 @@ namespace JEO3.Generation.Diagnostics
         {
             foreach (var graphTable in context.Tables)
             {
-                if (graphTable.ParentRelations?.Any() == false && graphTable.ChildRelations?.Any() == false && !context.Relations.Any(r => r.ParentTable?.ObjectId == graphTable.ObjectId || r.ReferencedTable?.ObjectId == graphTable.ObjectId))
+                if (graphTable.ParentRelations?.Any() == false && graphTable.ChildRelations?.Any() == false && !context.Relations.Any(r => r.ParentTable?.ObjectId == graphTable.ObjectId || r.ReferencingTable?.ObjectId == graphTable.ObjectId))
                 {
                     yield return Finding("GRAPH", SchemaFindingSeverity.Info, "Isolated Node", $"Graph Node '{graphTable.Name}' has no detected edges connected to it.", 1, null, graphTable);
                 }
@@ -415,7 +415,7 @@ namespace JEO3.Generation.Diagnostics
             }
 
             var duplicateTargets = relations
-            .GroupBy(x => x.ReferencedTable.ObjectId)
+            .GroupBy(x => x.ReferencingTable.ObjectId)
             .Where(x => x.Count() > 1)
             .ToList();
 

@@ -9,16 +9,19 @@
 
 <div class="dashboard-pane-container">
 	<div class="dashboard-pane-body-container-scroll">
-		<ProgressBarGridTable DataTable="@_table" PrimaryKeyColumn="PrimaryKeyColumn"
-						 OnRowClick="@(async ((object? a, string? b) row) => {  })"
-						 AllowVirtualization="true"
-						 ColumnsToForcePlainText="@_columnsToForcePlainText" />
+		<ProgressBarGridTable DisplayNameColumnWidth="@DisplayNameColumnWidth" DataTable="@_table" PrimaryKeyColumn="PrimaryKeyColumn"
+							  OnRowClick="@(async ((object? a, string? b) row) => {  })"
+							  AllowVirtualization="true"
+							  ColumnsToForcePlainText="@_columnsToForcePlainText" />
 	</div>
 </div>
 
 @code
 {
+	#region Properties
 	[Parameter] public WmiDataType WmiType { get; set; }
+	[Parameter] public int DisplayNameColumnWidth { get; set; }
+	[Parameter] public bool IncludeTotal { get; set; } = false;
 	private Dictionary<string, List<object>> Data
 	{
 		get
@@ -55,7 +58,10 @@
 	}
 	private DataTable _table;
 	private List<string> _columnsToForcePlainText { get; set; } = new List<string>();
+	private const string TotalName = "_Total";
+	#endregion
 
+	#region Intiialization
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
 		if (firstRender)
@@ -63,8 +69,9 @@
 			await NotifyRefreshed();
 		}
 	}
+	#endregion
 
-
+	#region Refresh
 	protected override async Task NotifyRefreshed()
 	{
 		static double MiB(double bytes) =>
@@ -80,15 +87,16 @@
 					{
 						PrimaryKeyColumn = v.Name,
 						v.Name,
-						v.ActiveTransactions,
 						DataFilesMB = MiB(v.DataFilesSizeKB * 1024d),
 						LogFilesMB = MiB(v.LogFilesSizeKB * 1024d),
 						LogFilesUsedMB = MiB(v.LogFilesUsedSizeKB * 1024d),
-						v.LogCacheHitRatio,
+						// v.LogCacheHitRatio,
 						v.PercentLogUsed,
+						v.ActiveTransactions,
 						v.WriteTransactionsPersec,
 						v.TransactionsPersec
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.OrderByDescending(v => v.DataFilesMB)
 					.ToDataTable();
 				break;
@@ -104,6 +112,7 @@
 						v.NumberofFiltersPersec,
 						v.NumberofFinallysPersec
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.OrderByDescending(v => v.NumberofExcepsThrown)
 					.ToDataTable();
 				break;
@@ -114,14 +123,21 @@
 					{
 						PrimaryKeyColumn = v.Name,
 						v.Name,
-						v.AverageWaitTimems,
-						v.AverageWaitTimems_Base,
+						// v.AverageWaitTimems,
+						// v.AverageWaitTimems_Base,
+						v.AverageWaitTime,
+						v.AverageWaitTimeBase,
 						v.LockRequestsPersec,
 						v.LockTimeoutsPersec,
 						v.LockWaitsPersec,
-						v.LockWaitTimems
+						v.NumberofDeadlocksPersec,
+						v.NumberofTimeoutsPersec,
+						v.NumberofLockConversionsPersec,
+						v.TotalNumberofDeadlocks,
+						// v.LockWaitTimems
 					})
-					.OrderByDescending(v => v.AverageWaitTimems)
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
+					.OrderByDescending(v => v.AverageWaitTime)
 					.ToDataTable();
 				break;
 
@@ -141,6 +157,7 @@
 						v.NumberGen2Collections,
 						v.NumberInducedGC
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.OrderByDescending(v => v.TotalCommittedMB)
 					.ToDataTable();
 				break;
@@ -151,12 +168,12 @@
 					{
 						PrimaryKeyColumn = v.Name,
 						v.Name,
-						v.QueryStoreCPUusage,
-						v.QueryStorelogicalreads,
-						v.QueryStorelogicalwrites,
-						v.QueryStorephysicalreads
+						v.ActualState,
+						v.State,
+						v.SpaceUsedMB
 					})
-					.OrderByDescending(v => v.QueryStoreCPUusage)
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
+					.OrderByDescending(v => v.ActualState)
 					.ToDataTable();
 				break;
 
@@ -169,14 +186,15 @@
 						ReceivedMB = MiB(v.BytesReceivedPersec),
 						SentMB = MiB(v.BytesSentPersec),
 						TotalMB = MiB(v.BytesTotalPersec),
-						TotalReceivedMB = MiB(v.TotalBytesReceived),
-						TotalSentMB = MiB(v.TotalBytesSent),
-						TotalTransferredMB = MiB(v.TotalBytesTransferred),
+						TotalFilesReceived = v.TotalFilesReceived,
+						TotalFilesSent = v.TotalFilesSent,
+						TotalFilesTransferred = v.TotalFilesTransferred,
 						v.PostRequestsPersec,
 						v.GetRequestsPersec,
 						v.TotalPostRequests,
 						v.TotalGetRequests,
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.OrderByDescending(v => v.TotalMB)
 					.ToDataTable();
 				break;
@@ -187,33 +205,38 @@
 					{
 						PrimaryKeyColumn = v.IDProcess,
 						v.Name,
-						v.IDProcess,
-						v.CreatingProcessID,
-						v.HandleCount,
-						v.ThreadCount,
+						// v.IDProcess,
+						// v.CreatingProcessID,
 						WorkingSetMB = MiB(v.WorkingSet),
 						WorkingSetPeakMB = MiB(v.WorkingSetPeak),
 						PrivateMB = MiB(v.PrivateBytes),
 						PageFileMB = MiB(v.PageFileBytes),
 						PageFilePeakMB = MiB(v.PageFileBytesPeak),
+						IOMBPerSec = MiB(v.IODataBytesPersec),
+						Handles = v.HandleCount,
+						Threads = v.ThreadCount,
 						// VirtualMB = MiB(v.VirtualBytes),
 						// VirtualPeakMB = MiB(v.VirtualBytesPeak),
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.OrderByDescending(v => v.WorkingSetMB)
 					.ToDataTable();
 				_columnsToForcePlainText = new List<string>() { "IDProcess", "CreatingProcessID" };
 				break;
 			case WmiDataType.Processor:
-				_table = tbl.ToList<WmiProcessorRow>().Select(v => new
-				{
-					PrimaryKeyColumn = v.Name,
-					v.Name,
-					v.PercentProcessorTime,
-					v.PercentUserTime,
-					v.PercentInterruptTime,
-					v.PercentPrivilegedTime,
-					v.InterruptsPersec
-				}).OrderByDescending(v => v.PercentProcessorTime).ToDataTable();
+				_table = tbl.ToList<WmiProcessorRow>()
+					.Select(v => new
+					{
+						PrimaryKeyColumn = v.Name,
+						v.Name,
+						v.PercentProcessorTime,
+						v.PercentUserTime,
+						v.PercentInterruptTime,
+						v.PercentPrivilegedTime,
+						v.InterruptsPersec
+					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
+					.OrderByDescending(v => v.PercentProcessorTime).ToDataTable();
 				break;
 
 			case WmiDataType.SystemMemory:
@@ -226,14 +249,15 @@
 						CacheMB = MiB(v.CacheBytes),
 						CachePeakMB = MiB(v.CacheBytesPeak),
 						CommittedMB = MiB(v.CommittedBytes),
-						FreeAndZeroPageListMB = MiB(v.FreeAndZeroPageListBytes),
-						ModifiedPageListMB = MiB(v.ModifiedPageListBytes),
+						// FreeAndZeroPageListMB = MiB(v.FreeAndZeroPageListBytes),
+						// ModifiedPageListMB = MiB(v.ModifiedPageListBytes),
 						PoolNonpagedMB = MiB(v.PoolNonpagedBytes),
 						PoolPagedMB = MiB(v.PoolPagedBytes),
 						CacheResidentMB = MiB(v.SystemCacheResidentBytes),
 						CodeResidentMB = MiB(v.SystemCodeResidentBytes),
 						DriverResidentMB = MiB(v.SystemDriverResidentBytes)
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.ToDataTable();
 				break;
 
@@ -243,15 +267,19 @@
 					{
 						PrimaryKeyColumn = v.Name,
 						v.Name,
-						DiskMB = MiB(v.DiskBytesPerSec),
-						ReadMB = MiB(v.DiskReadBytesPerSec),
-						WriteMB = MiB(v.DiskWriteBytesPerSec),
-						v.DiskReadsPerSec,
-						v.DiskWritesPerSec,
+						v.DiskReadsPersec,
+						v.DiskWritesPersec,
+						v.DiskTransfersPersec,
+						// DiskMB = MiB(v.DiskBytesPerSec),
+						// ReadMB = MiB(v.DiskReadBytesPerSec),
+						// WriteMB = MiB(v.DiskWriteBytesPerSec),
+						// v.DiskReadsPerSec,
+						// v.DiskWritesPerSec,
 						v.CurrentDiskQueueLength,
 						v.SplitIOPerSec
 					})
-					.OrderByDescending(v => v.DiskMB)
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
+					.OrderByDescending(v => v.DiskReadsPersec)
 					.ToDataTable();
 				break;
 
@@ -272,16 +300,17 @@
 						v.PacketsReceivedPersec,
 						v.PacketsSentPersec
 					})
+					.Where(v => IncludeTotal ? true : v.Name != TotalName)
 					.OrderByDescending(v => v.TotalMB)
 					.ToDataTable();
 				break;
 
 			case WmiDataType.System:
 				_table = tbl.ToList<WmiSystemRow>()
-					.Select(v => new
+					.Select((v, i) => new
 					{
-						PrimaryKeyColumn = v.Name,
-						v.Name,
+						PrimaryKeyColumn = (i + 1),
+						Name = (i + 1),
 						v.Processes,
 						v.Threads,
 						v.ProcessorQueueLength,
@@ -294,7 +323,9 @@
 
 		await InvokeAsync(StateHasChanged);
 	}
+	#endregion
 
+	#region Conversion	
 	public static DataTable ConvertToDataTable(Dictionary<string, List<object>> dict)
 	{
 		DataTable dt = new DataTable();
@@ -332,4 +363,5 @@
 
 		return dt;
 	}
+	#endregion
 }

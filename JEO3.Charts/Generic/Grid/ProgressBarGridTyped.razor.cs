@@ -69,11 +69,11 @@ namespace JEO3.Charts
         private TItem? _selectedRow;
         #endregion
 
+        #region Initialization
         protected override void OnInitialized()
         {
             _columns = BuildColumnMetadata();
         }
-
         protected override void OnParametersSet()
         {
             if (ReferenceEquals(Data, _lastData)) return;
@@ -96,7 +96,10 @@ namespace JEO3.Charts
                 _columnMinMaxCache.Clear();
             }
         }
+        #endregion
 
+
+        #region Functions
         private static IReadOnlyList<ColumnMeta> BuildColumnMetadata()
         {
             var itemType = typeof(TItem);
@@ -127,7 +130,6 @@ namespace JEO3.Charts
 
             return list;
         }
-
         private void BuildColumnMinMaxCache()
         {
             _columnMinMaxCache.Clear();
@@ -152,7 +154,6 @@ namespace JEO3.Charts
                 _columnMinMaxCache[col.Name] = found ? (min, max) : (0, 100);
             }
         }
-
         protected async Task HandleRowClick(DataGridRowMouseEventArgs<TItem> args)
         {
             if (!AllowRowSelect || args.Data == null) return;
@@ -184,7 +185,6 @@ namespace JEO3.Charts
                 await OnRowClick.InvokeAsync((id, name));
             }
         }
-
         protected void HandleRowRender(RowRenderEventArgs<TItem> args)
         {
             if (_selectedRow != null && EqualityComparer<TItem>.Default.Equals(args.Data, _selectedRow))
@@ -194,26 +194,22 @@ namespace JEO3.Charts
                     : "selected";
             }
         }
-
         protected string GetColumnTitle(string colName)
         {
             return ColumnHeaderAliases.TryGetValue(colName, out var alias) ? alias : colName;
         }
-
         protected bool IsColumnVisible(string colName)
         {
             bool isPrimaryKey = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
                                 colName.Equals(PrimaryKeyColumn, StringComparison.OrdinalIgnoreCase);
             return !isPrimaryKey && !HiddenColumns.Contains(colName);
         }
-
         protected string FormatNumericValue(string colName, double value)
         {
             if (!FormatValueString) return value.ToString();
             var format = ColumnNumberFormats.TryGetValue(colName, out var customFormat) ? customFormat : NumberFormat;
             return value.ToString(format);
         }
-
         protected double CalculatePercentage(string colName, double value)
         {
             var (min, max) = ColumnMinMaxOverrides.TryGetValue(colName, out var customRange)
@@ -226,13 +222,11 @@ namespace JEO3.Charts
             double pct = ((value - effectiveMin) / (max - effectiveMin)) * 100.0;
             return Math.Clamp(pct, 0, 100);
         }
-
         protected string GetColumnColor(string colName, int index, int totalColumns)
         {
             if (ColorSelector != null) return ColorSelector(colName, index, totalColumns);
             return GetDynamicRainbowColor(index, totalColumns);
         }
-
         private static string GetDynamicRainbowColor(int index, int totalColumns)
         {
             if (totalColumns <= 1) return "hsl(0, 75%, 50%)";
@@ -253,5 +247,6 @@ namespace JEO3.Charts
             if (value is ulong ul) { result = ul; return true; }
             return double.TryParse(value.ToString(), out result);
         }
+        #endregion
     }
 }

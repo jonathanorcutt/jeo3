@@ -74,6 +74,18 @@
 					   @bind:event="oninput"
 					   @bind:after="SetRoundnessAsync"
 					   disabled="@(!_roundedEnabled)" />
+
+				<span class="control-divider"></span>
+				<span>Lighting</span>
+				<button class="@ToggleClass(_lighting == "studio")" @onclick="ToggleLightingAsync">@(_lighting == "studio" ? "Studio" : "Basic")</button>
+					
+				<span class="control-divider"></span>
+				<span>Repulsion</span>
+				<input type="range" min="0.2" max="3" step="0.1" @bind="_repulsion" @bind:event="oninput" @bind:after="SetRepulsionAsync" />
+
+				<span class="control-divider"></span>
+				<span>Faces</span>
+				<button class="@ToggleClass(_facesEnabled)" @onclick="ToggleFacesAsync">@(_facesEnabled ? "On" : "Off")</button>
 			</div>
 			@if (_rendered)
 			{
@@ -103,8 +115,10 @@
 	// Options
 	private bool _splineEnabled = false;
 	private bool _roundedEnabled = true;
-	private double _roundness = 0.875;
-	public bool IsPaused { get; private set; } = false;
+	private double _roundness = 0.35;
+	private string _lighting = "studio";
+	private double _repulsion = 0.5;
+	private bool _facesEnabled = true;
 
 	private ElementReference graphPaneDiv;
 	private readonly string _containerId = $"chart-query-cube-tree-3d2-{Guid.NewGuid():N}";
@@ -167,35 +181,88 @@
 
 		_lastTracker = Tracker;
 
+		var tableCount = W.Context.Tables.Count;
+		var rows = W.Result.Databars.Results.Select(r => new { Result = r, Tracked = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet(), Executed = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet() }).ToList();
+		var popularity = rows.SelectMany(x => x.Tracked).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+		var bySchema = rows.ToLookup(x => x.Result.Tracker.Root.Table.SchemaName);
+		var stats = W.Context.Tables.Join(rows, t => t.ObjectId, x => x.Result.Tracker.Root.TableObjectId, (t, x) =>
+		{
+			var r = x.Result;
+			var rSchema = bySchema[t.SchemaName].ToList();
+			var oSchema = rSchema.Count(s => s.Executed.Contains((int)t.ObjectId));
+			return new
+			{
+				ObjectId  = t.ObjectId,
+				SchemaName = t.SchemaName,
+				Name = t.Name,
+				MaxDepth = r.Metrics.MaxTraversalDepth,
+				AvgDepth = Math.Round(r.Metrics.AverageTraversalDepth, 2),
+				JoinCount = r.Metrics.JoinCount,
+				Popularity = popularity[(int)t.ObjectId],
+				Schemas = r.Tracker.Nodes.Select(v => v.Table.SchemaName).Distinct().Count(),
+				SchemaPopularity = oSchema,
+				SchemaCoverage = Math.Round((double)oSchema / rSchema.Count * 100, 1),
+				// Score = Math.Round(r.Metrics.Score.ConfidenceScore, 2),
+				// PkDataTypes = r.Tracker.Nodes.SelectMany(v => v.Table.Columns.Where(c => c.IsPrimaryKey)).Select(c => c.DataType).Distinct().Count(),
+				// JoinPct = Math.Round((double)(r.Metrics.JoinCount + 1) / tableCount * 100, 1),
+				// SchemaTables = rSchema.Count,
+			};
+		}).OrderByDescending(v => v.JoinCount).ToList();
+
 		// Include the root explicitly. Nodes may or may not include it.
-		var nodes = Tracker.Nodes.Prepend(Tracker.Root).Where(n => n != null).DistinctBy(n => n.Id).ToList();
+		var nodes = Tracker.Nodes.Prepend(Tracker.Root)
+			.Where(n => n != null)
+			.DistinctBy(n => n.Id)
+			.Join(stats, n => n.TableObjectId, s => s.ObjectId, (n, s) => new
+			{
+				Node = n,
+				Stat = s
+			}).ToList();
+
+		// One kept node per table; if a table somehow has several, the shallowest wins.
+		var byTable = nodes.GroupBy(v => v.Node.TableObjectId).ToDictionary(g => g.Key, g => g.OrderBy(v => v.Node.Depth).First().Node.Id);
+
+		// Resolve parents by the parent's TABLE, not the parent's instance. Unresolvable parents fall back to the root.
+		var parentOf = nodes.ToDictionary(v => v.Node.Id, v => v.Node.Id == Tracker.Root.Id ? (Guid?)null : v.Node.Parent != null && byTable.TryGetValue(v.Node.Parent.TableObjectId, out var pid) && pid != v.Node.Id ? pid : Tracker.Root.Id);
+
+		int DepthOf(Guid id) { var d = 0; for (var p = parentOf[id]; p != null && d < 64; p = parentOf[p.Value]) d++; return d; }
 
 		var payload = nodes.Select(node => new
 		{
-			id = node.Id.ToString("N"),
-			parentId = node.Parent?.Id.ToString("N"),
-			schemaName = node.Table?.SchemaName ?? "",
-			tableName = node.Table?.Name ?? "",
-			depth = node.Depth,
-			direction = node.Direction.ToString(),
-			requiresLeftJoin = node.RequiresLeftJoin,
-			isRoot = node.Id == Tracker.Root.Id
+			id = node.Node.Id.ToString("N"),
+			parentId = parentOf[node.Node.Id]?.ToString("N"),
+			schemaName = node.Node.Table?.SchemaName ?? "",
+			tableName = node.Node.Table?.Name ?? "",
+			depth = DepthOf(node.Node.Id),
+			direction = node.Node.Direction.ToString(),
+			requiresLeftJoin = node.Node.RequiresLeftJoin,
+			isRoot = node.Node.Id == Tracker.Root.Id,
+			// New
+			columns = node.Node.Table.Columns.Select(v => new { n = v.Name, t = v.DataType, pk = v.IsPrimaryKey, fk = v.IsForeignKey }).ToList(),
+			columnCount = node.Node.Table.Columns.Count,
+			indexes = node.Node.Table.Indexes.Count,
+			fks = node.Node.Table.ForeignKeys.Count,
+			refFks = node.Node.Table.ReferencedByForeignKeys.Count,
+			alias = node.Node.Alias,
+			maxDepth = node.Stat.MaxDepth,					// Maximum traversal depth
+			avgDepth = Math.Round(node.Stat.AvgDepth, 2),	// Average traversal depth
+			popularity = node.Stat.Popularity,              // # Tables out of all db tables referencing this table in their query generation
+			schemaPopularity = node.Stat.SchemaPopularity,	// # Tables within own schema referencing this table in their query generation
+			schemaCoverage = node.Stat.SchemaCoverage,      // % of tables within own schema referencing this table in their query generation
+			joinCount = node.Stat.JoinCount                 // Linear Unique Table Traversal Count from Query Generation
 		}).ToList();
 
 		try
 		{
 			_rendered = true;
 			StateHasChanged();
-			await _module.InvokeVoidAsync(
-				"renderQueryCubeTree",
-				_containerId,
-				payload,
-				_self,
-				_colorMode);
+			await _module.InvokeVoidAsync("renderQueryCubeTree", _containerId, payload, _self, _colorMode, BuildOptions());
 		}
 		catch (JSException ex) { Console.Error.WriteLine($"CubeTables3D JS error: {ex.Message}"); }
 		catch (Exception ex) { Console.Error.WriteLine($"CubeTables3D render failed: {ex}"); }
 	}
+
+	private object BuildOptions() => new { spline = _splineEnabled, rounded = _roundedEnabled, roundness = _roundness, lighting = _lighting, repulsion = _repulsion, faces = _facesEnabled };
 
 	#endregion
 
@@ -203,7 +270,6 @@
 
 	public async Task DestroyGraph()
 	{
-		IsPaused = true;
 		Trace.WriteLine($"Destroying 3d graph {_containerId}");
 		if (_module != null)
 		{
@@ -218,6 +284,12 @@
 		var table = Tracker?.Nodes.Prepend(Tracker.Root).FirstOrDefault(n => n?.Table != null && n.Table.SchemaName == schemaName && n.Table.Name == tableName)?.Table;
 		if (table != null) await OnTableClicked.InvokeAsync(table);
 	}
+
+	private async Task ToggleLightingAsync() { _lighting = _lighting == "studio" ? "basic" : "studio"; if (_module != null) await _module.InvokeVoidAsync("setCubeGraphLighting", _containerId, _lighting); }
+	
+	private async Task SetRepulsionAsync() { if (_module != null) await _module.InvokeVoidAsync("setCubeGraphRepulsion", _containerId, _repulsion); }
+	
+	private async Task ToggleFacesAsync() { _facesEnabled = !_facesEnabled; if (_module != null) await _module.InvokeVoidAsync("setCubeGraphFaces", _containerId, _facesEnabled); }
 
 	#endregion
 
@@ -246,16 +318,18 @@
 	{
 		_splineEnabled = !_splineEnabled;
 
-		if (_module != null)
+		if (_module != null){
 			await _module.InvokeVoidAsync("setCubeGraphSpline", _containerId, _splineEnabled);
+		}
 	}
 
 	private async Task ToggleRoundedAsync()
 	{
 		_roundedEnabled = !_roundedEnabled;
 
-		if (_module != null)
+		if (_module != null){
 			await _module.InvokeVoidAsync("setCubeGraphRounded", _containerId, _roundedEnabled);
+		}
 	}
 
 	private async Task SetRoundnessAsync()

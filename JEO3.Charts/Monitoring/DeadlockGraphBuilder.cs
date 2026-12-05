@@ -64,7 +64,7 @@ namespace JEO3.Charts.Monitoring
             nodes.AddRange(resources.Select(r => new { id = r.Id, name = $"{ShortName(r.Obj)}\n{r.Index}\n{r.Kind} · {r.Mode}", category = 2, symbol = "roundRect", symbolSize = new[] { 250, 66 }, x = position[r.Id].X, y = position[r.Id].Y, tip = $"<b>{Enc(r.Kind)}</b> {Enc(r.Obj)}<br/>{Enc(r.Index)}" }));
 
             var ownsColor = Hex(theme.SeriesPrimary);
-            var waitsColor = Hex(theme.CriticalRed);
+            var waitsColor = Hex(theme.SeriesSecondary);
             var links = resources.SelectMany(r => r.Owners.Select(o => (object)new { source = r.Id, target = o.Id, label = $"owns · {o.Mode}", lineStyle = new { color = ownsColor } }).Concat(r.Waiters.Select(w => (object)new { source = w.Id, target = r.Id, label = $"waits · {w.Mode}", lineStyle = new { color = waitsColor } }))).ToList();
 
             return (nodes, links);

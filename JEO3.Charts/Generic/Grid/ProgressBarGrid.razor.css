@@ -28,9 +28,39 @@
 
 
 /* Highlights the full cell when hovering over the link inside it */
-tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
+/*tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     background-color: rgba(0, 100, 255, 0.8) !important;
+}*/
+
+/* Full-row hover highlight */
+/*::deep .jeo-grid .rz-data-row:hover > td {
+    background-color: var(--jeo-primary) !important;
+}*/
+
+    /* Keep the row highlight consistent across all cells */
+    /*.jeo-grid .rz-data-row:hover > td .cell-text-standard,
+    .jeo-grid .rz-data-row:hover > td .cell-text-numeric,
+    .jeo-grid .rz-data-row:hover > td .link-bold-pointer {
+        color: inherit;
+    }*/
+::deep tr:hover {
+    cursor: pointer;
 }
+
+::deep .jeo-grid td {
+    padding: 0px 0px 0px 0px !important;
+}
+::deep .jeo-grid td span {
+    padding: 1px 1px 0px 3px !important;
+}
+::deep .jeo-grid .jeo-grid-row-selected > td {
+    background-color: var(--jeo-primary) !important;
+    padding: 0px 0px 0px 0px !important;
+}
+
+    ::deep .jeo-grid .jeo-grid-row-selected > td:first-child {
+        box-shadow: inset 3px 0 0 rgba(0, 130, 255, 1);
+    }
 
 .full-height-width {
     height: 100%;

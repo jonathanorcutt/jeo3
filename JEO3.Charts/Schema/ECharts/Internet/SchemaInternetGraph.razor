@@ -1,0 +1,149 @@
+﻿@namespace JEO3.Charts.Schema
+@using Microsoft.JSInterop
+@inherits EChartBase
+
+<div id="@_containerId" class="schema-internet-graph"
+     style="width: @(Width); height: @(Height); position:absolute;">
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Database Schema — Large Internet";
+    [Parameter] public IEnumerable<JEO3.Schema.ITable> Tables { get; set; } = [];
+
+    private readonly string _containerId = $"chart-schema-internet-{Guid.NewGuid():N}";
+
+    protected override string? ContainerId => _containerId;
+    protected override string JavascriptFilePath { get; set; } = "./js/echarts/charts2d.js";
+
+    private IJSObjectReference? _module;
+
+    public SchemaInternetGraph() { Height = "100%"; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (!firstRender || IsDisposed)
+            return;
+
+        try
+        {
+            _module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                "import", JavascriptFilePath);
+
+            await BuildSchemaGraphAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"SchemaInternetGraph initialization failed: {ex}");
+        }
+    }
+
+    private async Task BuildSchemaGraphAsync()
+    {
+        if (IsDisposed || _module == null || Tables == null)
+            return;
+
+        var tables = Tables
+            .Where(t => t != null && !string.IsNullOrWhiteSpace(t.TablePath))
+            .ToList();
+
+        if (tables.Count == 0)
+            return;
+
+        var tableIds = tables
+            .Select(t => (long)t.ObjectId)
+            .ToHashSet();
+
+        var nodesPayload = tables.Select(table => new
+        {
+            id = table.ObjectId.ToString(),
+            name = table.TablePath,
+            rows = table.Rows ?? 0,
+            totalSpaceKB = table.TotalSpaceKB,
+            foreignKeyCount = table.ForeignKeys?.Count ?? 0,
+            isView = table.IsView,
+            isSystemObject = table.IsSystemObject
+        }).ToList();
+
+        var linksPayload = new List<object>();
+        var seenRelationships = new HashSet<string>();
+
+        foreach (var table in tables)
+        {
+            if (table.ForeignKeys == null)
+                continue;
+
+            foreach (var fk in table.ForeignKeys)
+            {
+                if (fk.ParentObjectId is not long referencedId)
+                    continue;
+
+                if (!tableIds.Contains(referencedId))
+                    continue;
+
+                var sourceId = table.ObjectId.ToString();
+                var targetId = referencedId.ToString();
+
+                var relationshipKey = fk.RelationId?.ToString()
+                    ?? $"{sourceId}:{targetId}:{fk.KeyName}";
+
+                if (!seenRelationships.Add(relationshipKey))
+                    continue;
+
+                linksPayload.Add(new
+                {
+                    source = sourceId,
+                    target = targetId,
+                    name = fk.KeyName,
+                    isDisabled = fk.IsDisabled,
+                    isComposite = fk.IsComposite
+                });
+            }
+        }
+
+        try
+        {
+            await _module.InvokeVoidAsync(
+                "renderSchemaInternetGraph",
+                _containerId,
+                Title,
+                nodesPayload,
+                linksPayload);
+        }
+        catch (JSException ex)
+        {
+            Console.Error.WriteLine($"SchemaInternetGraph JS error: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"SchemaInternetGraph render failed: {ex}");
+        }
+    }
+
+    protected override async ValueTask OnDisposeAsync()
+    {
+        if (_module == null)
+            return;
+
+        try
+        {
+            await _module.InvokeVoidAsync("disposeSchemaInternetGraph", _containerId);
+        }
+        catch
+        {
+            // JS runtime may already be unavailable during circuit shutdown.
+        }
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch
+        {
+            // Ignore module disposal during shutdown.
+        }
+
+        _module = null;
+    }
+}

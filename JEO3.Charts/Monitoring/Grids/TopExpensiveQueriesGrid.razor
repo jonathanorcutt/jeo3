@@ -12,7 +12,8 @@
 	}
 	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
 		<div class="dashboard-pane-body-container-scroll">
-			<ProgressBarGrid DataTable="@queriesTable" PrimaryKeyColumn="PrimaryKeyColumn"
+			<ProgressBarGrid DataTable="@queriesTable"
+							 PrimaryKeyColumn="PrimaryKeyColumn"
 							 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
 							 AllowVirtualization="true"
 							 DisplayNameColumnWidth="100" />
@@ -20,9 +21,8 @@
 	</div>
 </div>
 
-@code {
-
-
+@code {	
+	#region Properties
 	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnSelectionChanged { get; set; }
 	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnDataChanged { get; set; }
 	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
@@ -31,7 +31,35 @@
 	private ITopExpensiveQueryRow selectedQueryRow { get; set; }
 	private DataTable queriesTable;
 	private bool hasSetDefault = false;
+	#endregion
 
+	#region Intiialization
+
+
+	private async Task PopulateTable()
+	{
+		const int substrLength = 50;
+		queriesTable = Queries.Select((v, i) => new
+		{
+			PrimaryKeyColumn = i,
+			Name = "Top Query #" + (i + 1),
+			LastExecution = v.LastExecutionTime.ToShortTimeString(),
+			Database = v.DatabaseName,
+			QueryText = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
+			AvgSec = Math.Round(v.AvgElapsedMs / 1000, 1),
+			MaxSec = Math.Round(v.MaxElapsedMs / 1000, 1),
+			TotalSec = Math.Round(v.TotalElapsedMs / 1000, 1),
+			Executions = v.ExecutionCount,
+			TotalCpuSec = Math.Round(v.TotalCpuMs / 1000, 0),
+			TotalLogWrites = Math.Round((decimal)v.TotalLogicalWrites, 0),
+			TotalLogReads = Math.Round((decimal)v.TotalLogicalReads, 0),
+			Impact = Math.Round(v.QueryImpact, 1),
+		}).OrderByDescending(v => v.AvgSec).ToDataTable();
+	}
+
+	#endregion
+
+	#region Updates
 	protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
 	{
 		if (initial.TopExpensiveQueries != null)
@@ -44,7 +72,10 @@
 			{
 				hasSetDefault = true;
 				selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
-				await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
+				if (OnDataChanged.HasDelegate)
+				{
+					await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
+				}
 			}
 
 			_ = InvokeAsync(StateHasChanged);
@@ -67,28 +98,9 @@
 			_ = InvokeAsync(StateHasChanged);
 		}
 	}
+	#endregion
 
-	private async Task PopulateTable()
-	{
-		const int substrLength = 50;
-		queriesTable = Queries.Select((v, i) => new
-		{
-			PrimaryKeyColumn = i,
-			Name = "Top Query #" + (i + 1),
-			LastExecution = v.LastExecutionTime,
-			Database = v.DatabaseName,
-			Query = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
-			AvgElapsedMs = Math.Round(v.AvgElapsedMs, 2),
-			MaxElapsedMs = Math.Round(v.MaxElapsedMs, 2),
-			TotalElapsedMs = Math.Round(v.TotalElapsedMs, 2),
-			v.ExecutionCount,
-			TotalCpuMs = Math.Round(v.TotalCpuMs, 2),
-			TotalLogWrites = Math.Round((decimal)v.TotalLogicalWrites, 0),
-			TotalLogReads = Math.Round((decimal)v.TotalLogicalReads, 0),
-			Impact = Math.Round(v.QueryImpact, 2),
-		}).OrderByDescending(v => v.AvgElapsedMs).ToDataTable();
-	}
-
+	#region Events
 	private async Task HandleTableGridDrillDown((object? id, string? Name) args)
 	{
 		if (args.Name == null || typeof(string).IsAssignableFrom(args.Name.GetType()) == false) { return; }
@@ -104,4 +116,5 @@
 			}
 		}
 	}
+	#endregion
 }

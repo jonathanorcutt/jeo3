@@ -11,18 +11,22 @@
 }
 
 .rz-tabview-nav button[role="tab"] {
-font-size:7.5pt !important;
+    font-size: 7.5pt !important;
 }
 
 
-.info-icon-btn {
-    width: 16px;
-    height: 16px;
+.rz-tabview-nav li button {
+    padding-right: 20px !important;
+}
+
+.tn-info-icon-btn {
+    width: var(--jeo-icon-btn-size);
+    height: var(--jeo-icon-btn-size);
     border: none;
     background: transparent;
     cursor: pointer;
     color: var(--rz-info);
-    margin: 0 0px;
+    margin: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;

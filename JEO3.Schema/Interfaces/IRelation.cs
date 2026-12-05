@@ -17,6 +17,6 @@
 
         IReadOnlyList<IRelationColumnPair> ColumnPairs { get; }
         ITable? ParentTable { get; }
-        ITable? ReferencedTable { get; }
+        ITable? ReferencingTable { get; }
     }
 }

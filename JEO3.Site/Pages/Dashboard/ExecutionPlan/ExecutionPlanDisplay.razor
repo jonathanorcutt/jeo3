@@ -49,7 +49,9 @@
         _plan = null;
         _error = null;
 
+        if (string.IsNullOrWhiteSpace(RawPlanXml)) return;
+
         try { _plan = PlanParser.Parse(RawPlanXml); }
-        catch (XmlException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
     }
 }

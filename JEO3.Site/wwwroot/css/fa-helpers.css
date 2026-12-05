@@ -1,277 +1,265 @@
-﻿.fa-ml1 {
-    margin-left: 1px;
+﻿:root {
+    --fa-space-1: 1px;
+    --fa-space-2: 2px;
+    --fa-space-3: 3px;
+    --fa-space-4: 4px;
+    --fa-space-5: 5px;
+    --fa-space-6: 6px;
+    --fa-space-7: 7px;
+    --fa-space-8: 8px;
+    --fa-space-10: 10px;
+    --fa-space-12: 12px;
+    --fa-space-15: 15px;
+    --fa-control-icon-size: 16px;
+    --fa-radius-sm: 4px;
+    --fa-radius-md: 6px;
 }
-.fa-ml2{
-    margin-left:2px;
+
+.fa-control-group {
+    display: inline-flex;
+    align-items: center;
+}
+
+.fa-control-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 0;
+}
+
+.fa-icon-btn {
+    width: var(--fa-control-icon-size);
+    height: var(--fa-control-icon-size);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fa-ml1 {
+    margin-left: var(--fa-space-1);
+}
+.fa-ml2 {
+    margin-left: var(--fa-space-2);
 }
 .fa-ml3 {
-    margin-left: 3px;
+    margin-left: var(--fa-space-3);
 }
 .fa-ml5 {
-    margin-left: 5px;
+    margin-left: var(--fa-space-5);
 }
 .fa-ml7 {
-    margin-left: 7px;
+    margin-left: var(--fa-space-7);
 }
 .fa-ml8 {
-    margin-left: 8px;
+    margin-left: var(--fa-space-8);
 }
 .fa-ml10 {
-    margin-left: 10px;
+    margin-left: var(--fa-space-10);
 }
 .fa-ml12 {
-    margin-left: 12px;
+    margin-left: var(--fa-space-12);
 }
 .fa-ml15 {
-    margin-left: 15px;
+    margin-left: var(--fa-space-15);
 }
-/* */
+
 .fa-mr1 {
-    margin-right: 1px;
+    margin-right: var(--fa-space-1);
 }
 .fa-mr2 {
-    margin-right: 2px;
+    margin-right: var(--fa-space-2);
 }
-
 .fa-mr3 {
-    margin-right: 3px;
+    margin-right: var(--fa-space-3);
 }
-
 .fa-mr5 {
-    margin-right: 5px;
+    margin-right: var(--fa-space-5);
 }
-
 .fa-mr7 {
-    margin-right: 7px;
+    margin-right: var(--fa-space-7);
 }
-
 .fa-mr8 {
-    margin-right: 8px;
+    margin-right: var(--fa-space-8);
 }
-
 .fa-mr10 {
-    margin-right: 10px;
+    margin-right: var(--fa-space-10);
 }
-
 .fa-mr12 {
-    margin-right: 12px;
+    margin-right: var(--fa-space-12);
+}
+.fa-mr15 {
+    margin-right: var(--fa-space-15);
 }
 
-.fa-mr15 {
-    margin-right: 15px;
-}
-/* */
 .fa-mt1 {
-    margin-top: 1px;
+    margin-top: var(--fa-space-1);
 }
 .fa-mt2 {
-    margin-top: 2px;
+    margin-top: var(--fa-space-2);
 }
-
 .fa-mt3 {
-    margin-top: 3px;
+    margin-top: var(--fa-space-3);
 }
-
 .fa-mt5 {
-    margin-top: 5px;
+    margin-top: var(--fa-space-5);
 }
-
 .fa-mt7 {
-    margin-top: 7px;
+    margin-top: var(--fa-space-7);
 }
-
 .fa-mt8 {
-    margin-top: 8px;
+    margin-top: var(--fa-space-8);
 }
-
 .fa-mt10 {
-    margin-top: 10px;
+    margin-top: var(--fa-space-10);
 }
-
 .fa-mt12 {
-    margin-top: 12px;
+    margin-top: var(--fa-space-12);
+}
+.fa-mt15 {
+    margin-top: var(--fa-space-15);
 }
 
-.fa-mt15 {
-    margin-top: 15px;
-}
-/* */
 .fa-mb1 {
-    margin-bottom: 1px;
+    margin-bottom: var(--fa-space-1);
 }
 .fa-mb2 {
-    margin-bottom: 2px;
+    margin-bottom: var(--fa-space-2);
 }
-
 .fa-mb3 {
-    margin-bottom: 3px;
+    margin-bottom: var(--fa-space-3);
 }
-
 .fa-mb5 {
-    margin-bottom: 5px;
+    margin-bottom: var(--fa-space-5);
 }
-
 .fa-mb7 {
-    margin-bottom: 7px;
+    margin-bottom: var(--fa-space-7);
 }
-
 .fa-mb8 {
-    margin-bottom: 8px;
+    margin-bottom: var(--fa-space-8);
 }
-
 .fa-mb10 {
-    margin-bottom: 10px;
+    margin-bottom: var(--fa-space-10);
 }
-
 .fa-mb12 {
-    margin-bottom: 12px;
+    margin-bottom: var(--fa-space-12);
 }
-
 .fa-mb15 {
-    margin-bottom: 15px;
+    margin-bottom: var(--fa-space-15);
 }
-
-
 
 .fa-pl1 {
-    padding-left: 1px;
+    padding-left: var(--fa-space-1);
 }
-
 .fa-pl2 {
-    padding-left: 2px;
+    padding-left: var(--fa-space-2);
 }
-
 .fa-pl3 {
-    padding-left: 3px;
+    padding-left: var(--fa-space-3);
 }
-
 .fa-pl5 {
-    padding-left: 5px;
+    padding-left: var(--fa-space-5);
 }
-
 .fa-pl7 {
-    padding-left: 7px;
+    padding-left: var(--fa-space-7);
 }
-
 .fa-pl8 {
-    padding-left: 8px;
+    padding-left: var(--fa-space-8);
 }
-
 .fa-pl10 {
-    padding-left: 10px;
+    padding-left: var(--fa-space-10);
 }
-
 .fa-pl12 {
-    padding-left: 12px;
+    padding-left: var(--fa-space-12);
 }
-
 .fa-pl15 {
-    padding-left: 15px;
+    padding-left: var(--fa-space-15);
 }
-/* */
+
 .fa-pr1 {
-    padding-right: 1px;
+    padding-right: var(--fa-space-1);
 }
-
 .fa-pr2 {
-    padding-right: 2px;
+    padding-right: var(--fa-space-2);
 }
-
 .fa-pr3 {
-    padding-right: 3px;
+    padding-right: var(--fa-space-3);
 }
-
 .fa-pr5 {
-    padding-right: 5px;
+    padding-right: var(--fa-space-5);
 }
-
 .fa-pr7 {
-    padding-right: 7px;
+    padding-right: var(--fa-space-7);
 }
-
 .fa-pr8 {
-    padding-right: 8px;
+    padding-right: var(--fa-space-8);
 }
-
 .fa-pr10 {
-    padding-right: 10px;
+    padding-right: var(--fa-space-10);
 }
-
 .fa-pr12 {
-    padding-right: 12px;
+    padding-right: var(--fa-space-12);
+}
+.fa-pr15 {
+    padding-right: var(--fa-space-15);
 }
 
-.fa-pr15 {
-    padding-right: 15px;
-}
-/* */
 .fa-pt1 {
-    padding-top: 1px;
+    padding-top: var(--fa-space-1);
 }
 .fa-pt2 {
-    padding-top: 2px;
+    padding-top: var(--fa-space-2);
 }
-
 .fa-pt3 {
-    padding-top: 3px;
+    padding-top: var(--fa-space-3);
 }
-
 .fa-pt5 {
-    padding-top: 5px;
+    padding-top: var(--fa-space-5);
 }
-
 .fa-pt7 {
-    padding-top: 7px;
+    padding-top: var(--fa-space-7);
 }
-
 .fa-pt8 {
-    padding-top: 8px;
+    padding-top: var(--fa-space-8);
 }
-
 .fa-pt10 {
-    padding-top: 10px;
+    padding-top: var(--fa-space-10);
 }
-
 .fa-pt12 {
-    padding-top: 12px;
+    padding-top: var(--fa-space-12);
 }
-
 .fa-pt15 {
-    padding-top: 15px;
+    padding-top: var(--fa-space-15);
 }
-/* */
+
 .fa-pb1 {
-    padding-bottom: 1px;
+    padding-bottom: var(--fa-space-1);
 }
-
 .fa-pb2 {
-    padding-bottom: 2px;
+    padding-bottom: var(--fa-space-2);
 }
-
 .fa-pb3 {
-    padding-bottom: 3px;
+    padding-bottom: var(--fa-space-3);
 }
-
 .fa-pb5 {
-    padding-bottom: 5px;
+    padding-bottom: var(--fa-space-5);
 }
-
 .fa-pb7 {
-    padding-bottom: 7px;
+    padding-bottom: var(--fa-space-7);
 }
-
 .fa-pb8 {
-    padding-bottom: 8px;
+    padding-bottom: var(--fa-space-8);
 }
-
 .fa-pb10 {
-    padding-bottom: 10px;
+    padding-bottom: var(--fa-space-10);
 }
-
 .fa-pb12 {
-    padding-bottom: 12px;
+    padding-bottom: var(--fa-space-12);
 }
-
 .fa-pb15 {
-    padding-bottom: 15px;
+    padding-bottom: var(--fa-space-15);
 }

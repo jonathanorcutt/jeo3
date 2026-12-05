@@ -1,4 +1,6 @@
-﻿namespace JEO3.Core
+﻿using System.Globalization;
+
+namespace JEO3.Core
 {
     public static class ColorHex
     {
@@ -38,6 +40,12 @@
         public static readonly string BitterLime = "#A1E524";
         public static readonly string SlimeGreen = "#2FFF00";
         public static readonly string IntenseLime = "#1BFF3A";
+        public static readonly string EmeraldGreen = "#50C878";
+        public static readonly string JadeGreen = "#00A86B";
+        public static readonly string MintGreen = "#98FF98";
+        public static readonly string SpringGreen = "#00FF7F";
+        public static readonly string ForestGreen = "#228B22";
+        public static readonly string SeafoamGreen = "#2E8B57";
 
         // WARM PINKS (15)
         public static readonly string WarmPink = "#FF69B4";
@@ -72,6 +80,14 @@
         public static readonly string LaserBlue = "#007FFF";
         public static readonly string ClassicBlue = "#3A7AF2";
         public static readonly string CobaltDodger = "#2563EB";
+        public static readonly string ElectricCyan = "#00FFFF";
+        public static readonly string TronCyan = "#00E5FF";
+        public static readonly string DeepTeal = "#008080";
+        public static readonly string CyberTeal = "#00BFA5";
+        public static readonly string Turquoise = "#40E0D0";
+        public static readonly string Aquamarine = "#7FFFD4";
+        public static readonly string IceCyan = "#B2EBF2";
+        public static readonly string BabyBlue = "#89CFF0";
 
         // PURPLE, BLURPLE, & VIOLET (15)
         public static readonly string DeepPurple = "#800080";
@@ -118,6 +134,22 @@
         public static readonly string CherryRed = "#D2143A";
         public static readonly string RoyalBlue = "#4169E1";
         public static readonly string RubyRed = "#9B111E";
+        // PURPLE
+        public static readonly string ImperialPurple = "#66023C";
+        public static readonly string RoyalPurple = "#7851A9";
+        public static readonly string MajesticPurple = "#6A0DAD";
+        public static readonly string VelvetPurple = "#4B0082";
+        public static readonly string MidnightPurple = "#2E0854";
+        public static readonly string DarkPlum = "#301934";
+        public static readonly string HyperPurple = "#BC13FE";
+        public static readonly string SynthwavePurple = "#D500F9";
+        public static readonly string PlasmaPurple = "#AA00FF";
+        public static readonly string UltravioletGlow = "#6200EA";
+        public static readonly string OrchidPurple = "#DA70D6";
+        public static readonly string ElectricOrchid = "#BF00FF";
+        public static readonly string NeonLavender = "#E040FB";
+        public static readonly string GrapePurple = "#6F2DA8";
+        public static readonly string ByzantinePurple = "#702963";
 
         // SILVER (5)
         public static readonly string BrightSilver = "#E0E0E0";
@@ -137,5 +169,67 @@
         public static readonly string PureBlack = "#000000";
         public static readonly string SlateGray = "#708090";
         public static readonly string DimGray = "#696969";
+        // YELLOW
+        public static readonly string PureGold = "#FFD700";
+        public static readonly string MetallicGold = "#D4AF37";
+        public static readonly string LemonYellow = "#FFF44F";
+        public static readonly string CanaryYellow = "#FFEF00";
+        // RANDOMS & SPECTRUM FILLERS (30)
+        public static readonly string Champagne = "#F7E7CE";
+        public static readonly string PeachCream = "#FFDAB9";
+        public static readonly string SoftLavender = "#E6E6FA";
+        public static readonly string PastelLilac = "#C8A2C8";
+        public static readonly string BlushPink = "#FFB6C1";
+        public static readonly string Copper = "#B87333";
+        public static readonly string Bronze = "#CD7F32";
+        public static readonly string RoseGold = "#B76E79";
+        public static readonly string Terracotta = "#E2725B";
+        public static readonly string WarmSand = "#C2B280";
+        public static readonly string EspressoBrown = "#3B2F2F";
+        public static readonly string Obsidian = "#121212";
+
+        public static string HexToRgba(string hex, double? overrideAlpha = null)
+        {
+            if (string.IsNullOrWhiteSpace(hex))
+                throw new ArgumentException("Hex color cannot be null or empty.", nameof(hex));
+
+            ReadOnlySpan<char> span = hex.AsSpan().Trim();
+            if (span.StartsWith("#"))
+                span = span[1..];
+
+            byte r, g, b, a = 255;
+
+            switch (span.Length)
+            {
+                case 3: // #RGB
+                case 4: // #RGBA
+                    r = ParseHexNibble(span[0]);
+                    g = ParseHexNibble(span[1]);
+                    b = ParseHexNibble(span[2]);
+                    if (span.Length == 4)
+                        a = ParseHexNibble(span[3]);
+                    break;
+
+                case 6: // #RRGGBB
+                case 8: // #RRGGBBAA
+                    r = byte.Parse(span[0..2], NumberStyles.HexNumber);
+                    g = byte.Parse(span[2..4], NumberStyles.HexNumber);
+                    b = byte.Parse(span[4..6], NumberStyles.HexNumber);
+                    if (span.Length == 8)
+                        a = byte.Parse(span[6..8], NumberStyles.HexNumber);
+                    break;
+
+                default:
+                    throw new FormatException($"Invalid hex color format: '{hex}'.");
+            }
+
+            double alpha = overrideAlpha ?? Math.Round(a / 255.0, 3);
+            return string.Create(CultureInfo.InvariantCulture, $"rgba({r}, {g}, {b}, {alpha})");
+        }
+        private static byte ParseHexNibble(char c)
+        {
+            byte val = byte.Parse(new ReadOnlySpan<char>(ref c), NumberStyles.HexNumber);
+            return (byte)((val << 4) | val); // Expands 'F' (0x0F) to 'FF' (0xFF)
+        }
     }
 }

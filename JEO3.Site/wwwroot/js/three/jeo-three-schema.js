@@ -138,7 +138,7 @@ export function renderCubeGraph(
         const material = new THREE.MeshLambertMaterial({
             color: nodeColor(n, colorMode),
             transparent: true,
-            opacity: 0.9
+            opacity: 1
         });
 
         nodeMaterials.set(n.id, material);
@@ -207,6 +207,16 @@ export function renderCubeGraph(
                 // );
             }
         });
+    const scene = graph.scene();
+
+    const light1 = new THREE.DirectionalLight(0xffffff, 2.5);
+    light1.position.set(1, 1, 1);
+    scene.add(light1);
+
+    const light2 = new THREE.DirectionalLight(0xffffff, 1.5);
+    light2.position.set(- 1, - 1, 1);
+    scene.add(light2);
+
 
     // radius = distance (zoom)
     // phi (beta) = polar angle from top Y-axis (0 = top-down, Math.PI / 2 = flat horizon)
@@ -220,7 +230,7 @@ export function renderCubeGraph(
     // const startPos = new THREE.Vector3().setFromSpherical(spherical);
 
     graph.cameraPosition(
-        { x: 0, y: 0, z: 500 },
+        { x: 0, y: 0, z: 570 },
         { x: 0, y: 0, z: 0 }, // Look at pinned root
         0                     // 0ms = instant on load
     );

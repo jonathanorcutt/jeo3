@@ -2,10 +2,12 @@
 
 @namespace JEO3.Site.Components
 
-<div class="cyber-toggle-label" title="@Tooltip">
+<div class="cyber-toggle-pill" title="@Tooltip">
     @if (Label is not null)
     {
-        <label for="@Id" class="label" @onclick:stopPropagation>@Label</label>
+        <div class="cyber-toggle-text-col">
+            <label for="@Id" class="cyber-toggle-label" @onclick:stopPropagation>@Label</label>
+        </div>
     }
     <div class="cyber-toggle-wrapper @(Value ? "is-checked" : "") @(Disabled ? "is-disabled" : "")"
          @onclick="HandleClick">

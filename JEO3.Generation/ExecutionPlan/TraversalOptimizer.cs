@@ -31,7 +31,7 @@ namespace JEO3.Generation.ExecutionPlan
 
                 foreach (var pair in pairs)
                 {
-                    var target = movingToChild ? pair.ReferencedColumn : pair.ParentColumn;
+                    var target = movingToChild ? pair.ReferencingColumn : pair.ParentColumn;
                     if (target == null)
                     {
                         bool stop = true;
@@ -39,11 +39,11 @@ namespace JEO3.Generation.ExecutionPlan
                     }
 
                     // FATAL HAZARDS
-                    if (pair.ReferencedColumn?.DataType != pair.ParentColumn?.DataType)
+                    if (pair.ReferencingColumn?.DataType != pair.ParentColumn?.DataType)
                     {
                         edge.HasDatatypeMismatch = true;
                         penalty += 150; // Massively increased: Destroys SARGability (Implicit Conversion)
-                        edge.Reasons.Add($"{pair.ReferencedColumn?.Name}: datatype mismatch ({pair.ReferencedColumn?.DataType} vs {pair.ParentColumn?.DataType}).");
+                        edge.Reasons.Add($"{pair.ReferencingColumn?.Name}: datatype mismatch ({pair.ReferencingColumn?.DataType} vs {pair.ParentColumn?.DataType}).");
                     }
 
                     switch (target.DataType?.ToLowerInvariant())
@@ -138,8 +138,8 @@ namespace JEO3.Generation.ExecutionPlan
                 // Table size bias
                 if (bias)
                 {
-                    var targetRows = movingToChild ? relation.ReferencedTable.Rows : relation.ParentTable.Rows;
-                    var sourceRows = movingToChild ? relation.ParentTable.Rows : relation.ReferencedTable.Rows;
+                    var targetRows = movingToChild ? relation.ReferencingTable.Rows : relation.ParentTable.Rows;
+                    var sourceRows = movingToChild ? relation.ParentTable.Rows : relation.ReferencingTable.Rows;
 
                     if (targetRows > sourceRows * 5) // Adjusted to 5x to prevent over-penalizing normal 1-to-Many relationships
                     {

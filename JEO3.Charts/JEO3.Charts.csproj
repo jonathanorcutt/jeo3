@@ -1,10 +1,15 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>
+
+	<ItemGroup>
+	  <Content Remove="C:\Users\17163\.nuget\packages\panoramicdata.echarts\6.1.37\contentFiles\any\net10.0\package-lock.json" />
+	  <Content Remove="C:\Users\17163\.nuget\packages\panoramicdata.echarts\6.1.37\contentFiles\any\net10.0\package.json" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<SupportedPlatform Include="browser" />

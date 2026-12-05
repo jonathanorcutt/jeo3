@@ -62,9 +62,11 @@
 		</div>
 
 		<div class="jeo-load-text">
-			<div class="jeo-load-title">@TitleText</div>
+			<div class="jeo-load-title">
+				<VSIcon Type="VSIconType.VSCodeGithub" Name="Consortium" Extension="ImageType.svg" Width="35" Height="35" class="spinner"></VSIcon>
+				@TitleText
+			</div>
 			<div class="jeo-load-subtitle">
-				<VSIcon Type="VSIconType.VSCodeGithub" Name="Consortium" Extension="ImageType.svg" Width="35" Height="35" class="fa-mr15 spinner"></VSIcon>
 				<label>@SubtitleText</label>
 			</div>
 			@if (Determinate && !string.IsNullOrEmpty(Progress.Message))

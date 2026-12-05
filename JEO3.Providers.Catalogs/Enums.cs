@@ -6,6 +6,7 @@
         SchemaQuery,
         TableQuery,
         ColumnQuery,
+        ComputedColumnQuery,
         RelationQuery,
         IndexQuery,
         StoredProcedureDefinitionQuery,

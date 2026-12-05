@@ -1,9 +1,11 @@
-﻿
-@inherits MonitorChartBase
+﻿@inherits MonitorChartBase
 
 @namespace JEO3.Charts.Monitoring
 
 <div class="monitor-panel" onmousemove="updateCoordinates(event)">
+	<div style="position:absolute;top:0px; right:0px;">
+		<img src="../img/vs_2026/AvatarXOff.svg" width="20" height="20" />
+	</div>
 	<div class="echart-container">
 		<div class="coordinate-selector"></div>
 		<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />

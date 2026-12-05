@@ -28,12 +28,12 @@ namespace JEO3.Engine
                         Name = first.KeyName,
                         RelationType = MapRelationType(first.KeyType),
                         KeyName = first.KeyName,
-                        // ParentTable = PK side (e.g. Product), ReferencedTable = FK-holding side (e.g. ProductInventory).
+                        // ParentTable = PK side (e.g. Product), ReferencingTable = FK-holding side (e.g. ProductInventory).
                         // This naming is intentional in this codebase - opposite of the "Parent = FK holder" convention
                         // some other schema tools use. Keep consistent with RelationColumnPair below.
                         ParentTable = primaryTable,
                         ParentObjectId = primaryTable?.ObjectId,
-                        ReferencedTable = foreignTable,
+                        ReferencingTable = foreignTable,
                         ReferencedObjectId = foreignTable?.ObjectId,
                         ColumnPairs = pairs,
                         IsDisabled = first.IsDisabled,
@@ -57,8 +57,8 @@ namespace JEO3.Engine
                 ParentColumnName = source.PrimaryColumnName,
                 ParentTableName = source.PrimaryTableName,
                 // Referenced = FK column (ProductInventory.ProductID)
-                ReferencedColumnName = source.ForeignColumnName,
-                ReferencedTableName = source.ForeignTableName
+                ReferencingColumnName = source.ForeignColumnName,
+                ReferencingTableName = source.ForeignTableName
             };
         }
 
@@ -77,7 +77,7 @@ namespace JEO3.Engine
         private static IEnumerable<string> GetRelationTableKeys(Schema.IRelation relation)
         {
             if (relation.ParentTable != null) yield return TableKey(relation.ParentTable.SchemaName, relation.ParentTable.Name);
-            if (relation.ReferencedTable != null) yield return TableKey(relation.ReferencedTable.SchemaName, relation.ReferencedTable.Name);
+            if (relation.ReferencingTable != null) yield return TableKey(relation.ReferencingTable.SchemaName, relation.ReferencingTable.Name);
         }
 
         #endregion

@@ -35,7 +35,9 @@
         EntityRelationDiagram,  // No Submenu
         NodeDiagram,            // No Submenu
         ClrDiagram,             // No Submenu
-        GenerateCode,           // No Submenu
+        // Code
+        GenerateCSharpCode,
+        GenerateSqlCode,
         DashboardBuilder,       // No Submenu
         Globe3D,                // No Submenu
         EntityGrids,            // No Submenu

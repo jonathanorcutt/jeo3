@@ -21,11 +21,17 @@ namespace JEO3.Site.Dashboard
         [Parameter] public int ChangeDebounceMs { get; set; } = 300;
         [Parameter] public EventCallback<string> TextChanged { get; set; }
         [Parameter] public EventCallback<bool> FullScreenChanged { get; set; }
+        [Parameter] public EventCallback<bool> MinimizeChanged { get; set; }
+        [Parameter] public bool ShowMinimizeButton { get; set; }
+        [Parameter] public string Height { get; set; } = "300px";
+        [Parameter] public bool StartMinimized { get; set; }
+        private bool _minimized;
+        private bool _needsLayout;
+
         private StandaloneCodeEditor editor;
         private ElementReference editorDiv;
         private bool _isDisposed;
         private bool _editorReady = false;
-        // NEW
         private CancellationTokenSource _changeCts;
         private bool _lastReadOnly;
         private int _lastFontSize;
@@ -40,14 +46,24 @@ namespace JEO3.Site.Dashboard
             _lastReadOnly = ReadOnly;
             _lastFontSize = FontSize;
             _lastLanguage = DefaultLanguage;
+            _minimized = StartMinimized;
         }
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-            if (firstRender)
+            if (!_needsLayout || !IsReady) return;
+            _needsLayout = false;
+            await SafeInvoke(async () => { await editor.Layout(); return true; });
+        }
+        private void HandleMinimizedChanged(bool minimized)
+        {
+            _minimized = minimized;
+            _needsLayout = !minimized;
+            if (MinimizeChanged.HasDelegate)
             {
+                MinimizeChanged.InvokeAsync(minimized);
             }
         }
-        // NEW - push parameter changes into the live editor
+
         protected override async Task OnParametersSetAsync()
         {
             if (!IsReady) return;
@@ -112,7 +128,6 @@ namespace JEO3.Site.Dashboard
 
             await InvokeAsync(StateHasChanged);
         }
-        // NEW - debounced, raises TextChanged with the current text
         private async Task OnEditorContentChanged(ModelContentChangedEvent e)
         {
             if (_isDisposed || !TextChanged.HasDelegate) return;
@@ -141,7 +156,6 @@ namespace JEO3.Site.Dashboard
                 Debug.WriteLine("// Monaco hit the interop timeout block due to the engine load,  swallow it safely so the thread survives");
             }
         }
-        // FINISHED
         public async Task UpdateEditorLanguage(MonacoLanguageType language)
         {
             try
@@ -159,7 +173,6 @@ namespace JEO3.Site.Dashboard
                 Debug.WriteLine("// Monaco hit the interop timeout block due to the engine load,  swallow it safely so the thread survives");
             }
         }
-
         private static string ToMonacoLanguageId(MonacoLanguageType language) => language.ToString().ToLowerInvariant() switch
         {
             "csharp" => "csharp",
@@ -236,8 +249,6 @@ namespace JEO3.Site.Dashboard
                 await ApplySqlTheme();
             }
         }
-
-        // Was "Extra - Unused But Keep For Future Use", now wired up via the FontSize parameter
         private async Task ChangeTextSize(int? newSize)
         {
             if (editor == null) return;
@@ -252,7 +263,7 @@ namespace JEO3.Site.Dashboard
         }
         #endregion
 
-        #region Public API (NEW)
+        #region Public API
         public async Task<string> GetText()
         {
             if (!IsReady) return string.Empty;
@@ -303,23 +314,19 @@ namespace JEO3.Site.Dashboard
         #endregion
 
         #region Toggle Full Screen
-        private async Task ToggleQueryPaneExpansionFullScreen()
+        private async Task HandleTitlebarFullscreenChanged(bool isFullscreen)
         {
-            W.UI.Appearance.IsPaneFullScreenQueryEditor = !W.UI.Appearance.IsPaneFullScreenQueryEditor;
-            var isFullscreen = await JS.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
+            W.UI.Appearance.IsPaneFullScreenQueryEditor = isFullscreen;
 
-            if (isFullscreen)
-            {
-                await JS.InvokeVoidAsync("toggleElementFullscreen", editorDiv, false);
-            }
-            else
-            {
-                await JS.InvokeVoidAsync("toggleElementFullscreen", editorDiv, true);
-            }
+            if (FullScreenChanged.HasDelegate)
+                await FullScreenChanged.InvokeAsync(isFullscreen);
 
-            // NEW - tell the parent, and make Monaco recalc its layout after the size change
-            if (FullScreenChanged.HasDelegate) await FullScreenChanged.InvokeAsync(!isFullscreen);
-            if (IsReady) await SafeInvoke(async () => { await editor.Layout(); return true; });
+            if (IsReady)
+                await SafeInvoke(async () =>
+                {
+                    await editor.Layout();
+                    return true;
+                });
         }
         #endregion
     }

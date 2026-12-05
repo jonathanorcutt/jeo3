@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<RootNamespace>JEO3.Site</RootNamespace>
@@ -12,12 +12,16 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<Compile Remove="Components\Charting\ECharts\**" />
 		<Compile Remove="Components\Charting\Radzen\**" />
 		<Compile Remove="Archive\Monitoring\**" />
+		<Content Remove="Components\Charting\ECharts\**" />
 		<Content Remove="Components\Charting\Radzen\**" />
 		<Content Remove="Archive\Monitoring\**" />
+		<EmbeddedResource Remove="Components\Charting\ECharts\**" />
 		<EmbeddedResource Remove="Components\Charting\Radzen\**" />
 		<EmbeddedResource Remove="Archive\Monitoring\**" />
+		<None Remove="Components\Charting\ECharts\**" />
 		<None Remove="Components\Charting\Radzen\**" />
 		<None Remove="Archive\Monitoring\**" />
 	</ItemGroup>
@@ -28,6 +32,8 @@
 
 	<ItemGroup>
 		<Content Remove="Archive\Landing.razor" />
+		<Content Remove="C:\Users\17163\.nuget\packages\panoramicdata.echarts\6.1.37\contentFiles\any\net10.0\package-lock.json" />
+		<Content Remove="C:\Users\17163\.nuget\packages\panoramicdata.echarts\6.1.37\contentFiles\any\net10.0\package.json" />
 	</ItemGroup>
 
 	<ItemGroup>

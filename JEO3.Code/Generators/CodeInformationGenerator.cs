@@ -9,7 +9,7 @@ namespace JEO3.Code
     public static class CodeInformationGenerator
     {
         #region Generate
-        public static string GenerateCSharpFileTree(string path, string pattern = "*.cs", bool recurse = true, bool ignoreForDev = true, string basePathRemove = "")
+        public static string GenerateFileTree(string path, string pattern = "*.cs", bool recurse = true, bool ignoreForDev = true, string basePathRemove = "")
         {
             var dir = new DirectoryObject(path);
             if (dir.Exists == false) { return string.Empty; }
@@ -27,7 +27,7 @@ namespace JEO3.Code
             }
             return sb.ToString();
         }
-        public static string GenerateCSharpFileTree(string path, string[] patterns, bool recurse = true, bool ignoreForDev = true, string basePathRemove = "")
+        public static string GenerateFileTree(string path, string[] patterns, bool recurse = true, bool ignoreForDev = true, string basePathRemove = "")
         {
             var dir = new DirectoryObject(path);
             if (dir.Exists == false) { return string.Empty; }
@@ -45,7 +45,7 @@ namespace JEO3.Code
             }
             return sb.ToString();
         }
-        public static string GenerateCSharpFileTree(List<FileObject> files, bool ignoreForDev = true)
+        public static string GenerateFileTree(List<FileObject> files, bool ignoreForDev = true)
         {
             if (files == null) { return string.Empty; }
 

@@ -6,3 +6,6 @@
 .rz-group-header{
     padding:3px 3px 9px 3px !important;
 }
+::deep tr:hover {
+    cursor: pointer;
+}

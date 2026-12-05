@@ -10,8 +10,18 @@
 	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
 		<div class="dashboard-pane-body-container-scroll">
 
-			<RadzenDataGrid Data="@Blocking" TItem="IBlockingRow" AllowSorting="true" AllowFiltering="false" AllowColumnResize="true" AllowColumnReorder="false" Density="Density.Compact" AllowAlternatingRows="true" AllowVirtualization="true"
-							AllowColumnPicking="true" RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })" CellRender="@OnCellRender" Style="width: 100%; font-family: monospace; background-color: #111; color: #eee;">
+			<RadzenDataGrid Data="@Blocking" TItem="IBlockingRow"
+							Density="Density.Compact"
+							AllowSorting="true"
+							AllowFiltering="false"
+							AllowColumnResize="true"
+							AllowColumnReorder="false"
+							AllowAlternatingRows="true"
+							AllowVirtualization="true"
+							AllowColumnPicking="true"
+							CellRender="@OnCellRender"
+							RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })"
+							Style="width: 100%; font-family: monospace; background-color: #111; color: #eee;">
 				<Columns>
 					<RadzenDataGridColumn TItem="IBlockingRow" Property="@nameof(IBlockingRow.BlockingSessionId)" Title="BSID" TextAlign="TextAlign.Right" Width="30px" />
 					<RadzenDataGridColumn TItem="IBlockingRow" Property="@nameof(IBlockingRow.SessionId)" Title="SID" TextAlign="TextAlign.Right" Width="30px" />
@@ -87,14 +97,18 @@
 </div>
 
 @code {
+	#region Properties
 	[Parameter] public EventCallback<IBlockingRow> OnSelectionChanged { get; set; }
 	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
+	[Parameter] public EventCallback<IBlockingRow> OnDataChanged { get; set; }
 	private IReadOnlyList<IBlockingRow> Blocking { get; set; } = Array.Empty<IBlockingRow>();
 	private IBlockingRow selectedQueryRow { get; set; }
 	private int currentQueryRetentionCounter = 0;
 	private double MaxWaitTime => Blocking?.Max(x => x.WaitTimeSec) ?? 1.0;
 	private double MaxTranTime => Blocking?.Max(x => x.OpenTranDurationSec) ?? 1.0;
+	#endregion
 
+	#region Updates
 	protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
 	{
 		if (initial.BlockingChain != null && initial.BlockingChain.Count > 0)
@@ -103,6 +117,10 @@
 
 			selectedQueryRow = Blocking.Count > 0 ? Blocking.First() : selectedQueryRow;
 			await OnSelectionChanged.InvokeAsync(Blocking.FirstOrDefault());
+			if (OnDataChanged.HasDelegate)
+			{
+				await OnDataChanged.InvokeAsync(Blocking.FirstOrDefault());
+			}
 
 			await InvokeAsync(StateHasChanged);
 		}
@@ -128,7 +146,9 @@
 			await InvokeAsync(StateHasChanged);
 		}
 	}
+	#endregion
 
+	#region Events
 	private void OnCellRender(DataGridCellRenderEventArgs<IBlockingRow> args)
 	{
 		if (args.Data.BlockingSessionId == 0 && !args.Data.IsBlocked)
@@ -136,4 +156,5 @@
 			args.Attributes.Add("style", "background-color: rgba(76, 175, 80, 0.15) !important; font-weight: bold;");
 		}
 	}
+	#endregion
 }

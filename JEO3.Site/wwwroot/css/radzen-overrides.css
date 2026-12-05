@@ -38,7 +38,7 @@
     }
         /* ----------  Query Result Tabs   ---------- */
         .rz-tabview-nav button[role="tab"] {
-            padding: 0px 2px 0px 0px;
+            /*padding: 0px 2px 0px 0px;*/
             margin-left: 7px;
             font-size: 8.5pt;
             font-weight: 500;
@@ -59,8 +59,8 @@
 }
 
 .rz-textbox, .rz-dropdown, .rz-spinner, .rz-numeric, .rz-chkbox, .rz-chkbox-box, .rz-checkbox {
-    padding: 2px 0.5rem 0px 0.5rem !important;
-    margin-top: 2px 0.5rem 0px 0.5rem !important;
+    padding: 0px 0.5rem 0px 0.5rem !important;
+    margin-top: 0px 0.5rem 0px 0.5rem !important;
     font-size: var(--rz-font-size) !important;
 }
 
@@ -155,10 +155,11 @@
         margin: 0px 0px 0px 0px;
     }
 
-    .rz-splitter-bar .rz-resize[aria-orientation="vertical"] {
-        width: 2px;
-        height: 35px;
-    }
+        .rz-splitter-bar .rz-resize[aria-orientation="vertical"] {
+            width: 2px;
+            height: 35px;
+        }
+
         .rz-splitter-bar .rz-resize[aria-orientation="horizontal"] {
             height: 2px;
             width: 35px;
@@ -422,12 +423,29 @@
     padding-left: 0px !important;
 }
 
-.rz-col-icon .rz-button {
-    padding: 0px 0px 0px 0px !important;
-    margin-right: 0px !important;
-}
+    .rz-col-icon .rz-button {
+        padding: 0px 0px 0px 0px !important;
+        margin-right: 0px !important;
+    }
 
 .rz-datatable,
 .rz-datatable .rz-group-header {
     background-color: transparent;
+}
+
+.dashboard-pane-titlebar .rz-dropdown-trigger .rzi-chevron-down::before {
+    content: '⏷';
+}
+
+.dashboard-pane-titlebar .rz-dropdown-trigger .rzi-chevron-down {
+    margin-top: -2px !important;
+    margin-right: 0px;
+    font-size: 16pt !important;
+}
+.dashboard-pane-titlebar .rz-dropdown-trigger {
+    right: 5px;
+}
+
+.rz-data-row .rz-col-icon {
+    content: '⏷';
 }

@@ -16,16 +16,6 @@
     margin-right: 10px;
 }
 */
-.large-checkbox .rz-chkbox-box {
-    width: 32px;
-    height: 32px;
-}
-
-    .large-checkbox .rz-chkbox-box .rz-icon {
-        font-size: 24px;
-    }
-
-/* moved from jeo3.css */
 .navbar-container {
     /*background: var(--jeo-gradient-rz);*/
     height: 38px !important;
@@ -69,11 +59,11 @@
 .github-admin-badge {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--fa-space-7);
     height: 25px !important;
-    padding: 3px 8px;
-    margin: 0px 15px 0px 15px;
-    border-radius: 6px;
+    padding: var(--fa-space-3) var(--fa-space-8);
+    margin: 0 var(--fa-space-15);
+    border-radius: var(--fa-radius-md);
     background-color: #1a1f2c;
     color: #ffffff !important;
     font-family: "Consolas", "Monaco", monospace;
@@ -103,35 +93,9 @@
         transform: scale(1.15);
     }
 
-.github-admin-badge-text {
-    font-size: 9pt;
-}
-
-.info-icon-btn {
-    width: 16px;
-    height: 16px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    color: var(--rz-info);
-    margin: 0 20px;
+.github-admin-badge-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-}
-
-@media (max-width: 560px) {
-    .schema-nav-hero {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .schema-nav-image {
-        max-width: 240px;
-        margin: 0 auto;
-    }
-
-    .schema-nav-footer > span {
-        max-width: 60%;
-    }
 }
 

@@ -10,8 +10,17 @@
 		<div class="dashboard-pane-container" style="height:@(Height); width:@(Width)">
 			<div class="dashboard-pane-body-container-scroll">
 
-				<RadzenDataGrid Data="@OrderedRequests" TItem="IActiveRequestRow" AllowSorting="true" AllowFiltering="false" AllowColumnResize="true" AllowColumnReorder="false" Density="Density.Compact"
-								AllowAlternatingRows="true" AllowVirtualization="true" AllowColumnPicking="true" RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })" Style="width: 100%;">
+				<RadzenDataGrid Data="@OrderedRequests"
+								TItem="IActiveRequestRow"
+								Density="Density.Compact"
+								AllowSorting="true"
+								AllowFiltering="false"
+								AllowColumnResize="true"
+								AllowColumnReorder="false"
+								AllowAlternatingRows="true"
+								AllowVirtualization="true"
+								AllowColumnPicking="true"
+								RowSelect="@(async (t) => { await OnSelectionChanged.InvokeAsync(t); })" Style="width: 100%;">
 					<Columns>
 						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.DatabaseName)" Title="Database" Width="50px" />
 						<RadzenDataGridColumn TItem="IActiveRequestRow" Property="@nameof(IActiveRequestRow.HostName)" Title="Host" Width="50px" />
@@ -152,6 +161,7 @@
 @code {
 	[Parameter] public EventCallback<IActiveRequestRow> OnSelectionChanged { get; set; }
 	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
+	[Parameter] public EventCallback<IActiveRequestRow> OnDataChanged { get; set; }
 	private IReadOnlyList<IActiveRequestRow> OrderedRequests = Array.Empty<IActiveRequestRow>();
 	private IActiveRequestRow selectedQueryRow { get; set; }
 	private bool hasSetDefault = false;
@@ -171,6 +181,10 @@
 				hasSetDefault = true;
 				selectedQueryRow = OrderedRequests.Count > 0 ? OrderedRequests.First() : selectedQueryRow;
 				await OnSelectionChanged.InvokeAsync(OrderedRequests.FirstOrDefault());
+				if (OnDataChanged.HasDelegate)
+				{
+					await OnDataChanged.InvokeAsync(OrderedRequests.FirstOrDefault());
+				}
 			}
 
 			await InvokeAsync(StateHasChanged);

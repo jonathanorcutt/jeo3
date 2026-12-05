@@ -36,7 +36,7 @@ namespace JEO3.Providers
             List<T> list = table.ToList<T>();
 
             // Logging
-            Debug.WriteLine($"Time To Load Type - {typeof(T).Name} via {this.GetType().Name} - {(decimal)Math.Round((DateTime.Now - startTime).TotalSeconds, 3)} seconds");
+            Debug.WriteLine($"Time To Load Type - {typeof(T).Name} via {this.GetType().Name} - {Math.Round((DateTime.Now - startTime).TotalSeconds, 1).ToString()} seconds");
 
             return list;
         }

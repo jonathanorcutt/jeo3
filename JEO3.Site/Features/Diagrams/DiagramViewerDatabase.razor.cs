@@ -62,7 +62,7 @@ namespace JEO3.Site.Dashboard
         {
             if (ActiveDiagram2 == null && W.Result.DiagramResultDatabase != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                var dmg = DiagramBuilder.CreateDiagramFromQueryTablesFull(W.Result.DiagramResultDatabase.ExecutionNodes, W.UI.Appearance.ERDiagramTheme == SqlEditorTheme.Light);
+                var dmg = DiagramBuilder.CreateDiagramFromQueryTablesFull(W.Result.DiagramResultDatabase.Tracker.Nodes, W.UI.Appearance.ERDiagramTheme == SqlEditorTheme.Light);
                 ActiveDiagram2 = dmg;
                 ActiveDiagram2?.RegisterComponent<TableNodeModel, ErTableNode>();
                 DiagramBuilder.SetViewport(ActiveDiagram2, W.UI.ERDiagram.DiagramZoom, 50, 100);

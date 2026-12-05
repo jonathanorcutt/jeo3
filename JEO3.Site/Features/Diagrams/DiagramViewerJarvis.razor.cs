@@ -1,5 +1,7 @@
 using Blazor.Diagrams;
 using Blazor.Diagrams.Core.Models.Base;
+using JEO3.Contracts;
+using JEO3.Core;
 using JEO3.Diagrams;
 using JEO3.Diagrams.Export;
 using JEO3.Generation;
@@ -71,7 +73,7 @@ namespace JEO3.Site.Dashboard
         {
             if (ActiveDiagram == null && W.Result.DiagramResultJarvis != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                var dmg = DiagramBuilder.CreateDiagramFromQueryTables(W.Result.DiagramResultJarvis.ExecutionNodes, W.UI.Appearance.DiagramTheme == SqlEditorTheme.Light);
+                var dmg = DiagramBuilder.CreateDiagramFromQueryTables(W.Result.DiagramResultJarvis.Tracker.Nodes, W.UI.Appearance.DiagramTheme == SqlEditorTheme.Light);
                 ActiveDiagram = dmg;
                 ActiveDiagram?.RegisterComponent<TableNodeModel, NodeTableNode>();
                 DiagramBuilder.SetViewport(ActiveDiagram, W.UI.Diagram.DiagramZoom, 100, 75);
@@ -269,7 +271,14 @@ namespace JEO3.Site.Dashboard
             // (This protects against SignalR byte-array fragmentation)
             var base64Data = Convert.ToBase64String(fileBytes);
 
-            await JS.InvokeVoidAsync("downloadBase64File", "application/vnd.ms-visio.drawing", base64Data, "Diagram.vsdx");
+            try
+            {
+                await JS.InvokeVoidAsync("downloadBase64File", "application/vnd.ms-visio.drawing", base64Data, "Diagram.vsdx");
+            }
+            catch (Exception ex)
+            {
+                // TODO
+            }
         }
 
         private async Task OnDiagramZoomChanged(double value)
@@ -403,9 +412,9 @@ namespace JEO3.Site.Dashboard
             QueryGenerationResult jarvisResult = jarvis.Generate(graphTable, options);
             return jarvisResult;
         }
-        public List<QueryTable> GetFinalExecutionNodes(QueryGenerationResult result)
+        public List<IQueryTable> GetFinalExecutionNodes(QueryGenerationResult result)
         {
-            var allNodes = result.ExecutionNodes;
+            var allNodes = result.Tracker.Nodes;
             if (allNodes == null || !allNodes.Any())
                 return [];
 

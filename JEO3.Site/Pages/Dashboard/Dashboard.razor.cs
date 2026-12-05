@@ -16,6 +16,7 @@ using JEO3.Providers.Extensions;
 using JEO3.Schema;
 using JEO3.Site.Components;
 using JEO3.Site.Components.Charting;
+using JEO3.Charts.Schema;
 using JEO3.Site.Extensions;
 using JEO3.Site.Infrastructure;
 using JEO3.Site.Models;
@@ -33,17 +34,19 @@ namespace JEO3.Site.Dashboard
     {
         #region Properties
 
-        [Parameter]
-        [SupplyParameterFromQuery]
-        public string? View { get; set; } = "";
+        [Inject] private WSWorkspace W { get; set; } = new();
+        [Inject] private RuntimeInitialization Runtime { get; set; } = default!;
         [Inject] private IJSRuntime JS { get; set; }
         [Inject] private DialogService DialogService { get; set; }
         [Inject] private NavigationManager UriHelper { get; set; }
-        [Inject] private WSWorkspace W { get; set; } = new();
         [Inject] private ConnectionService ConnectionService { get; set; }
         [Inject] private ISchemaCacheService SchemaService { get; set; }
         [Inject] private IMonitorChartDataService DataService { get; set; } = default!;
         [Inject] private LoadProgress Progress { get; set; }
+
+        [Parameter]
+        [SupplyParameterFromQuery]
+        public string? View { get; set; } = "";
 
         // Components
         private RadzenSplitter outerSplitter;
@@ -55,9 +58,18 @@ namespace JEO3.Site.Dashboard
         private CubeSchema3D _cubesSchema;
         private CubeTables3D _cubesTables;
         private Landing _landing;
+        private DashboardNav _nav;
+
+        private IQueryTable _root =>
+            W.Result.DiagramResultDatabase.Tracker?.Root?.Table?.Columns?.Count > 0 != null
+            && W.Result.DiagramResultDatabase.Tracker?.Nodes?.Count > 0 ? W.Result.DiagramResultDatabase.Tracker?.Root : null;
+        private IReadOnlyList<IQueryTable> _nodes =>
+            W.Result.DiagramResultDatabase.Tracker?.Root?.Table?.Columns?.Count > 0 != null
+            && W.Result.DiagramResultDatabase.Tracker?.Nodes?.Count > 0 ? W.Result.DiagramResultDatabase.Tracker?.Nodes : null;
 
         // Flags
         private bool _rendered { get; set; }
+        private bool _connectionsChecked { get; set; }
 
         // Charts
         private List<ITable> _treeTables { get; set; } = new();
@@ -72,33 +84,37 @@ namespace JEO3.Site.Dashboard
         #region Initialization
         protected override async Task OnInitializedAsync()
         {
+            if (W.Context != null) return;
+            W.OnMainLayoutStateChanged -= OnGlobalWorkspaceUpdated;
             W.OnMainLayoutStateChanged += OnGlobalWorkspaceUpdated;
-            // Weights are relative. These are guesses: run once, read the "[load]" lines in the Output window, then use the real milliseconds.
-            Progress.Begin(("Checking Connections", 1), ("Loading Database Metadata", 4), ("Generating Schema Metrics", 4), ("Generating CLR Assembly", 3), ("Hooking Up API", 1));
-            await Task.Yield(); // lets the modal render at 0% before any heavy work starts
 
-            // Stage 1: connections
-            Progress.Report("Checking Connections", 0, "Validating connection settings");
-            if (System.Configuration.ConfigurationManager.ConnectionStrings.Count == 0) throw new Exception("Exception: No Connection Strings.");
-            var defaultConn = ConnectionService.ConnectionSettings.FirstOrDefault(v => v.Name.ToLower() == (View ?? _defaultConnectionStringName).ToLower());
+            if (!_connectionsChecked)
+            {
+                Progress.Begin(("Checking Connections", 1), ("Loading Database Metadata", 4), ("Generating Schema Metrics", 4), ("Generating CLR Assembly", 3), ("Hooking Up API", 1));
+                await Task.Yield();
+                Progress.Report("Checking Connections", 0, "Validating connection settings");
+                _connectionsChecked = true;
+                if (System.Configuration.ConfigurationManager.ConnectionStrings.Count == 0) throw new Exception("Exception: No Connection Strings.");
+            }
+
+            var defaultConn = ConnectionService.ConnectionSettings.FirstOrDefault(v => v.Name.Equals(View ?? _defaultConnectionStringName, StringComparison.OrdinalIgnoreCase));
             var prov = defaultConn?.ToDatabaseProvider();
-            if (prov == null) { Progress.Complete(); UriHelper.NavigateTo("/not-found"); return; } // never leave progress active on an early exit
+            if (prov == null) { Progress.Complete(); UriHelper.NavigateTo("/not-found"); return; }
             Progress.Report("Checking Connections", 1, defaultConn!.Name);
-
+            var key = defaultConn.Name;
             try
             {
-                // Set Default View
-                await SetCurrentView(NavType.Overview, NavViewType.Landing);
-
-                // Stages 2-4. StageAsync reports the start, yields so the UI paints it, runs the work, reports the end, and traces the time.
-                await Progress.StageAsync("Loading Database Metadata", async () => { var context = await SchemaService.GetDatabaseSchemaAsync(prov); W.LoadSchemaContext(context, prov); }, "Reading schema");
-                await Progress.StageAsync("Generating Schema Metrics", async () => await PopulateDatabarsGrids());
-                await Progress.StageAsync("Generating CLR Assembly", LoadCLRAssembly); // was fire-and-forget: it has no awaits inside, so it already ran inline, but now it's awaited and honest
+                await Progress.StageAsync("Loading Database Metadata", async () => { var context = await Runtime.GetOrCreateAsync($"schema:{key}", () => SchemaService.GetDatabaseSchemaAsync(prov)); W.LoadSchemaContext(context, prov); }, "Reading schema");
+                if (W.Result.Databars == null)
+                {
+                    await Progress.StageAsync("Generating Schema Metrics", async () => await PopulateDatabarsGrids());
+                }
+                if (_assembly == null)
+                {
+                    await Progress.StageAsync("Generating CLR Assembly", async () => { var ctx = W.Context; var bars = W.Result.Databars.Results; _assembly = await Runtime.GetOrCreateAsync($"clr:{key}", () => Task.Run(() => CompileClr(ctx, bars))); });
+                }
             }
-            catch (Exception ex)
-            {
-                await ExceptionUtility.LogExceptionAsync(ex);
-            }
+            catch (Exception ex) { await ExceptionUtility.LogExceptionAsync(ex); }
         }
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
@@ -131,27 +147,15 @@ namespace JEO3.Site.Dashboard
                     Progress.Report("Hooking Up API", 0.5, "Starting data service");
                     await DataService.EnsureStartedAsync();
                     Progress.Complete();
-                    await Task.Delay(250); // optional: lets the user actually see 100% before the modal goes away
                     _rendered = true;
                     await InvokeAsync(StateHasChanged);
                 }
             }
         }
-
-        private async Task LoadCLRAssembly()
+        private static Assembly CompileClr(DatabaseContext ctx, List<QueryGenerationResult> bars)
         {
-            try
-            {
-                var settings = new CodeGenerationSettings() { IncludeTableKeyAttributes = true, IncludeParentNavigationProperties = true, IncludeParentNavigationPropertyAttribute = true };
-                var ctxGen = new CodeContextGenerator(W.Context, W.Result.Databars.Results, settings);
-                var code = ctxGen.Generate();
-
-                _assembly = new CodeCompiler().Compile(code);
-            }
-            catch (Exception ex)
-            {
-                await ExceptionUtility.LogExceptionAsync(ex);
-            }
+            var settings = new CodeGenerationSettings() { IncludeTableKeyAttributes = true, IncludeParentNavigationProperties = true, IncludeParentNavigationPropertyAttribute = true };
+            return new CodeCompiler().Compile(new CodeContextGenerator(ctx, bars, settings).Generate());
         }
         public void Dispose()
         {
@@ -160,11 +164,9 @@ namespace JEO3.Site.Dashboard
                 W.OnMainLayoutStateChanged -= OnGlobalWorkspaceUpdated;
             }
         }
-
         #endregion
 
         #region Monaco
-
         private async Task SetTheme()
         {
             var as400Theme = GetTheme();
@@ -172,7 +174,6 @@ namespace JEO3.Site.Dashboard
             // Define the theme payload in JS and force the switch
             await JS.InvokeVoidAsync("monacoInterop.defineAndSetTheme", "as400", as400Theme);
         }
-
         private MonacoThemeData GetTheme()
         {
             return new MonacoThemeData
@@ -192,7 +193,6 @@ namespace JEO3.Site.Dashboard
                 }
             };
         }
-
         #endregion
 
         #region Global Events
@@ -257,7 +257,7 @@ namespace JEO3.Site.Dashboard
                         if (jarvisResult == null) return;
                         jarvisResult.Coverage = CoverageCalculator.CalculateCoverage(selectedTable, W.Context.Tables, W.Context.Relations);
                         W.Result.QueryEditorResult = jarvisResult;
-                        W.UI.Grids.ActiveConstraints = jarvisResult.ExecutionNodes.ToGraphRelationConstraintList();
+                        //W.UI.Grids.ActiveConstraints = jarvisResult.ExecutionNodes.ToGraphRelationConstraintList();
 
                         await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
                     }
@@ -273,7 +273,7 @@ namespace JEO3.Site.Dashboard
                 if (W?.UI?.Appearance != null)
                 {
                     W.UI.Appearance.IsQueryBusy = false;
-                    var nodeCount = W.Result.QueryEditorResult?.ExecutionNodes?.Count;
+                    var nodeCount = W.Result.QueryEditorResult?.Tracker?.Nodes?.Count;
                     const int limit = 300;
                     if (nodeCount > limit && W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
                     {
@@ -283,103 +283,6 @@ namespace JEO3.Site.Dashboard
 
                 //await SelectTop1000(selectedTable);
                 W.NotifyDashboardStateChanged();
-                StateHasChanged();
-            }
-        }
-        #endregion
-
-        #region Traffic Stress
-        private async Task GenerateTraffic()
-        {
-            if (W.Observation.Traffic.IsRunning) { return; }
-            W.Observation.Traffic.IsRunning = true;
-
-            try
-            {
-                var tables = W.Context.Tables.Where(t => t.Columns.Any(c => !c.IsIdentity && !c.IsComputed)).ToList();
-                if (tables.Count < 2) { return; }
-
-                int completed = 0;
-                var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = 4 };
-
-                await System.Threading.Tasks.Parallel.ForEachAsync(tables, parallelOptions, async (tbl, token) =>
-                {
-                    int current = Interlocked.Increment(ref completed);
-                    int pctCompleted = (int)((double)current / tables.Count * 100);
-                    W.Observation.Traffic.CurrentTable = $"{tbl.SchemaName}.{tbl.Name}";
-                    W.Observation.Traffic.PercentCompleted = $"{pctCompleted}%";
-                    await InvokeAsync(StateHasChanged);
-
-                    // Pick a partner table (preferably linked via FK, or adjacent in list) to create an A->B vs B->A lock cycle
-                    var partner = tables[(current) % tables.Count];
-
-                    // Run two opposing workers simultaneously on (tbl, partner) and (partner, tbl)
-                    var workerA = TriggerCrossTableLockCycleAsync(tbl, partner);
-                    var workerB = TriggerCrossTableLockCycleAsync(partner, tbl);
-
-                    // Optional: Concurrent schema/index contention alongside DML transactions
-                    var indexWorker = Task.Run(() =>
-                    {
-                        var idx = tbl.Indexes.FirstOrDefault();
-                        if (idx != null)
-                        {
-                            try
-                            {
-                                // Offline rebuild acquires Sch-M lock, colliding with active DML locks
-                                string ddl = $"ALTER INDEX [{idx.Name}] ON [{tbl.SchemaName}].[{tbl.Name}] REBUILD;";
-                                W.Context.Provider.ExecuteNonQuery(ddl);
-                            }
-                            catch { /* Expected deadlock victim (Error 1205) or lock timeout */ }
-                        }
-                    }, token);
-
-                    await Task.WhenAll(workerA, workerB, indexWorker);
-                });
-            }
-            catch (Exception ex)
-            {
-                await ExceptionUtility.LogExceptionAsync(ex);
-            }
-            finally
-            {
-                W.Observation.Traffic.IsRunning = false;
-                await InvokeAsync(StateHasChanged);
-            }
-        }
-        private async Task TriggerCrossTableLockCycleAsync(ITable first, ITable second)
-        {
-            // Build a harmless self-assignment UPDATE on an existing column so no data is corrupted
-            var col1 = first.Columns.FirstOrDefault(c => !c.IsIdentity && !c.IsComputed && !c.IsPrimaryKey);
-            var col2 = second.Columns.FirstOrDefault(c => !c.IsIdentity && !c.IsComputed && !c.IsPrimaryKey);
-            if (col1 == null || col2 == null) { return; }
-
-            string deadlockSql = $@"
-        SET DEADLOCK_PRIORITY NORMAL;
-        BEGIN TRY
-            BEGIN TRAN;
-            UPDATE TOP (1) [{first.SchemaName}].[{first.Name}] WITH (UPDLOCK, ROWLOCK)
-            SET [{col1.Name}] = [{col1.Name}];
-
-            WAITFOR DELAY '00:00:01';
-
-            UPDATE TOP (1) [{second.SchemaName}].[{second.Name}] WITH (UPDLOCK, ROWLOCK)
-            SET [{col2.Name}] = [{col2.Name}];
-
-            COMMIT TRAN;
-        END TRY
-        BEGIN CATCH
-            IF @@TRANCOUNT > 0 ROLLBACK TRAN;
-            -- Swallow Error 1205 (Deadlock Victim) so traffic generator keeps hammering
-            IF ERROR_NUMBER() <> 1205 THROW;
-        END CATCH;";
-
-            try
-            {
-                await W.Context.Provider.GetDataTable(deadlockSql);
-            }
-            catch
-            {
-                // Expected when SQL Server kills this session as the deadlock victim
             }
         }
         #endregion
@@ -396,7 +299,6 @@ namespace JEO3.Site.Dashboard
             // Treemap
             _treeTables = W.Context.Tables.ToList();
         }
-
         private async Task DrillDownTableSelected(object x)
         {
             if (typeof(int).IsAssignableFrom(x?.GetType()) == false) { return; }
@@ -422,75 +324,24 @@ namespace JEO3.Site.Dashboard
         #endregion
 
         #region Navigation
-        private async Task SetCurrentCategory(NavType type)
+        private async Task OnNavigation()
         {
-            W.UI.Nav.SelectedCategory = type;
+            await InvokeAsync(StateHasChanged);
         }
-        private async Task SetCurrentView(NavViewType viewType)
-        {
-            await CheckGraphDestroyOrReInit(viewType);
 
-            if (W.UI.Nav.ViewInitializedStates[viewType] == false)
-            {
-                W.UI.Nav.ViewInitializedStates[viewType] = true;
-            }
-            W.UI.Nav.SelectedView = viewType;
-            W.UI.Nav.ShowObjectExplorerPane = WSNavState.ShouldShowObjectExplorer(viewType);
-        }
-        private async Task SetCurrentView(NavType type, NavViewType viewType)
-        {
-            await SetCurrentCategory(type);
-            await SetCurrentView(viewType);
-        }
-        private async Task CheckGraphDestroyOrReInit(NavViewType viewType)
-        {
-            if (W.UI.Nav.SelectedView == NavViewType.Landing && viewType != NavViewType.Landing
-                && W.UI.Nav.ViewInitializedStates[NavViewType.Landing] == true && _landing?.CubesTables?.IsPaused == false)
-            {
-                _landing?.CubesTables?.DestroyGraph();
-            }
-            else if (W.UI.Nav.SelectedView != NavViewType.Landing && viewType == NavViewType.Landing
-                && W.UI.Nav.ViewInitializedStates[NavViewType.Landing] == true && _landing?.CubesTables?.IsPaused == true)
-            {
-                _landing?.CubesTables?.BuildCubeTreeAsync();
-            }
-
-            if (W.UI.Nav.SelectedView == NavViewType.Cube3DSchema && viewType != NavViewType.Cube3DSchema
-                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DSchema] == true && _cubesSchema?.IsPaused == false)
-            {
-                _cubesSchema?.DestroyGraph();
-            }
-            else if (W.UI.Nav.SelectedView != NavViewType.Cube3DSchema && viewType == NavViewType.Cube3DSchema
-                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DSchema] == true && _cubesSchema?.IsPaused == true)
-            {
-                _cubesSchema?.BuildCubeGraphAsync();
-            }
-
-            if (W.UI.Nav.SelectedView == NavViewType.Cube3DTables && viewType != NavViewType.Cube3DTables
-                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DTables] == true && _cubesTables?.IsPaused == false)
-            {
-                _cubesTables?.DestroyGraph();
-            }
-            else if (W.UI.Nav.SelectedView != NavViewType.Cube3DTables && viewType == NavViewType.Cube3DTables
-                && W.UI.Nav.ViewInitializedStates[NavViewType.Cube3DTables] == true && _cubesTables?.IsPaused == true)
-            {
-                _cubesTables?.BuildCubeTreeAsync();
-            }
-        }
         private async Task LandingNavigate((NavType, NavViewType) type)
         {
             if (type.Item2 == NavViewType.ObjectExplorer)
             {
                 W.UI.Nav.ShowObjectExplorerPane = true;
-                StateHasChanged();
             }
             else if (type.Item2 == NavViewType.QueryGeneration)
             {
-                await this.SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram);
+                await _nav.SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram);
             }
             else
             {
-                await this.SetCurrentView(type.Item1, type.Item2);
+                await _nav.SetCurrentView(type.Item1, type.Item2);
             }
         }
         #endregion
@@ -569,91 +420,18 @@ namespace JEO3.Site.Dashboard
                 await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
             }
         }
-        private async Task TreeObjectSelectedToEditor(string value)
+        private async Task TreeObjectSelectedToEditor((DatabaseObjectType, string) item)
         {
+            if (W.UI.Nav.SelectedView != NavViewType.EntityRelationDiagram)
+            {
+                await _nav.SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram);
+                await InvokeAsync(StateHasChanged);
+            }
+
             if (queryEditor != null)
             {
-                await queryEditor.UpdateEditorQuery(value);
+                await queryEditor.UpdateEditorQuery(item.Item2);
             }
-        }
-        private async Task GenerateAllTableClassesToEditor()
-        {
-            var classesString = string.Empty;
-            foreach (var table in W.Context.Tables)
-            {
-                var result = W.Result.Databars.Results.FirstOrDefault(v => v.Tracker.Root.Table.ObjectId == table.ObjectId);
-                if (result == null) { continue; }
-                var clsGenerator = new TableCodeGenerator(W.Context, table, new CodeGenerationSettings());
-                classesString += clsGenerator.GenerateTableCode(result) + Environment.NewLine + Environment.NewLine;
-            }
-            await queryEditor.UpdateEditorQuery(classesString);
-        }
-        private async Task GenerateDbContextToEditor()
-        {
-            var ctxString = string.Empty;
-            var ctxGen = new ContextCodeGenerator(W.Context);
-            await ctxGen.GenerateCode();
-            await queryEditor.UpdateEditorQuery(ctxString);
-        }
-        private async Task GenerateTableClassToEditor()
-        {
-            if (W.Result.QueryEditorResult.Metrics == null)
-            {
-                var options = W.UI.Settings.ToGenerationOptions();
-                var gen = new DiagramDrivenGraphGenerator();
-                W.Result.QueryEditorResult = gen.Generate(W.SelectedTable, options);
-            }
-
-            var clsGenerator = new TableCodeGenerator(W.Context, W.SelectedTable, new CodeGenerationSettings());
-            var clsDef = clsGenerator.GenerateTableCode(W.Result.QueryEditorResult) + Environment.NewLine;
-            await queryEditor.UpdateEditorQuery(clsDef);
-        }
-        private async Task GenerateProcedureModels()
-        {
-            var allCSharpClasses = string.Empty;
-
-            foreach (var procedure in W.Context.Procedures)
-            {
-                if (procedure != null && new string[] { "insert", "update", "delete" }.Any(v => (procedure.Name ?? string.Empty).Trim().ToLower().Contains(v)) == false)
-                {
-                    var query = $"EXEC sys.sp_describe_first_result_set "
-                        + $"N'EXEC {procedure.SchemaName}.{procedure.Name} {(string.Join(", ", procedure.Parameters.Select(v => $"{v.Name} = NULL")))}'";
-                    procedure.OutputColumns = (await W.Context.Provider.GetInstances<DescribeFirstResultSet>(query)).ToList();
-                    procedure.OutputCSharpDefinition = GenerateDescriptor(procedure.Name, procedure.OutputColumns);
-                    allCSharpClasses += $"// Name: {procedure.SchemaName}.{procedure.Name}" + "\r\n"
-                        + "// Parameters: " + string.Join(", ", procedure.Parameters.Select(v => v.Name + "(" + v.DataType + ")")) + "\r\n"
-                        + "// Output Columns: " + string.Join(", ", procedure.OutputColumns.Select(v => v.name + "(" + v.system_type_name + ")")) + "\r\n"
-                        + procedure.OutputCSharpDefinition + "\r\n";
-                }
-                else if (procedure != null && new string[] { "insert", "update" }.Any(v => procedure.Name.ToLower().Contains(v)) && procedure.Parameters.Any())
-                {
-                    var parameters = procedure.Parameters.Select(v => new DescribeFirstResultSet() { name = v.Name.TrimStart('@'), system_type_name = v.DataType, column_ordinal = v.Ordinal, is_nullable = v.IsNullable }).ToList();
-                    procedure.OutputCSharpDefinition = GenerateDescriptor(procedure.Name, parameters);
-                    allCSharpClasses += $"// Name: {procedure.SchemaName}.{procedure.Name}" + "\r\n"
-                        + "// Parameters: " + string.Join(", ", procedure.Parameters.Select(v => v.Name + "(" + v.DataType + ")" + (v.IsNullable ? " NULL" : string.Empty))) + "\r\n"
-                        + "// Output Columns: " + string.Join(", ", parameters.Select(v => v.name + "(" + v.system_type_name + ")")) + "\r\n"
-                        + procedure.OutputCSharpDefinition + "\r\n";
-                }
-            }
-            //System.IO.File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ProcedureCodeDefinitions.txt"), allCSharpClasses);
-        }
-        private static string GenerateDescriptor(string className, IEnumerable<DescribeFirstResultSet> columns)
-        {
-            var sb = new StringBuilder();
-
-            sb.AppendLine($"public sealed class {className}");
-            sb.AppendLine("{");
-
-            foreach (var c in columns.OrderBy(x => x.column_ordinal))
-            {
-                var type = SQLTypeMapper.SqlTypeToClr(c.system_type_name, c.is_nullable.GetValueOrDefault());
-
-                sb.AppendLine($"    public {type} {c.name} {{ get; init; }}");
-            }
-
-            sb.AppendLine("}");
-
-            return sb.ToString();
         }
         #endregion
 
@@ -704,7 +482,6 @@ namespace JEO3.Site.Dashboard
                 W.UI.Nav.ShowObjectExplorerPane = false;
             }
         }
-
         private void OnSplitterExpand(RadzenSplitterEventArgs args)
         {
             if (args.PaneIndex == 0)

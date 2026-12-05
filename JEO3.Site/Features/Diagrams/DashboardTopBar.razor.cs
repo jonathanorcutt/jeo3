@@ -18,14 +18,6 @@ namespace JEO3.Site.Dashboard
 
         [Inject]
         private WSWorkspace W { get; set; } = new();
-
-        [Parameter] public EventCallback OnStressTest { get; set; }
-        //[Parameter] public EventCallback OnGenerateProcedures { get; set; }
-        //[Parameter] public EventCallback OnGenerateTableClass { get; set; }
-        //[Parameter] public EventCallback OnGenerateAllCSharpClasses { get; set; }
-        //[Parameter] public EventCallback OnGenerateMissingIndexes { get; set; }
-        //[Parameter] public EventCallback OnGenerateAllIndexes { get; set; }
-        //[Parameter] public EventCallback OnGenerateDbContext { get; set; }
         private QueryGenerationResult _Result { get; set; } = new();
         private bool _isDisposed;
 
@@ -35,8 +27,6 @@ namespace JEO3.Site.Dashboard
 
         protected override void OnInitialized()
         {
-            // OnDashboardStateChanged is the terminal event in the table-selection pipeline;
-            // subscribing to all three caused 3 StateHasChanged calls per selection. One is enough.
             W.OnDashboardStateChanged += HandleStateChanged;
         }
 
@@ -45,10 +35,6 @@ namespace JEO3.Site.Dashboard
             if (firstRender && W.UI.Appearance.IsSchemaLoaded)
             {
                 HandleStateChanged();
-                //var report = SchemaDiagnosticAnalyzer.Analyze(W.Context);
-                //var reportText = report.ToText();
-                //var reportHtml = report.ToHtml();
-                //await ShowGenericDialog("DATABASE DIAGNOSTIC REPORT", reportHtml);
             }
         }
 

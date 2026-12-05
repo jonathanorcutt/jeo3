@@ -9,35 +9,7 @@ namespace JEO3.Site.Dashboard
         private bool _isDisposed { get; set; }
         #endregion
 
-        #region Initiillization
-        //protected override async Task OnAfterRenderAsync(bool firstRender)
-        //{
-        //    if (firstRender)
-        //    {
-        //        _rendered = true;
-        //    }
-        //}
+        #region Initialization
         #endregion
-
-        //protected override void OnInitialized()
-        //{
-        //    W.OnDashboardStateChanged += HandleStateChanged;
-        //}
-
-        //private async void HandleStateChanged()
-        //{
-        //    if (_isDisposed) return;
-        //    await InvokeAsync(StateHasChanged);
-        //}
-
-        //public void Dispose()
-        //{
-        //    if (W != null)
-        //    {
-        //        W.OnDashboardStateChanged -= HandleStateChanged;
-        //    }
-        //    _isDisposed = true;
-        //}
-
     }
 }

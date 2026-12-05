@@ -21,12 +21,13 @@
             }
 
             <span class="jeo-tree-label">
-                <VSIcon Width="16" Type="VSIconType.VSCodeGithub"
-                        Height="16"
-                        Name="@IconName"
-                        Extension="ImageType.svg"
-                        Class="fa-mr-5" />
-
+                <span class="fa-control-icon jeo-tree-icon">
+                    <VSIcon Width="16" Type="VSIconType.VSCodeGithub"
+                            Height="16"
+                            Name="@IconName"
+                            Extension="ImageType.svg"
+                            Class="fa-mr-5" />
+                </span>
                 @GetName(Item)
             </span>
 
@@ -54,7 +55,7 @@
                                 </button>
 
                                 <span class="jeo-tree-label">
-                                    <span class="fa-mr-5" style="color: #d4af37;">📁</span>
+                                    <span class="fa-control-icon jeo-tree-icon fa-mr-5" style="color: #d4af37;">📁</span>
                                     @folderName
                                 </span>
                             </div>

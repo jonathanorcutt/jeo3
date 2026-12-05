@@ -7,10 +7,10 @@ namespace JEO3.Extensions
 {
     public static class MetaDataCache
     {
-        // 🌟 Cache A: Static cache for raw public property arrays per Type context
+        // Static cache for raw public property arrays per Type context
         private static readonly ConcurrentDictionary<Type, PropertyInfo[]> _propertyCache = new();
 
-        // 🌟 Cache B: Compiled Expression Tree Getters for hardcoded native execution speed
+        // Compiled Expression Tree Getters for hardcoded native execution speed
         private static readonly ConcurrentDictionary<(Type Type, string PropName), Func<object, object>> _getterCache = new();
 
         /// <summary>

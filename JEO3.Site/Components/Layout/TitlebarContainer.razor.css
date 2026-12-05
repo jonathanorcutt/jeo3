@@ -1,4 +1,3 @@
-
 /* ==========================================
    TITLEBAR CONTAINER
    ========================================== */
@@ -14,26 +13,28 @@
     box-shadow: 5px 0 10px var(--jeo-gradient-rz-light);
 }
 
-/*.titlebar-container-normal-mode {
-    max-height: 780px !important;
-}
-*/
 .titlebar-container-content {
-    flex: 1 1 auto;
+    position: relative; /* children (Monaco) are pinned to this box with absolute inset:0 */
     min-height: 0;
     min-width: 0;
-    overflow: auto;
+    overflow: hidden;
     background: var(--jeo-gradient-dark) !important;
 }
 
 /* Fullscreen presentation */
 
-.titlebar-container:fullscreen {
+.titlebar-container:fullscreen,
+.titlebar-container.is-fullscreen {
     width: 100vw;
     height: 100vh;
     max-height: none;
     overflow: hidden;
     border: none;
+}
+
+/* Collapsed: only the header remains */
+.titlebar-container.is-minimized .titlebar-container-header {
+    border-bottom: none;
 }
 
 /* ==========================================
@@ -45,6 +46,7 @@
     padding-top: 0;
     padding-left: 6px;
     background: var(--jeo-gradient-rz-light) !important;
+    border-bottom: 1px solid var(--jeo-accent-fk);
 }
 
     .titlebar-container-header p {
@@ -79,48 +81,28 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
-    padding-right: 5px;
+    gap: var(--fa-space-6);
+    padding-right: var(--fa-space-5);
     padding-top: 0;
     font-size: 8.5pt !important;
-}
-
-.titlebar-container-header-content-vertical {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 9.5pt;
-    font-family: monospace;
-    color: var(--rz-warning);
 }
 
 /* ==========================================
    FULLSCREEN BUTTON
    ========================================== */
 
-::deep .titlebar-container-fullscreen-button{
-    color:white;
+::deep .titlebar-container-minimize-button,
+::deep .titlebar-container-fullscreen-button {
+    color: white;
     background-color: transparent;
-    margin-top:-2px;
-    padding:0px 6px;
-    border:none !important;
+    margin-top: -1px;
+    padding: 0px 3px;
+    border: none !important;
 }
 
+.titlebar-container-minimize-button:hover,
 .titlebar-container-fullscreen-button:hover {
     cursor: pointer;
-}
-
-/* ==========================================
-   CONTENT
-   ========================================== */
-
-.titlebar-container-content {
-    flex: 1 1 0;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
 }
 
 /* ==========================================
@@ -167,8 +149,9 @@
    FULL-STRETCH CONTENT
    ========================================== */
 
-.titlebar-container-monaco-full-stretch,
-.titlebar-container-monaco-full-stretch > div {
-    width: 100% !important;
-    height: 100% !important;
+.titlebar-container-minimize-icon,
+.titlebar-container-fullscreen-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }

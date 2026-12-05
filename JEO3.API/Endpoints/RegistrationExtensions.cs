@@ -65,7 +65,7 @@ namespace JEO3.Api.Endpoints
                     LastError = current.LastError,
                     History = current.History.Where(h => h.Timestamp > cutoff).OrderBy(h => h.Timestamp).ToList(),
                     PerformanceHistory = current.PerformanceHistory.Where(p => p.Timestamp > cutoff).OrderBy(p => p.Timestamp).ToList(),
-                    RecentDeadlocks = current.RecentDeadlocks.Where(d => d.Timestamp > cutoff).OrderBy(d => d.Timestamp).ToList(),
+                    RecentDeadlocks = current.RecentDeadlocks.Where(d => d.Timestamp > cutoff.AddMinutes(-5)).OrderBy(d => d.Timestamp).ToList(),
                     ActiveRequests = current.ActiveRequests,
                     BlockingChain = current.BlockingChain,
                     TopExpensiveQueries = current.TopExpensiveQueries

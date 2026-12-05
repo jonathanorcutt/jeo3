@@ -10,7 +10,7 @@
     inset: 0;
     z-index: 999999;
     /*background: #030303;*/
-    background-image: url('../img/theme/splash-background.webp');
+    background-image: url('../img/theme/splash-background3.webp');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -76,7 +76,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-top: 15px;
+    margin-top: 8px;
     font: 18px Consolas, Monaco, monospace;
     color: rgba(255, 255, 255, .55);
 }

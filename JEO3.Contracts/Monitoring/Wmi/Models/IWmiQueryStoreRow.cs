@@ -2,18 +2,25 @@
 {
     public interface IWmiQueryStoreRow
     {
-        string Caption { get; }
-        string Description { get; }
-        ulong Frequency_Object { get; }
-        ulong Frequency_PerfTime { get; }
-        ulong Frequency_Sys100NS { get; }
-        string Name { get; }
-        ulong QueryStoreCPUusage { get; }
-        ulong QueryStorelogicalreads { get; }
-        ulong QueryStorelogicalwrites { get; }
-        ulong QueryStorephysicalreads { get; }
-        ulong Timestamp_Object { get; }
-        ulong Timestamp_PerfTime { get; }
-        ulong Timestamp_Sys100NS { get; }
+        string Caption { get;}
+        string Description { get;}
+        UInt64 Frequency_Object { get;}
+        UInt64 Frequency_PerfTime { get;}
+        UInt64 Frequency_Sys100NS { get;}
+        String Name { get;}
+        UInt32 ActualState { get;}
+        UInt32 DataFlushInterval { get;}
+        UInt32 ErrorReportingServiceEnabled { get;}
+        UInt32 FlushIntervalSeconds { get;}
+        UInt32 MaxStorageSizeMB { get;}
+        UInt32 QueryCaptureMode { get;}
+        UInt32 SizeBasedCleanupMode { get;}
+        UInt32 SpaceUsedMB { get;}
+        UInt32 StatisticsCollectionInterval { get;}
+        UInt32 StaleQueryThresholdDays { get;}
+        UInt32 State { get;}
+        UInt64 Timestamp_Object { get;}
+        UInt64 Timestamp_PerfTime { get;}
+        UInt64 Timestamp_Sys100NS { get;}
     }
 }

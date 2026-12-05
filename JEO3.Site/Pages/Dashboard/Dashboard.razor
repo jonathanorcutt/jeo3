@@ -1,6 +1,7 @@
 ﻿@page "/"
 
 @using JEO3.Charts.Generic
+@using JEO3.Charts.Schema
 @using JEO3.Schema
 @using JEO3.Site.Components
 @using JEO3.Site.Components.Charting
@@ -25,253 +26,7 @@
 <div class="dashboard dashboard-full-absolute">
 	<div class="dashboard-layout dashboard-layout-flex">
 		<aside id="dashboard-nav-wrapper">
-			<nav class="dashboard-nav">
-				<ul class="dashboard-nav-menu">
-
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.Overview ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.Overview)">
-							<VSIcon Width="40" Height="40" Name="Users" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">Overview</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Landing ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Overview, NavViewType.Landing); })">
-									<VSIcon Width="20" Height="20" Name="file_type_affinitydesigner" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Overview</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Documentation ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Overview, NavViewType.Documentation); })">
-									<VSIcon Width="20" Height="20" Name="file_type_docz" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Docs</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.Cube3D ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.Cube3D)">
-							<VSIcon Width="40" Height="40" Name="Consortium" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">3D Graphs</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Cube3DSchema ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Cube3DSchema); })">
-									<VSIcon Width="20" Height="20" Name="file_type_rake" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">DB</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Cube3DTables ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Cube3DTables); })">
-									<VSIcon Width="20" Height="20" Name="file_type_design_tokens" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Table</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Globe3D ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Globe3D); })">
-									<VSIcon Width="20" Height="20" Name="file_type_map" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">3D Globe</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.Monitoring ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.Monitoring)">
-							<VSIcon Width="40" Height="40" Name="Process_Explorer" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">Monitoring</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.SqlMonitor ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Monitoring, NavViewType.SqlMonitor); })">
-									<VSIcon Width="20" Height="20" Name="file_type_opencl" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Live SQL</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.WMI ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Monitoring, NavViewType.WMI); })">
-									<VSIcon Width="20" Height="20" Name="file_type_prettier" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">WMI</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.Diagrams ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.Diagrams)">
-							<VSIcon Width="40" Height="40" Name="Logic_Apps" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">Diagrams</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram); })">
-									<VSIcon Width="20" Height="20" Name="file_type_light_cabal" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">ER</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.NodeDiagram ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.NodeDiagram); })">
-									<VSIcon Width="20" Height="20" Name="file_type_light_shaderlab" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Node</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.ClrDiagram ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.ClrDiagram); })">
-									<VSIcon Width="20" Height="20" Name="file_type_sequelize" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">CLR</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-					<li class="@(W.UI.Nav.SelectedView == NavViewType.GenerateCode ? "active" : string.Empty)">
-						<a @onclick="@(async () => { await SetCurrentView(NavType.GenerateCode, NavViewType.GenerateCode); })">
-							<VSIcon Width="40" Height="40" Name="file_type_csharp2" Type="VSIconType.VSCode" />
-							<span class="dashboard-nav-menu-item">Generate Code</span>
-						</a>
-					</li>
-					<li class="@(W.UI.Nav.SelectedView == NavViewType.EntityGrids ? "active" : string.Empty)">
-						<a @onclick="@(async () => { await SetCurrentView(NavType.EntityGrids, NavViewType.EntityGrids); })">
-							<VSIcon Width="40" Height="40" Name="Journey_Hub" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">Entities</span>
-						</a>
-					</li>
-					<li class="@(W.UI.Nav.SelectedView == NavViewType.DashboardBuilder ? "active" : string.Empty)">
-						<a @onclick="@(async () => { await SetCurrentView(NavType.DashboardBuilder, NavViewType.DashboardBuilder); })">
-							<VSIcon Width="40" Height="40" Name="VM_Images_(Classic)" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">Builder</span>
-						</a>
-					</li>
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.Charts ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.Charts)">
-							<VSIcon Width="40" Height="40" Name="InTune_Trends" Type="VSIconType.VSCodeGithub" />
-							<span class="dashboard-nav-menu-item">Charts</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.SchemaInternetGraph ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.SchemaInternetGraph); })">
-									<VSIcon Width="20" Height="20" Name="file_type_moleculer" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">DB Web</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.TableInternetGraph ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.TableInternetGraph); })">
-									<VSIcon Width="20" Height="20" Name="file_type_tfs" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Table Web</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.BarChart3D ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.BarChart3D); })">
-									<VSIcon Width="20" Height="20" Name="file_type_vba" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Bar 3D</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.SimplexNoise ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.SimplexNoise); })">
-									<VSIcon Width="20" Height="20" Name="file_type_elastic" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Scatter 3D</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.FlowSankey ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.FlowSankey); })">
-									<VSIcon Width="20" Height="20" Name="file_type_ensime" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Sankey</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.HierarchyTree ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.HierarchyTree); })">
-									<VSIcon Width="20" Height="20" Name="file_type_apib" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Tree</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.SchemaDepth ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.SchemaDepth); })">
-									<VSIcon Width="20" Height="20" Name="file_type_alchemy" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Data-Link</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.LesMiserables ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.LesMiserables); })">
-									<VSIcon Width="20" Height="20" Name="file_type_light_quasar" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Miserables</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Panoramic2D ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Panoramic2D); })">
-									<VSIcon Width="20" Height="20" Name="file_type_atom" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Panoramic</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Buildings3D ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Buildings3D); })">
-									<VSIcon Width="20" Height="20" Name="Controls" Type="VSIconType.VSCodeGithub" />
-									<span class="dashboard-nav-menu-item">Buildings</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Countour ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Countour); })">
-									<VSIcon Width="20" Height="20" Name="file_type_light_pnpm" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Countour</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.RadzenCharts ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.RadzenCharts); })">
-									<VSIcon Width="20" Height="20" Name="file_type_gnuplot" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Radzen</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.Maps ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.Maps)">
-							<VSIcon Width="40" Height="40" Name="file_type_coverage" Type="VSIconType.VSCode" />
-							<span class="dashboard-nav-menu-item">Maps</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Heatmap ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Heatmap); })">
-									<VSIcon Width="20" Height="20" Name="file_type_mojo" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Heatmap</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Treemaps ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Treemaps); })">
-									<VSIcon Width="20" Height="20" Name="file_type_cspell" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">Treemaps</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-					<li class="@(W.UI.Nav.SelectedCategory == NavType.About ? "active" : string.Empty)">
-						<a @onclick="() => SetCurrentCategory(NavType.About)">
-							<ImageIcon Width="50" Height="50" Category="ImageIcon.CategoryType.pacman" FileName="pacmanbob113.gif" Style="object-fit: contain; margin-top:-5px;margin-bottom:-5px" />
-							<span class="dashboard-nav-menu-item">About</span>
-						</a>
-						<ul>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.AboutSite ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.AboutSite); })">
-									<VSIcon Width="20" Height="20" Name="file_type_liara" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">About Site</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.JEO3Voxelized); })">
-									<VSIcon Width="20" Height="20" Name="file_type_affinityphoto" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">JEO3</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.Pacman ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.Pacman); })">
-									<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" />
-									<span class="dashboard-nav-menu-item">Play</span>
-								</a>
-							</li>
-							<li class="@(W.UI.Nav.SelectedView == NavViewType.BobAnimationTest ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavViewType.BobAnimationTest); })">
-									<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif.gif" />
-									<span class="dashboard-nav-menu-item">Animation Tests</span>
-								</a>
-							</li>
-						</ul>
-					</li>
-				</ul>
-			</nav>
+			<DashboardNav @ref="_nav" OnNavigation="@OnNavigation" />
 		</aside>
 
 		<RadzenSplitter Orientation="Orientation.Horizontal"
@@ -347,7 +102,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram ? "flex" : "none")">
-							<DashboardTopBar OnStressTest="GenerateTraffic" />
+							<DashboardTopBar />
 
 							<RadzenSplitter @ref="@outerSplitter" Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
 								<RadzenSplitterPane Size="100%">
@@ -388,10 +143,18 @@
 					}
 
 					@* Generate Code *@
-					@if (W.UI.Nav.SelectedView == NavViewType.GenerateCode)
+					@if (W.UI.Nav.SelectedView == NavViewType.GenerateCSharpCode)
 					{
-						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.GenerateCode ? "flex" : "none")">
-							<ActionDashboard />
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.GenerateCSharpCode ? "flex" : "none")">
+							<CSharpCodeGen />
+						</div>
+					}
+
+					@* Generate Code *@
+					@if (W.UI.Nav.SelectedView == NavViewType.GenerateSqlCode)
+					{
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.GenerateSqlCode ? "flex" : "none")">
+							<SQLCodeGen />
 						</div>
 					}
 
@@ -410,7 +173,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.Globe3D)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Globe3D ? "flex" : "none")">
-							<PanoramicRelations3D Title="Simulated Database Traffic Between Tables On a 3D Globe" Tables="@W.Context?.Tables" />
+							<PanoramicRelations3D  Title="Simulated Database Traffic Between Tables On a 3D Globe" Tables="@W.Context?.Tables" />
 						</div>
 					}
 
@@ -433,7 +196,7 @@
 											<VSIcon Width="18" Height="18" Name="file_type_pulumi" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Heatmap 3D
 										</Template>
 										<ChildContent>
-											<BarChart3D TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
+											<BarChart3D  TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
 														CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
 										</ChildContent>
 									</RadzenTabsItem>
@@ -463,7 +226,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.TableInternetGraph)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.TableInternetGraph ? "flex" : "none")">
-							<TableInternetGraph />
+							<TableInternetGraph Root="@_root" Nodes="@_nodes" />
 						</div>
 					}
 
@@ -479,7 +242,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.HierarchyTree)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.HierarchyTree ? "flex" : "none")">
-							<JEO3Tree />
+							<JEO3Tree Root="@_root" Nodes="@_nodes" />
 						</div>
 					}
 
@@ -487,7 +250,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.FlowSankey)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.FlowSankey ? "flex" : "none")">
-							<Sankey />
+							<Sankey Root="@_root" Nodes="@_nodes" />
 						</div>
 					}
 
@@ -495,7 +258,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.SchemaDepth)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.SchemaDepth ? "flex" : "none")">
-							<JEO3SchemaDepth />
+							<JEO3SchemaDepth Root="@_root" Nodes="@_nodes" />
 						</div>
 					}
 
@@ -503,7 +266,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.SimplexNoise)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.SimplexNoise ? "flex" : "none")">
-							<SimplexNoise3D />
+							<SimplexNoise3D Root="@_root" Nodes="@_nodes" />
 						</div>
 					}
 
@@ -519,7 +282,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.LesMiserables)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.LesMiserables ? "flex" : "none")">
-							<JEO3Circular />
+							<JEO3Circular Root="@_root" Nodes="@_nodes" />
 						</div>
 					}
 
@@ -616,7 +379,7 @@
 											</div>
 										</ChildContent>
 									</RadzenTabsItem>
-@* 									<RadzenTabsItem>
+									@* 									<RadzenTabsItem>
 										<Template>
 											<VSIcon Width="18" Height="18" Name="file_type_genstat" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Slide
 										</Template>

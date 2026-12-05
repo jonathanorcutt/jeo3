@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using JEO3.Contracts;
 using JEO3.Core.Extensions;
 using JEO3.Generation.Models;
 
@@ -6,21 +7,21 @@ namespace JEO3.Generation
 {
     internal static class QueryStringBuilder
     {
-        internal static string BuildJoinClause(QueryTable table, bool isDownward, string joinType)
+        internal static string BuildJoinClause(IQueryTable table, bool isDownward, string joinType)
         {
             // Filter?
-            var relations = table.Relationship?.ColumnPairs.Where(v => v.ParentColumn != null && v.ReferencedColumn != null).ToList();
+            var relations = table.Relationship?.ColumnPairs.Where(v => v.ParentColumn != null && v.ReferencingColumn != null).ToList();
 
             // Validation
             if (relations == null || relations.Count == 0) return string.Empty;
 
             // Check Direction
             return isDownward
-                ? $"\t{joinType} {table.Relationship?.ReferencedTable?.SchemaName.Sql()}.{table.Relationship?.ReferencedTable?.Name.Sql()} {table.Alias.Sql()} ON {string.Join(" AND ", relations.Select(v => $"{table.Alias.Sql()}.{v.ReferencedColumn.Name.Sql()} = {table.Parent?.Alias.Sql()}.{v.ParentColumn.Name.Sql()}"))}"
-                : $"\t{joinType} {table.Relationship?.ParentTable?.SchemaName.Sql()}.{table.Relationship?.ParentTable?.Name.Sql()} {table.Alias.Sql()} ON {string.Join(" AND ", relations.Select(v => $"{table.Alias.Sql()}.{v.ParentColumn.Name.Sql()} = {table.Parent?.Alias.Sql()}.{v.ReferencedColumn.Name.Sql()}"))}";
+                ? $"\t{joinType} {table.Relationship?.ReferencingTable?.SchemaName.Sql()}.{table.Relationship?.ReferencingTable?.Name.Sql()} {table.Alias.Sql()} ON {string.Join(" AND ", relations.Select(v => $"{table.Alias.Sql()}.{v.ReferencingColumn.Name.Sql()} = {table.Parent?.Alias.Sql()}.{v.ParentColumn.Name.Sql()}"))}"
+                : $"\t{joinType} {table.Relationship?.ParentTable?.SchemaName.Sql()}.{table.Relationship?.ParentTable?.Name.Sql()} {table.Alias.Sql()} ON {string.Join(" AND ", relations.Select(v => $"{table.Alias.Sql()}.{v.ParentColumn.Name.Sql()} = {table.Parent?.Alias.Sql()}.{v.ReferencingColumn.Name.Sql()}"))}";
         }
 
-        internal static string BuildProjectionClause(QueryTable node, QueryGenerationOptions options, bool isLastNode)
+        internal static string BuildProjectionClause(IQueryTable node, QueryGenerationOptions options, bool isLastNode)
         {
             var settings = options.Retrieval;
             var format = options.Formatting;
@@ -79,9 +80,9 @@ namespace JEO3.Generation
                     string comment = !string.IsNullOrEmpty(breadcrumb) ? $"  -- ^^ {node.Table.Name.PadRight(options.Formatting.BreadcrumbPaddingRight.GetValueOrDefault(), ' ')}{breadcrumb}" : "";
                     return $"    {node.Alias.Sql()}.{pkId.Sql()} AS {node.Alias}_{pkId}{trailingComma}{comment}{Environment.NewLine}";
                 }
-                else if (node.Relationship?.ReferencedTable == node.Table)
+                else if (node.Relationship?.ReferencingTable == node.Table)
                 {
-                    var fkId = node.Relationship?.ReferencedTable.Columns.Where(v => v.IsPrimaryKey).FirstOrDefault()?.Name.Sql() ?? string.Empty;
+                    var fkId = node.Relationship?.ReferencingTable.Columns.Where(v => v.IsPrimaryKey).FirstOrDefault()?.Name.Sql() ?? string.Empty;
 
                     string comment = !string.IsNullOrEmpty(breadcrumb) ? $"  -- ^^ {node.Table.Name.PadRight(options.Formatting.BreadcrumbPaddingRight.GetValueOrDefault(), ' ')}{breadcrumb}" : "";
                     return $"    {node.Alias.Sql()}.{fkId.Sql()} AS {node.Alias}_{fkId}{trailingComma}{comment}{Environment.NewLine}";
@@ -166,7 +167,7 @@ namespace JEO3.Generation
                 : tableName;
         }
 
-        private static string BuildBreadcrumb(QueryTable node, AnnotationVerbosity verbosity)
+        private static string BuildBreadcrumb(IQueryTable node, AnnotationVerbosity verbosity)
         {
             if (node.Parent == null) return " [ROOT]";
             if (verbosity.HasFlag(AnnotationVerbosity.PathBreadcrumbs) == false) return string.Empty;

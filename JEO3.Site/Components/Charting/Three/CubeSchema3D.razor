@@ -89,7 +89,7 @@
 	// Options
 	private bool _splineEnabled = false;
 	private bool _roundedEnabled = true;
-	private double _roundness = 0.875;
+	private double _roundness = 0.35;
 	public bool IsPaused { get; private set; } = false;
 
 	private ElementReference graphPaneDiv;
@@ -222,25 +222,32 @@
 	{
 		await _module.InvokeVoidAsync("setCubeGraphRoundness", _containerId, _roundness);
 	}
-	
+
 	#endregion
 
 	#region Toggle Fullscreen
 	private async Task TogglePaneExpansionFullScreen(ElementReference element)
 	{
-		W.UI.Appearance.IsPaneFullScreenResults = !W.UI.Appearance.IsPaneFullScreenResults;
-		var isFullscreen = await JSRuntime.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
-
-		if (isFullscreen)
+		try
 		{
-			await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, false);
-		}
-		else
-		{
-			await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, true);
-		}
+			W.UI.Appearance.IsPaneFullScreenResults = !W.UI.Appearance.IsPaneFullScreenResults;
+			var isFullscreen = await JSRuntime.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
 
-		await InvokeAsync(StateHasChanged);
+			if (isFullscreen)
+			{
+				await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, false);
+			}
+			else
+			{
+				await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, true);
+			}
+
+			await InvokeAsync(StateHasChanged);
+		}
+		catch (Exception ex)
+		{
+			// TODO
+		}
 	}
 	#endregion
 }

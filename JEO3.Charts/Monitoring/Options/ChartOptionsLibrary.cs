@@ -5,6 +5,21 @@ namespace JEO3.Charts.Monitoring
 {
     public class ChartOptionsLibrary
     {
+        #region Properties
+        private const string MarklineLabelSqlServerCritical = "SQL Server Critical";
+        private const int MarklineValueSqlServerCritical = 300000;
+        private static readonly StringOrFunction XAxisTimeFormatter = new JavascriptFunction(@"
+            function (value) {
+                return new Date(value).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                });
+            }
+        ");
+        #endregion
+
         #region WaitRateChart (Priority #1 Top Telemetry Graph)
         public static ChartOptions BuildWaitRateChartOptions(ChartTheme theme)
         {
@@ -34,10 +49,7 @@ namespace JEO3.Charts.Monitoring
                     Top = 20,
                     Bottom = 50,
                     ContainLabel = false,
-                    //ShadowBlur = 12,
-                    //ShadowColor = theme.TextColor
                 },
-
                 Legend = new Legend
                 {
                     Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "Wait (ms/sec)" },
@@ -62,9 +74,11 @@ namespace JEO3.Charts.Monitoring
                     {
                         Color = new Color(theme.TextColor),
                         FontFamily = theme.FontFamily,
-                        FontSize = theme.AxisFontSize
+                        FontSize = theme.AxisFontSize,
+                        HideOverlap = true,
+                        Formatter = XAxisTimeFormatter
                     },
-                    SplitLine = new SplitLine { Show = false }
+                    SplitLine = new SplitLine { Show = false },
                 },
 
                 YAxisList = new List<YAxis>
@@ -116,7 +130,7 @@ namespace JEO3.Charts.Monitoring
                             Name = "Memory (MB)", YAxisIndex = 1, ShowSymbol = false, Smooth = true,
                             AreaStyle = new AreaStyle { Opacity = 0.15 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesSecondary) },
-                    },
+                        },
                         new LineSeries
                         {
                             Name = "CPU %", YAxisIndex = 2, ShowSymbol = false, Smooth = true,
@@ -126,11 +140,12 @@ namespace JEO3.Charts.Monitoring
                         new LineSeries
                         {
                             Name = "Wait (ms/sec)", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
-                            AreaStyle = new AreaStyle { Opacity = 0.45 },
+                            AreaStyle = new AreaStyle { Opacity = 0.3 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
+                            SymbolSize = new NumberArrayOrFunction(2.7),
                             MarkLine = new MarkLine
                             {
-                                Data = new List<object> { new { yAxis = 300000, name = "🥠 DB Game Over" } },
+                                Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                                 LineStyle = new LineStyle { Color = new Color(ColorHex.CherryRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
                                 Label = new Label { Show = true, Color = ColorHex.PureWhite, Offset = [0, 10], FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
                             }
@@ -227,35 +242,20 @@ namespace JEO3.Charts.Monitoring
             return new ChartOptions
             {
                 BackgroundColor = theme.BackgroundColor,
-                Tooltip = new Tooltip
-                {
-                    Trigger = TooltipTrigger.Axis,
-                    AxisPointer = new AxisPointer { Type = AxisPointerType.Shadow },
-                    BackgroundColor = theme.TooltipBg,
-                    BorderColor = theme.TooltipBorder,
-                    BorderWidth = 1,
-                    TextStyle = new TextStyle
-                    {
-                        Color = new Color("#ffffff"),
-                        FontFamily = theme.FontFamily,
-                        FontSize = theme.AxisFontSize
-                    }
-                },
                 Grid = new Grid
                 {
-                    Left = "1%",
-                    Right = "1%",
-                    Top = "1%",
-                    Bottom = "20%",
-                    ContainLabel = true,
-                    ShadowBlur = 12,
-                    ShadowColor = theme.TextColor
+                    Left = "0%",
+                    Right = 50,
+                    Top = 20,
+                    Bottom = 50,
+                    ContainLabel = false,
                 },
                 Legend = new Legend
                 {
                     Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "Wait (ms/sec)" },
                     Orient = Orient.Horizontal,
-                    Bottom = "0%",
+                    Top = new NumberOrString("0%"),
+                    ItemGap = 15,
                     TextStyle = new TextStyle
                     {
                         Color = new Color(theme.TextColor),
@@ -264,6 +264,7 @@ namespace JEO3.Charts.Monitoring
                         FontWeight = FontWeight.Bold
                     }
                 },
+
                 XAxis = new XAxis
                 {
                     Type = AxisType.Time,
@@ -273,9 +274,11 @@ namespace JEO3.Charts.Monitoring
                     {
                         Color = new Color(theme.TextColor),
                         FontFamily = theme.FontFamily,
-                        FontSize = theme.AxisFontSize
+                        FontSize = theme.AxisFontSize,
+                        HideOverlap = true,
+                        Formatter = XAxisTimeFormatter
                     },
-                    SplitLine = new SplitLine { Show = false }
+                    SplitLine = new SplitLine { Show = false },
                 },
                 YAxisList = new List<YAxis>
                 {
@@ -305,7 +308,7 @@ namespace JEO3.Charts.Monitoring
                     new SliderDataZoom
                     {
                         Height = 16,
-                        Bottom = "11%",
+                        Bottom = 10,
                         TextStyle = new TextStyle { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = 10 }
                     }
                 },
@@ -329,13 +332,14 @@ namespace JEO3.Charts.Monitoring
                     new LineSeries
                     {
                         Name = "Wait (ms/sec)", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
-                        LineStyle = new LineStyle { Width = 3 },
+                        AreaStyle = new AreaStyle { Opacity = 0.3 },
                         ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
+                        SymbolSize = new NumberArrayOrFunction(2.7),
                         MarkLine = new MarkLine
                         {
-                            Data = new List<object> { new { yAxis = 300000, name = "🥠 Game Over" } },
-                            LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
-                            Label = new Label { Show = true, Color = ColorHex.PureWhite, FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
+                            Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
+                            LineStyle = new LineStyle { Color = new Color(ColorHex.CherryRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
+                            Label = new Label { Show = true, Color = ColorHex.PureWhite, Offset = [0, 10], FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
                         }
                     }
                 }
@@ -418,7 +422,7 @@ namespace JEO3.Charts.Monitoring
                         },
                         MarkLine = new MarkLine
                         {
-                            Data = new List<object> { new { yAxis = 300000, name = "game over" } },
+                            Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                             LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
                             Label = new Label { Show = true, Color = new Color(theme.CriticalRed), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize, Position = LabelPosition.Outside }
                         }
@@ -470,7 +474,7 @@ namespace JEO3.Charts.Monitoring
                         },
                         MarkLine = new MarkLine
                         {
-                            Data = new List<object> { new { yAxis = 300000, name = "game over" } },
+                            Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                             LineStyle = new LineStyle { Color = theme.SeriesQuaternary, Type = new LineType(LineTypeStyle.Dashed) },
                             Label = new Label { Show = true, Color = new Color(theme.SeriesQuaternary), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                         }
@@ -537,21 +541,22 @@ namespace JEO3.Charts.Monitoring
                 {
                     Trigger = TooltipTrigger.Axis,
                     BackgroundColor = theme.TooltipBg,
-                    BorderColor = theme.CriticalRed,
+                    BorderColor = theme.TooltipBorder,
+                    BorderWidth = 1,
                     TextStyle = new TextStyle { Color = new Color("#ffffff"), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
-                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "10%", Top = "8%", ContainLabel = true },
+                Grid = new Grid { Left = "1%", Right = "1%", Bottom = "1%", Top = 7, ContainLabel = true },
                 XAxis = new XAxis
                 {
                     Type = AxisType.Category,
                     Data = new List<object>(),
-                    AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.CriticalRed) } },
+                    AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
                     AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
                 YAxis = new YAxis
                 {
                     Type = AxisType.Value,
-                    AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.CriticalRed) } },
+                    AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
                     AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize },
                     SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
                 },
@@ -563,9 +568,10 @@ namespace JEO3.Charts.Monitoring
                         Data = new List<object>(),
                         ItemStyle = new ItemStyle
                         {
-                            Color = theme.CriticalRed,
-                            BorderColor = ColorHex.Red
-                        }
+                            Color = new Color(theme.SeriesPrimary),
+                            BorderColor = new Color(theme.SeriesSecondary),
+                            BorderWidth = 2
+                        },
                     }
                 }
             };
@@ -592,12 +598,16 @@ namespace JEO3.Charts.Monitoring
                             Show = true,
                             ItemStyle = new ItemStyle
                             {
-                                Color = theme.SeriesPrimary, BorderColor = "#003300", BorderWidth = 2, BorderJoin = LineJoin.Round, BorderRadius = 2,
+                                Color = new Color("#C0C0C0"), //theme.SeriesPrimary, 
+                                BorderColor = new Color("#000000"), //"#003300", 
+                                BorderWidth = 2.5,
+                                BorderJoin = LineJoin.Round,
+                                BorderRadius = 5,
                                 BorderCap = LineCap.Round
                             }
                         },
                         Min = 0,
-                        Max = 300000,
+                        Max = MarklineValueSqlServerCritical,
                         ColorBy = ColorBy.Series,
                         AnimationEasing = AnimationEasing.Linear,
                         Animation = true,
@@ -611,7 +621,7 @@ namespace JEO3.Charts.Monitoring
                         AxisLabel = new()
                         {
                             Color = new Color(ColorHex.White),
-                            FontFamily = "NaziTypewriterRegular, consolas",
+                            FontFamily = "Consolas", //NaziTypewriterRegular
                             FontSize = 11.5,
                             FontWeight = FontWeight.Normal,
                             TextBorderColor = new Color(ColorHex.MatrixGlow),
@@ -729,7 +739,7 @@ namespace JEO3.Charts.Monitoring
                 {
                     Type = AxisType.Time,
                     AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
-                    AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
+                    AxisLabel = new AxisLabel { HideOverlap = true, Formatter = XAxisTimeFormatter, Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
                 YAxis = new YAxis
                 {
@@ -745,6 +755,7 @@ namespace JEO3.Charts.Monitoring
                         Name = "tasks/sec",
                         ShowSymbol = false,
                         Data = new List<object>(),
+                        AreaStyle = new AreaStyle { Opacity = 0.35 },
                         ItemStyle = new ItemStyle
                         {
                             Color = theme.SeriesPrimary,
@@ -800,7 +811,7 @@ namespace JEO3.Charts.Monitoring
                         },
                         MarkLine = new MarkLine
                         {
-                            Data = new List<object> { new { yAxis = 300000, name = "game over" } },
+                            Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                             LineStyle = new LineStyle { Color = new Color(theme.CriticalRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
                             Label = new Label { Show = true, Color = new Color(theme.CriticalRed), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize, Position = LabelPosition.Outside }
                         }
@@ -846,12 +857,12 @@ namespace JEO3.Charts.Monitoring
                         Data = new List<object>(),
                         ItemStyle = new ItemStyle
                         {
-                            Color = theme.SeriesTertiary,
-                            BorderColor = theme.SeriesQuaternary
+                            Color = theme.SeriesPrimary,
+                            BorderColor = theme.SeriesSecondary
                         },
                         MarkLine = new MarkLine
                         {
-                            Data = new List<object> { new { yAxis = 300000, name = "game over" } },
+                            Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                             LineStyle = new LineStyle { Color = theme.SeriesQuaternary, Type = new LineType(LineTypeStyle.Dashed) },
                             Label = new Label { Show = true, Color = new Color(theme.SeriesQuaternary), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                         }
@@ -888,7 +899,7 @@ namespace JEO3.Charts.Monitoring
                     Type = AxisType.Category,
                     BoundaryGap = true,
                     AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) } },
-                    AxisLabel = new AxisLabel { Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
+                    AxisLabel = new AxisLabel { HideOverlap = true, Color = new Color(theme.TextColor), FontFamily = theme.FontFamily, FontSize = theme.AxisFontSize }
                 },
                 YAxis = new YAxis
                 {
@@ -903,7 +914,7 @@ namespace JEO3.Charts.Monitoring
                 },
                 Legend = new Legend
                 {
-                    Data = new List<string> { "WAIT", "Avg L5", "Avg L10", "Avg L20", "Avg L30" },
+                    Data = new List<string> { "WAIT (ms)", "Avg L5", "Avg L10", "Avg L20", "Avg L30" },
                     Orient = Orient.Horizontal,
                     Top = new NumberOrString("0%"),
                     ItemGap = 15,
@@ -931,7 +942,7 @@ namespace JEO3.Charts.Monitoring
                 {
                     new CandlestickSeries
                     {
-                        Name = "WAIT",
+                        Name = "WAIT (ms)",
                         Data = new List<object>(),
                         ItemStyle = new ItemStyle
                         {
@@ -1076,7 +1087,7 @@ namespace JEO3.Charts.Monitoring
                         Align = HorizontalAlign.Left
                     }
                 },
-                Grid = new Grid {  },
+                Grid = new Grid { },
                 Series = new List<ISeries>
                 {
                     new PieSeries

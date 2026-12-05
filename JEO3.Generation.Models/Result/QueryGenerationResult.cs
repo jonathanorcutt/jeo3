@@ -1,4 +1,6 @@
-﻿namespace JEO3.Generation.Models
+﻿using JEO3.Contracts;
+
+namespace JEO3.Generation.Models
 {
     public sealed class QueryGenerationResult
     {
@@ -27,7 +29,6 @@
 
         public string GeneratedQuery { get; init; } = string.Empty;
 
-        public IReadOnlyList<QueryTable> ExecutionNodes { get; init; } = Array.Empty<QueryTable>();
         public QueryGenerationResultMetric Metrics { get; init; } = new(0, 0, 0, false, 0, new());
         public SchemaCoverageMetrics Coverage { get; set; } = new();
         public IQueryTracker Tracker { get; init; }
@@ -40,13 +41,11 @@
         public QueryGenerationResult(
             string generatedQuery,
             QueryGenerationResultMetric metrics,
-            IReadOnlyList<QueryTable> executionNodes,
             IQueryTracker tracker,
             GenerationMethod method)
         {
             GeneratedQuery = generatedQuery;
             Metrics = metrics;
-            ExecutionNodes = executionNodes;
             Tracker = tracker;
             Strategy = method;
         }

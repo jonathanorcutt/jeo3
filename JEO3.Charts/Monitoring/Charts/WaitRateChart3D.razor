@@ -1,0 +1,247 @@
+﻿@inherits MonitorChartBase
+@implements IAsyncDisposable
+@namespace JEO3.Charts.Monitoring
+
+@using System.Globalization
+@using JEO3.Contracts
+@using JEO3.Logging
+@using Microsoft.JSInterop
+@using PanoramicData.ECharts
+
+<div class="echart-container-wrapper">
+	<div class="echart-container">
+		<div id="@_chartContainerId" style="position:relative; width:@(Width); height:@(Height); min-height:200px;">
+		</div>
+	</div>
+</div>
+
+@code {
+	[Parameter] public override string Width { get; set; } = "100%";
+	[Parameter] public override string Height { get; set; } = "100%";
+
+	protected override ChartOptions Options { get; set; } = new();
+
+	private readonly string _chartContainerId = $"wait-rate-3d-{Guid.NewGuid():N}";
+	private const string JavascriptFilePath = "./js/echarts/charts3d.js";
+
+	private IJSObjectReference? _module;
+
+	private readonly record struct MetricSample(DateTime Timestamp, double Value);
+
+	private readonly List<MetricSample> _ioData = new(MaxRetention);
+	private readonly List<MetricSample> _memoryData = new(MaxRetention);
+	private readonly List<MetricSample> _cpuData = new(MaxRetention);
+	private readonly List<MetricSample> _waitData = new(MaxRetention);
+
+	private static readonly double[] MetricCaps = [50000.0, 10000.0, 70.0, 350000.0];
+
+	private bool _jsAvailable;
+	private bool _disposed;
+	private bool _hasData;
+
+	protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
+	{
+		if (IsDisposed || _disposed || initial == null)
+			return;
+
+		_memoryData.Clear();
+		_ioData.Clear();
+		_cpuData.Clear();
+		_waitData.Clear();
+
+		if (initial.History != null)
+		{
+			foreach (var sample in initial.History.OrderBy(h => h.Timestamp))
+				AddWaitSample(sample);
+		}
+
+		if (initial.PerformanceHistory != null)
+		{
+			foreach (var perf in initial.PerformanceHistory.OrderBy(h => h.Timestamp))
+				AddPerformanceSample(perf);
+		}
+
+		_hasData = true;
+		await RenderWaitRate3DAsync();
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_disposed || IsDisposed)
+			return;
+
+		if (firstRender)
+		{
+			try
+			{
+				_module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+					"import", JavascriptFilePath);
+				_jsAvailable = true;
+			}
+			catch (Exception ex)
+			{
+				ExceptionUtility.LogException(ex);
+				return;
+			}
+		}
+
+		if (_jsAvailable && _module != null && _hasData)
+			await RenderWaitRate3DAsync();
+	}
+
+	protected override async Task AppendDeltasAsync(IMonitorDeltaResponse delta)
+	{
+		if (IsDisposed || _disposed)
+			return;
+
+		bool hasUpdates = false;
+
+		if (delta.History != null && delta.History.Count > 0)
+		{
+			foreach (var sample in delta.History.OrderBy(h => h.Timestamp))
+				AddWaitSample(sample);
+
+			hasUpdates = true;
+		}
+
+		if (delta.PerformanceHistory != null && delta.PerformanceHistory.Count > 0)
+		{
+			foreach (var perf in delta.PerformanceHistory.OrderBy(h => h.Timestamp))
+				AddPerformanceSample(perf);
+
+			hasUpdates = true;
+		}
+
+		if (hasUpdates)
+		{
+			_hasData = true;
+			await RenderWaitRate3DAsync();
+		}
+	}
+
+	private static DateTime TruncateToSecond(DateTime dt) =>
+		new(dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second, dt.Kind);
+
+	private void AddWaitSample(IWaitRateSample sample)
+	{
+		var ts = TruncateToSecond(sample.Timestamp);
+		_waitData.Add(new MetricSample(ts, Math.Round(sample.TotalWaitMsPerSec, 0)));
+
+		if (_waitData.Count > MaxRetention)
+			_waitData.RemoveAt(0);
+	}
+
+	private void AddPerformanceSample(IMonitorHistorySample sample)
+	{
+		if (sample.Performance == null)
+			return;
+
+		var ts = TruncateToSecond(sample.Timestamp);
+
+		_cpuData.Add(new MetricSample(ts, Math.Round(sample.Performance.CpuPercent, 1)));
+		_memoryData.Add(new MetricSample(ts, Math.Round(sample.Performance.TargetServerMemoryMb, 1)));
+		_ioData.Add(new MetricSample(ts, Math.Round(sample.Performance.IoStallReadMs * 0.3, 0)));
+
+		if (_ioData.Count > MaxRetention) _ioData.RemoveAt(0);
+		if (_memoryData.Count > MaxRetention) _memoryData.RemoveAt(0);
+		if (_cpuData.Count > MaxRetention) _cpuData.RemoveAt(0);
+	}
+
+	private async Task RenderWaitRate3DAsync()
+	{
+		if (_disposed || IsDisposed || !_jsAvailable || _module == null)
+			return;
+
+		try
+		{
+			var orderedTimestamps = _cpuData
+				.Concat(_memoryData)
+				.Concat(_waitData)
+				.Concat(_ioData)
+				.Select(s => s.Timestamp)
+				.Distinct()
+				.OrderBy(ts => ts)
+				.ToArray();
+
+			var timeIndexes = orderedTimestamps
+				.Select((ts, index) => new { ts, index })
+				.ToDictionary(x => x.ts, x => x.index);
+
+			var xLabels = orderedTimestamps
+				.Select(ts => ts.ToString("HH:mm:ss", CultureInfo.InvariantCulture))
+				.ToArray();
+
+			var chartData = new List<double[]>();
+
+			AddMetricData(_cpuData, 0);
+			AddMetricData(_memoryData, 1);
+			AddMetricData(_waitData, 2);
+			AddMetricData(_ioData, 3);
+
+			await _module.InvokeVoidAsync(
+				"renderWaitRate3DChart",
+				_chartContainerId,
+				new
+				{
+					title = "", //"SQL Performance Overview",
+					xCategories = xLabels,
+					metrics = new[]
+					{
+						"CPU %",
+						"Memory (MB)",
+						"Wait (ms/sec)",
+						"I/O Load",
+					},
+					valueAxisMax = 100,
+					data = chartData
+				});
+
+			void AddMetricData(List<MetricSample> source, int metricIndex)
+			{
+				double cap = MetricCaps[metricIndex];
+
+				foreach (var sample in source)
+				{
+					if (!timeIndexes.TryGetValue(sample.Timestamp, out var x))
+						continue;
+
+					double normalized = Math.Min(100.0, (sample.Value / cap) * 100.0);
+					chartData.Add([x, metricIndex, normalized, sample.Value]);
+				}
+			}
+		}
+		catch (JSDisconnectedException) { }
+		catch (ObjectDisposedException) { }
+		catch (Exception ex)
+		{
+			ExceptionUtility.LogException(ex);
+		}
+	}
+
+	public override async ValueTask DisposeAsync()
+	{
+		if (_disposed)
+			return;
+
+		_disposed = true;
+		await base.DisposeAsync();
+
+		if (_module == null)
+			return;
+
+		try
+		{
+			await _module.InvokeVoidAsync("disposeWaitRate3DChart", _chartContainerId);
+			await _module.DisposeAsync();
+		}
+		catch (JSDisconnectedException) { }
+		catch (ObjectDisposedException) { }
+		catch (Exception ex)
+		{
+			ExceptionUtility.LogException(ex);
+		}
+
+		_module = null;
+		_jsAvailable = false;
+	}
+}

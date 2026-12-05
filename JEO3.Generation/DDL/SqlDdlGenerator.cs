@@ -15,7 +15,6 @@ namespace JEO3.Generation.DDL
         };
 
         #region Database & Schema Scripts
-
         public static string ScriptCreateDatabase(IDatabase database)
         {
             var schemaNames = database.Schemas.Select(s => s.Name).ToList();
@@ -24,9 +23,8 @@ namespace JEO3.Generation.DDL
                 .Where(t => !t.IsView && !t.IsSystemObject)
                 .ToList();
 
-            return ScriptCreateTables(allTables, schemaNames);
+            return ScriptCreateTables(allTables, schemaNames, null, ProgrammableObjects.From(database.Schemas));
         }
-
         public static string ScriptDropAndCreateDatabase(IDatabase database)
         {
             var schemaNames = database.Schemas.Select(s => s.Name).ToList();
@@ -35,34 +33,33 @@ namespace JEO3.Generation.DDL
                 .Where(t => !t.IsView && !t.IsSystemObject)
                 .ToList();
 
-            return ScriptDropAndCreateTables(allTables, schemaNames);
+            return ScriptDropAndCreateTables(allTables, schemaNames, null, ProgrammableObjects.From(database.Schemas));
         }
-
         public static string ScriptCreateSchema(ISchema schema)
         {
             var tables = schema.Tables
                 .Where(t => !t.IsView && !t.IsSystemObject)
                 .ToList();
 
-            return ScriptCreateTables(tables, new[] { schema.Name });
+            return ScriptCreateTables(tables, new[] { schema.Name }, null, ProgrammableObjects.From(new[] { schema }));
         }
-
         public static string ScriptDropAndCreateSchema(ISchema schema)
         {
             var tables = schema.Tables
                 .Where(t => !t.IsView && !t.IsSystemObject)
                 .ToList();
 
-            return ScriptDropAndCreateTables(tables, new[] { schema.Name });
+            return ScriptDropAndCreateTables(tables, new[] { schema.Name }, null, ProgrammableObjects.From(new[] { schema }));
         }
-
-        public static string ScriptCreateTables(IEnumerable<ITable> tables, IEnumerable<string>? schemaNames = null)
+        public static string ScriptCreateTables(IEnumerable<ITable> tables, IEnumerable<string>? schemaNames = null, IEnumerable<IUserDefinedType>? userDefinedTypes = null, ProgrammableObjects? programmables = null)
         {
             var tableList = TopologicalSortTables(tables.ToList());
+            var udts = SqlUdtGenerator.Collect(tableList, userDefinedTypes);
+            var plan = SqlProgrammabilityGenerator.Plan(tableList, programmables);
             var sb = new StringBuilder();
 
             // 1. Custom Schemas
-            var schemasToCreate = (schemaNames ?? tableList.Select(t => t.SchemaName))
+            var schemasToCreate = (schemaNames ?? tableList.Select(t => t.SchemaName)).Concat(SqlUdtGenerator.GetSchemas(udts))
                 .Where(s => !string.IsNullOrWhiteSpace(s) && !BuiltInSchemas.Contains(s))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(s => s);
@@ -76,54 +73,10 @@ namespace JEO3.Generation.DDL
                 sb.AppendLine();
             }
 
-            var userDefinedTypes = tables.SelectMany(v => v.Columns).Where(v => v.UDT != null)
-                .Select(v => v.UDT)
-                .GroupBy(v => new { SchemaName = v.SchemaName, UDTName = v.Name })
-                .Select(v => new { SchemaName = v.Key.SchemaName,  UDT = v.First() }).ToList();
-
-            foreach (var udt in userDefinedTypes)
-            {
-                // Prefer a full definition if the metadata already has one
-                if (!string.IsNullOrWhiteSpace(udt.UDT.Definition))
-                {
-                    sb.AppendLine(udt.UDT.Definition.Trim());
-                    sb.AppendLine("GO");
-                    sb.AppendLine();
-                    continue;
-                }
-
-                // Build a proper system-type based definition
-                var schema = EscapeId(udt.SchemaName ?? "dbo");
-                var name = EscapeId(udt.UDT.Name);
-
-                string baseTypeSql = BuildSystemTypeSql(udt.UDT);   // see helper below
-
-                sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM sys.types t JOIN sys.schemas s ON t.schema_id = s.schema_id WHERE s.name = N'{udt.SchemaName?.Replace("'", "''") ?? "dbo"}' AND t.name = N'{udt.UDT.Name.Replace("'", "''")}')");
-                sb.AppendLine($"    CREATE TYPE {schema}.{name} FROM {baseTypeSql};");
-                sb.AppendLine("GO");
-                sb.AppendLine();
-            }
-
-            //foreach (var udt in userDefinedTypes)
-            //{
-            //    var def = udt.UDT.Definition?.Trim();
-            //    if (!string.IsNullOrWhiteSpace(def))
-            //    {
-            //        sb.AppendLine(def);
-            //        sb.AppendLine("GO");
-            //        sb.AppendLine();
-            //    }
-            //    else if (!string.IsNullOrWhiteSpace(udt.UDT.BaseType))
-            //    {
-            //        var schema = EscapeId(udt.SchemaName ?? "dbo");
-            //        var name = EscapeId(udt.UDT.Name);
-            //        var baseType = !string.IsNullOrWhiteSpace(udt.UDT.ProviderBaseType) ? udt.UDT.ProviderBaseType : $"[{udt.UDT.BaseType}]";
-
-            //        sb.AppendLine($"CREATE TYPE {schema}.{name} FROM {baseType};");
-            //        sb.AppendLine("GO");
-            //        sb.AppendLine();
-            //    }
-            //}
+            // User-defined types (alias, table and CLR) must exist before the tables that use them.
+            sb.Append(SqlUdtGenerator.ScriptCreateTypes(udts));
+            // Functions used by computed columns, defaults and checks must exist before CREATE TABLE.
+            sb.Append(SqlProgrammabilityGenerator.ScriptCreate(plan.BeforeTables, "Functions used by table definitions"));
 
             // 2. Tables, Defaults, Check Constraints, and Indexes
             foreach (var table in tableList)
@@ -138,9 +91,9 @@ namespace JEO3.Generation.DDL
             // 3. Foreign Keys (Deferred to prevent circular/cross-schema dependency errors)
             var allFks = tableList
                 .SelectMany(t => t.ForeignKeys)
-                .DistinctBy(fk => fk.Name, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(fk => fk.ReferencedTable?.SchemaName)
-                .ThenBy(fk => fk.ReferencedTable?.Name)
+                .DistinctBy(fk => FkKey(fk), StringComparer.OrdinalIgnoreCase)
+                .OrderBy(fk => fk.ReferencingTable?.SchemaName)
+                .ThenBy(fk => fk.ReferencingTable?.Name)
                 .ThenBy(fk => fk.Name)
                 .ToList();
 
@@ -157,6 +110,9 @@ namespace JEO3.Generation.DDL
                     sb.AppendLine();
                 }
             }
+
+            // Views, remaining functions and procedures need the tables (and each other) in place.
+            sb.Append(SqlProgrammabilityGenerator.ScriptCreate(plan.AfterTables, "Views, Functions and Procedures"));
 
             // 4. Triggers
             var allTriggers = tableList
@@ -177,7 +133,7 @@ namespace JEO3.Generation.DDL
                     var sql = trg.Definition?.Trim();
                     if (!string.IsNullOrWhiteSpace(sql))
                     {
-                        sb.AppendLine(sql);
+                        sb.AppendLine(SqlProgrammabilityGenerator.ToCreateOrAlter(sql));
                         sb.AppendLine("GO");
                         sb.AppendLine();
                     }
@@ -186,18 +142,21 @@ namespace JEO3.Generation.DDL
 
             return sb.ToString().TrimEnd();
         }
-
-        public static string ScriptDropAndCreateTables(IEnumerable<ITable> tables, IEnumerable<string>? schemaNames = null)
+        public static string ScriptDropAndCreateTables(IEnumerable<ITable> tables, IEnumerable<string>? schemaNames = null, IEnumerable<IUserDefinedType>? userDefinedTypes = null, ProgrammableObjects? programmables = null)
         {
             var sortedTables = TopologicalSortTables(tables.ToList());
+            var plan = SqlProgrammabilityGenerator.Plan(sortedTables, programmables);
             var sb = new StringBuilder();
+
+            // Views, procedures and the functions that are not part of a table definition go first (a schema-bound view or function blocks DROP TABLE).
+            if (plan.AfterTables.Count > 0) { sb.AppendLine("-- Drop Views, Functions and Procedures"); sb.Append(SqlProgrammabilityGenerator.ScriptDrop(plan.AfterTables)); sb.AppendLine(); }
 
             // 1. Drop All Foreign Keys First
             var allFks = sortedTables
                 .SelectMany(t => t.ForeignKeys)
-                .DistinctBy(fk => fk.Name, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(fk => fk.ReferencedTable?.SchemaName)
-                .ThenBy(fk => fk.ReferencedTable?.Name)
+                .DistinctBy(fk => FkKey(fk), StringComparer.OrdinalIgnoreCase)
+                .OrderBy(fk => fk.ReferencingTable?.SchemaName)
+                .ThenBy(fk => fk.ReferencingTable?.Name)
                 .ThenBy(fk => fk.Name)
                 .ToList();
 
@@ -209,14 +168,9 @@ namespace JEO3.Generation.DDL
 
                 foreach (var fk in allFks)
                 {
-                    if (fk.ReferencedTable == null) continue;
+                    if (fk.ReferencingTable == null) continue;
 
-                    var fullTable = $"{EscapeId(fk.ReferencedTable.SchemaName ?? "dbo")}.{EscapeId(fk.ReferencedTable.Name)}";
-                    var fkName = EscapeId(!string.IsNullOrWhiteSpace(fk.Name) ? fk.Name : fk.KeyName);
-
-                    sb.AppendLine($"IF OBJECT_ID(N'{fullTable.Replace("'", "''")}.{fkName.Replace("'", "''")}', N'F') IS NOT NULL");
-                    sb.AppendLine($"    ALTER TABLE {fullTable} DROP CONSTRAINT {fkName};");
-                    sb.AppendLine("GO");
+                    sb.Append(ScriptDropForeignKey(fk));
                 }
 
                 sb.AppendLine();
@@ -236,8 +190,11 @@ namespace JEO3.Generation.DDL
 
             sb.AppendLine();
 
+            // Functions that tables depended on can only be dropped once the tables are gone.
+            if (plan.BeforeTables.Count > 0) { sb.Append(SqlProgrammabilityGenerator.ScriptDrop(plan.BeforeTables)); sb.AppendLine(); }
+
             // 3. Recreate Everything in Forward Dependency Order
-            sb.Append(ScriptCreateTables(sortedTables, schemaNames));
+            sb.Append(ScriptCreateTables(sortedTables, schemaNames, userDefinedTypes, programmables));
 
             return sb.ToString().TrimEnd();
         }
@@ -245,8 +202,6 @@ namespace JEO3.Generation.DDL
         #endregion
 
         #region Procedures
-
-
         public static string ScriptTableProceduresBundle(ITable table, DatabaseContext context, QueryGenerationResult queryResult)
         {
             var sb = new StringBuilder();
@@ -352,7 +307,7 @@ namespace JEO3.Generation.DDL
             {
                 var standaloneIndexes = table.Indexes
                 .Where(i => !i.IsPrimaryKey && !i.IsUniqueConstraint && !i.Name.StartsWith("PK_", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(i => i.Name)
+                .OrderBy(i => IndexScriptOrder(i)).ThenBy(i => i.Name)
                 .ToList();
                 foreach (var idx in standaloneIndexes)
                 {
@@ -364,7 +319,7 @@ namespace JEO3.Generation.DDL
             if (includeForeignKeys)
             {
                 var outgoingFks = table.ForeignKeys
-                .DistinctBy(fk => fk.Name, StringComparer.OrdinalIgnoreCase)
+                .DistinctBy(fk => FkKey(fk), StringComparer.OrdinalIgnoreCase)
                 .OrderBy(fk => fk.Name)
                 .ToList();
                 foreach (var fk in outgoingFks)
@@ -382,7 +337,7 @@ namespace JEO3.Generation.DDL
                     if (!string.IsNullOrWhiteSpace(trgSql))
                     {
                         sb.AppendLine();
-                        sb.AppendLine(trgSql);
+                        sb.AppendLine(SqlProgrammabilityGenerator.ToCreateOrAlter(trgSql));
                         sb.AppendLine("GO");
                     }
                 }
@@ -393,14 +348,10 @@ namespace JEO3.Generation.DDL
         {
             var fullTable = $"{EscapeId(table.SchemaName ?? "dbo")}.{EscapeId(table.Name)}";
             var sb = new StringBuilder();
-            foreach (var incomingFk in table.ReferencedByForeignKeys.DistinctBy(fk => fk.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var incomingFk in table.ReferencedByForeignKeys.DistinctBy(fk => FkKey(fk), StringComparer.OrdinalIgnoreCase))
             {
-                if (incomingFk.ReferencedTable == null) continue;
-                var childTable = $"{EscapeId(incomingFk.ReferencedTable.SchemaName ?? "dbo")}.{EscapeId(incomingFk.ReferencedTable.Name)}";
-                var fkName = EscapeId(!string.IsNullOrWhiteSpace(incomingFk.Name) ? incomingFk.Name : incomingFk.KeyName);
-                sb.AppendLine($"IF OBJECT_ID(N'{childTable.Replace("'", "''")}.{fkName.Replace("'", "''")}', N'F') IS NOT NULL");
-                sb.AppendLine($"    ALTER TABLE {childTable} DROP CONSTRAINT {fkName};");
-                sb.AppendLine("GO");
+                if (incomingFk.ReferencingTable == null) continue;
+                sb.Append(ScriptDropForeignKey(incomingFk));
             }
             sb.AppendLine($"DROP TABLE IF EXISTS {fullTable};");
             sb.AppendLine("GO");
@@ -408,37 +359,31 @@ namespace JEO3.Generation.DDL
             sb.Append(ScriptCreateTable(table, includeIndexes, includeForeignKeys, includeTriggers));
             return sb.ToString();
         }
-        public static string ScriptCreateIndex3(IIndex index)
+        public static string ScriptCreateIndex(IIndex index)
         {
-            if (index.Table is null)
-                throw new InvalidOperationException($"Index '{index.Name}' has no parent Table reference.");
+            if (index.Table is null) throw new InvalidOperationException($"Index '{index.Name}' has no parent Table reference.");
             var fullTableName = $"{EscapeId(index.Table.SchemaName ?? "dbo")}.{EscapeId(index.Table.Name)}";
             var indexName = EscapeId(index.Name);
-            var keyCols = index.Columns
-            .Where(c => c.IsKeyColumn && !c.IsIncluded)
-            .OrderBy(c => c.Ordinal)
-            .Select(c => $"{EscapeId(c.ColumnName ?? c.Column?.Name)} {(c.IsDescending ? "DESC" : "ASC")}")
-            .ToList();
-            var includeCols = index.Columns
-            .Where(c => c.IsIncluded)
-            .OrderBy(c => c.Ordinal)
-            .Select(c => EscapeId(c.ColumnName ?? c.Column?.Name))
-            .ToList();
+            if (IsXmlIndex(index)) return ScriptCreateXmlIndex(index, fullTableName, indexName);
+
+            // DistinctBy: a column can only appear once in an index, so repeats mean the loader joined too many rows.
+            var keyCols = index.Columns.Where(c => c.IsKeyColumn && !c.IsIncluded).DistinctBy(c => c.ColumnName ?? c.Column?.Name, StringComparer.OrdinalIgnoreCase).OrderBy(c => c.Ordinal).Select(c => $"{EscapeId(c.ColumnName ?? c.Column?.Name)} {(c.IsDescending ? "DESC" : "ASC")}").ToList();
+            var includeCols = index.Columns.Where(c => c.IsIncluded).DistinctBy(c => c.ColumnName ?? c.Column?.Name, StringComparer.OrdinalIgnoreCase).OrderBy(c => c.Ordinal).Select(c => EscapeId(c.ColumnName ?? c.Column?.Name)).ToList();
+            if (keyCols.Count == 0) return $"-- SKIPPED index {indexName} on {fullTableName}: no key columns were loaded (columnstore / spatial / other index types are not scripted).";
+
             var sb = new StringBuilder();
             var clusteredKeyword = index.IsClustered ? "CLUSTERED" : "NONCLUSTERED";
             if (index.IsPrimaryKey || index.IsUniqueConstraint)
             {
-                var constraintType = index.IsPrimaryKey ? "PRIMARY KEY" : "UNIQUE";
                 sb.AppendLine($"ALTER TABLE {fullTableName}");
-                sb.AppendLine($"ADD CONSTRAINT {indexName} {constraintType} {clusteredKeyword}");
+                sb.AppendLine($"ADD CONSTRAINT {indexName} {(index.IsPrimaryKey ? "PRIMARY KEY" : "UNIQUE")} {clusteredKeyword}");
                 sb.AppendLine("(");
                 sb.AppendLine("    " + string.Join(",\r\n    ", keyCols));
                 sb.Append(");");
             }
             else
             {
-                var uniqueKeyword = index.IsUnique ? "UNIQUE " : string.Empty;
-                sb.AppendLine($"CREATE {uniqueKeyword}{clusteredKeyword} INDEX {indexName}");
+                sb.AppendLine($"CREATE {(index.IsUnique ? "UNIQUE " : string.Empty)}{clusteredKeyword} INDEX {indexName}");
                 sb.AppendLine($"ON {fullTableName}");
                 sb.AppendLine("(");
                 sb.AppendLine("    " + string.Join(",\r\n    ", keyCols));
@@ -466,119 +411,48 @@ namespace JEO3.Generation.DDL
             }
             return sb.ToString();
         }
-        public static string ScriptCreateIndex(IIndex index)
+
+        private static bool IsXmlIndex(IIndex index) => index.IndexType == IndexType.XmlPrimary || index.IndexType == IndexType.XmlSecondary;
+        // Plain indexes first, then primary XML indexes, then secondary ones (they reference a primary).
+        private static int IndexScriptOrder(IIndex index) => !IsXmlIndex(index) ? 0 : string.IsNullOrWhiteSpace(index.XmlUsingIndexName) ? 1 : 2;
+        private static string? FirstColumnName(IIndex index) => index.Columns.OrderBy(c => c.Ordinal).Select(c => c.ColumnName ?? c.Column?.Name).FirstOrDefault();
+
+        private static string ScriptCreateXmlIndex(IIndex index, string fullTableName, string indexName)
         {
-            if (index.Table is null)
-                throw new InvalidOperationException($"Index '{index.Name}' has no parent Table reference.");
+            var column = FirstColumnName(index);
+            if (string.IsNullOrEmpty(column)) throw new InvalidOperationException($"XML index '{index.Name}' has no column.");
+            var xmlCol = EscapeId(column);
 
-            var fullTableName = $"{EscapeId(index.Table.SchemaName ?? "dbo")}.{EscapeId(index.Table.Name)}";
-            var indexName = EscapeId(index.Name);
-
-            // ─────────────────────────────────────────────
-            // XML INDEXES
-            // ─────────────────────────────────────────────
-            if (index.IndexType == IndexType.XmlPrimary || index.IndexType == IndexType.XmlSecondary)
+            if (string.IsNullOrWhiteSpace(index.XmlUsingIndexName))
             {
-                var xmlCol = index.Columns
-                    .OrderBy(c => c.Ordinal)
-                    .Select(c => EscapeId(c.ColumnName ?? c.Column?.Name))
-                    .FirstOrDefault();
-
-                if (string.IsNullOrEmpty(xmlCol))
-                    throw new InvalidOperationException($"XML index '{index.Name}' has no column.");
-
-                var sb = new StringBuilder();
-
-                if (index.IndexType == IndexType.XmlPrimary)
-                {
-                    sb.AppendLine($"CREATE PRIMARY XML INDEX {indexName}");
-                    sb.AppendLine($"ON {fullTableName} ({xmlCol});");
-                }
-                else
-                {
-                    // Secondary XML index
-                    var usingIndex = EscapeId(index.XmlUsingIndexName);
-                    var secondaryType = index.XmlIndexTypeDesc?.ToUpperInvariant() ?? "PATH";
-
-                    sb.AppendLine($"CREATE XML INDEX {indexName}");
-                    sb.AppendLine($"ON {fullTableName} ({xmlCol})");
-                    sb.AppendLine($"USING XML INDEX {usingIndex}");
-                    sb.Append($"FOR {secondaryType};");
-                }
-
-                return sb.ToString();
+                // Not recorded as secondary. A column can have only one PRIMARY XML index and it is created first, so only the lowest IndexId can be it.
+                var isFirstOnColumn = !index.Table!.Indexes.Any(o => o.IndexId != index.IndexId && IsXmlIndex(o) && o.IndexId < index.IndexId && string.Equals(FirstColumnName(o), column, StringComparison.OrdinalIgnoreCase));
+                if (!isFirstOnColumn) return $"-- SKIPPED secondary XML index {indexName} on {fullTableName}: XmlUsingIndexName / XmlIndexTypeDesc were not loaded.";
+                return $"CREATE PRIMARY XML INDEX {indexName}{Environment.NewLine}ON {fullTableName} ({xmlCol});";
             }
 
-            // ─────────────────────────────────────────────
-            // EXISTING ROWSTORE LOGIC (unchanged)
-            // ─────────────────────────────────────────────
-            var keyCols = index.Columns
-                .Where(c => c.IsKeyColumn && !c.IsIncluded)
-                .OrderBy(c => c.Ordinal)
-                .Select(c => $"{EscapeId(c.ColumnName ?? c.Column?.Name)} {(c.IsDescending ? "DESC" : "ASC")}")
-                .ToList();
+            var secondaryType = index.XmlIndexTypeDesc?.Trim().ToUpperInvariant();
+            if (secondaryType is not ("PATH" or "VALUE" or "PROPERTY")) return $"-- SKIPPED secondary XML index {indexName} on {fullTableName}: XmlIndexTypeDesc '{index.XmlIndexTypeDesc}' is not PATH, VALUE or PROPERTY.";
+            return $"CREATE XML INDEX {indexName}{Environment.NewLine}ON {fullTableName} ({xmlCol}){Environment.NewLine}USING XML INDEX {EscapeId(index.XmlUsingIndexName)}{Environment.NewLine}FOR {secondaryType};";
+        }
 
-            var includeCols = index.Columns
-                .Where(c => c.IsIncluded)
-                .OrderBy(c => c.Ordinal)
-                .Select(c => EscapeId(c.ColumnName ?? c.Column?.Name))
-                .ToList();
-
-            var sb2 = new StringBuilder();
-            var clusteredKeyword = index.IsClustered ? "CLUSTERED" : "NONCLUSTERED";
-
-            if (index.IsPrimaryKey || index.IsUniqueConstraint)
-            {
-                var constraintType = index.IsPrimaryKey ? "PRIMARY KEY" : "UNIQUE";
-                sb2.AppendLine($"ALTER TABLE {fullTableName}");
-                sb2.AppendLine($"ADD CONSTRAINT {indexName} {constraintType} {clusteredKeyword}");
-                sb2.AppendLine("(");
-                sb2.AppendLine("    " + string.Join(",\r\n    ", keyCols));
-                sb2.Append(");");
-            }
-            else
-            {
-                var uniqueKeyword = index.IsUnique ? "UNIQUE " : string.Empty;
-                sb2.AppendLine($"CREATE {uniqueKeyword}{clusteredKeyword} INDEX {indexName}");
-                sb2.AppendLine($"ON {fullTableName}");
-                sb2.AppendLine("(");
-                sb2.AppendLine("    " + string.Join(",\r\n    ", keyCols));
-                sb2.Append(")");
-
-                if (includeCols.Count > 0)
-                {
-                    sb2.AppendLine();
-                    sb2.AppendLine("INCLUDE");
-                    sb2.AppendLine("(");
-                    sb2.AppendLine("    " + string.Join(",\r\n    ", includeCols));
-                    sb2.Append(")");
-                }
-
-                if (index.IsFiltered && !string.IsNullOrWhiteSpace(index.FilterDefinition))
-                {
-                    sb2.AppendLine();
-                    sb2.Append($"WHERE {index.FilterDefinition}");
-                }
-                sb2.Append(";");
-            }
-
-            if (index.IsDisabled && !index.IsPrimaryKey)
-            {
-                sb2.AppendLine();
-                sb2.AppendLine("GO");
-                sb2.Append($"ALTER INDEX {indexName} ON {fullTableName} DISABLE;");
-            }
-
-            return sb2.ToString();
+        private static string FkKey(IForeignKey fk) => $"{fk.ReferencingTable?.SchemaName}.{(!string.IsNullOrWhiteSpace(fk.Name) ? fk.Name : fk.KeyName)}";
+        /// <summary>OBJECT_ID for a constraint takes schema.constraint (NOT table.constraint, which always returns NULL and silently skips the drop).</summary>
+        public static string ScriptDropForeignKey(IForeignKey fk)
+        {
+            var child = fk.ReferencingTable ?? throw new InvalidOperationException($"Foreign key '{fk.Name}' is missing ReferencingTable.");
+            var schema = EscapeId(child.SchemaName ?? "dbo");
+            var name = EscapeId(!string.IsNullOrWhiteSpace(fk.Name) ? fk.Name : fk.KeyName);
+            var sb = new StringBuilder();
+            sb.AppendLine($"IF OBJECT_ID(N'{($"{schema}.{name}").Replace("'", "''")}', N'F') IS NOT NULL");
+            sb.AppendLine($"    ALTER TABLE {schema}.{EscapeId(child.Name)} DROP CONSTRAINT {name};");
+            sb.AppendLine("GO");
+            return sb.ToString();
         }
         public static string ScriptCreateForeignKey(IForeignKey fk)
         {
-            if (fk.Name == "FK_V4_Composite_BusinessKey" || fk.KeyName == "FK_V4_Composite_BusinessKey")
-            {
-                bool stop = true;
-            }
-            var childTable = fk.ReferencedTable
-            ?? throw new InvalidOperationException($"Foreign key '{fk.Name}' is missing ReferencedTable.");
+            var childTable = fk.ReferencingTable
+            ?? throw new InvalidOperationException($"Foreign key '{fk.Name}' is missing ReferencingTable.");
             var principalTable = fk.ParentTable
             ?? throw new InvalidOperationException($"Foreign key '{fk.Name}' is missing ParentTable.");
             var childTableName = $"{EscapeId(childTable.SchemaName ?? "dbo")}.{EscapeId(childTable.Name)}";
@@ -589,7 +463,7 @@ namespace JEO3.Generation.DDL
                     .FirstOrDefault(c => string.Equals(c.Name, p.ParentColumn?.Name ?? p.ParentColumnName, StringComparison.OrdinalIgnoreCase))
                     ?.OrdinalPosition ?? p.Ordinal)
                 .ToList();
-            var childCols = orderedPairs.Select(p => EscapeId(p.ReferencedColumn?.Name ?? p.ReferencedColumnName));
+            var childCols = orderedPairs.Select(p => EscapeId(p.ReferencingColumn?.Name ?? p.ReferencingColumnName));
             var principalCols = orderedPairs.Select(p => EscapeId(p.ParentColumn?.Name ?? p.ParentColumnName));
             var sb = new StringBuilder();
             var checkClause = fk.IsNotTrusted ? "WITH NOCHECK " : "WITH CHECK ";
@@ -746,6 +620,7 @@ namespace JEO3.Generation.DDL
             var clustered = index.IsClustered ? "CLUSTERED" : "NONCLUSTERED";
             var keyCols = index.Columns
             .Where(c => c.IsKeyColumn && !c.IsIncluded)
+            .DistinctBy(c => c.ColumnName ?? c.Column?.Name, StringComparer.OrdinalIgnoreCase)
             .OrderBy(c => c.Ordinal)
             .Select(c => $"{EscapeId(c.ColumnName ?? c.Column?.Name)} {(c.IsDescending ? "DESC" : "ASC")}");
             return $"CONSTRAINT {constraintName} {constraintType} {clustered} ({string.Join(", ", keyCols)})";
@@ -758,44 +633,13 @@ namespace JEO3.Generation.DDL
             sb.AppendLine();
             sb.Append($"{clause} {normalized}");
         }
-        private static string EscapeId(string? identifier)
+        internal static string EscapeId(string? identifier)
         {
             if (string.IsNullOrWhiteSpace(identifier))
                 return "[]";
             return $"[{identifier.Replace("]", "]]")}]";
         }
 
-        private static string BuildSystemTypeSql(IUserDefinedType udt)
-        {
-            // Prefer ProviderBaseType if it already contains length/precision
-            if (!string.IsNullOrWhiteSpace(udt.ProviderBaseType) &&
-                !udt.ProviderBaseType.Equals(udt.Name, StringComparison.OrdinalIgnoreCase))
-            {
-                return udt.ProviderBaseType;
-            }
-
-            var typeName = udt.BaseType?.ToLowerInvariant() ?? "nvarchar";
-
-            string sizePart = typeName switch
-            {
-                "nvarchar" or "varchar" or "nchar" or "char" or "varbinary" or "binary"
-                    => udt.MaxLength is null or <= 0 ? "(max)"
-                       : udt.MaxLength == -1 ? "(max)"
-                       : $"({udt.MaxLength})",
-
-                "decimal" or "numeric"
-                    => $"({udt.Precision ?? 18},{udt.Scale ?? 0})",
-
-                "datetime2" or "datetimeoffset" or "time"
-                    => udt.Scale is > 0 ? $"({udt.Scale})" : "",
-
-                _ => ""
-            };
-
-            var nullability = udt.IsNullable ? "NULL" : "NOT NULL";
-
-            return $"{typeName}{sizePart} {nullability}";
-        }
         #endregion
     }
 }

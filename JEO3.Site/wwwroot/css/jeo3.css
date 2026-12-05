@@ -135,7 +135,7 @@
     --jeo-gradient-rz-light-stop-5: color-mix(in srgb, var(--jeo-primary) 87%, black);
     --jeo-gradient-rz-light-stop-4: color-mix(in srgb, var(--jeo-primary) 76%, black);
     --jeo-gradient-rz-light-stop-3: color-mix(in srgb, var(--jeo-primary) 65%, black);
-    --jeo-gradient-rz-light-stop-2: color-mix(in srgb, var(--jeo-primary) 56%, black); 
+    --jeo-gradient-rz-light-stop-2: color-mix(in srgb, var(--jeo-primary) 56%, black);
     --jeo-gradient-rz-light-stop-1: color-mix(in srgb, var(--jeo-primary) 52%, black);
     /* -- */
     --jeo-gradient-rz-2-stop-6: color-mix(in srgb, var(--jeo-primary) 90%, white);
@@ -212,6 +212,7 @@
     background-size: 35px 30px !important;
     margin-right: 0px;
 }
+
     .navbar-right-colorpicker :hover {
         cursor: pointer;
     }
@@ -220,10 +221,10 @@
         margin-left: -4px !important;
     }
 
-    /*----------------------------------    DASHBOARD    ------------------------------------*/
-    .dialog-content-wrapper {
-        padding: 20px;
-    }
+/*----------------------------------    DASHBOARD    ------------------------------------*/
+.dialog-content-wrapper {
+    padding: 20px;
+}
 
 .dialog-body-content {
     color: #333;
@@ -356,7 +357,7 @@
 
 /* Highlights the full cell when hovering over the link inside it */
 .link-bold-pointer {
-    color: var(--rz-text-color) !important; 
+    color: var(--rz-text-color) !important;
 }
 /* Highlights the full cell when hovering over the link inside it */
 tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
@@ -364,11 +365,12 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 }
 
 /*----------------------------------    DIAGRAM VIEWERS             ---------------------------*/
-
+/*
 .sidebar-inner-wrapper .sidebar-form-group .rz-dropdown {
     margin-left: 8px;
     margin-right: 8px;
-}
+}*/
+
 .sidebar-inner-wrapper .dynamic-parameter-inline-wrapper {
     padding-left: 8px;
     padding-right: 8px;
@@ -396,7 +398,7 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 .dropdown-full-width {
     width: 93%;
     height: 32px;
-    margin-top:8px !important;
+    margin-top: 8px !important;
 }
 
 .theme-dropdown {
@@ -453,11 +455,11 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     /*background: linear-gradient( 145deg, rgba(255,255,255,.10), rgba(255,255,255,.025) );*/
     box-shadow: 0 0 40px rgba(140, 70, 255, .25), 0 30px 100px rgba(0,0,0,.65);
     overflow: hidden;
-    background-color:rgba(0,0,0,.9);
+    background-color: rgba(0,0,0,.9);
     /*background-image: url('../img/theme/matrix.apng');*/
     /*background-image: url('../img/theme/StarfieldSimulation.gif');*/
     /*background-image: url('../img/theme/matrix-5.gif');*/
-/*    background-position: center;
+    /*    background-position: center;
     background-size: cover;
     background-repeat: no-repeat;*/
 }
@@ -746,15 +748,15 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
         height: 32px;
     }
 
-    .main-nav-tabs li[role="presentation"]:hover {
-        opacity: 1;
-    }
+        .main-nav-tabs li[role="presentation"]:hover {
+            opacity: 1;
+        }
 
-.main-nav-tabs li:has(button[aria-selected='true']) {
-    background-color: #ff0092;
-    border-right-width: 5px !important;
-    border-right-color: var(--jeo-gradient-rz);
-}
+    .main-nav-tabs li:has(button[aria-selected='true']) {
+        background-color: #ff0092;
+        border-right-width: 5px !important;
+        border-right-color: var(--jeo-gradient-rz);
+    }
 
 .main-nav-tabs .rz-tabview-selected {
     background-color: pink;
@@ -764,15 +766,17 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     width: 100%;
     height: 100%;
 }
-.main-nav-tabs li button[role="tab"] span img {
-    margin-top:-7px;
-}
+
+    .main-nav-tabs li button[role="tab"] span img {
+        margin-top: -7px;
+    }
+
 .main-nav-tabs li.rz-tabview-selected.rz-state-focused {
     background-color: rgba(0, 122, 255, .9) !important;
 }
 
-.main-content-pane-wrapper .main-nav-tabs[aria-orientation="vertical"]{
-    border-right:1px solid rgba(255, 255, 255, 1) !important;
+.main-content-pane-wrapper .main-nav-tabs[aria-orientation="vertical"] {
+    border-right: 1px solid rgba(255, 255, 255, 1) !important;
 }
 
 .main-nav-tabs li.nav-category-header {
@@ -785,12 +789,12 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 
     .main-nav-tabs li .nav-category-header button {
         font-size: 11.75pt !important;
-        font-weight:700;
-        text-align: center !important;            
+        font-weight: 700;
+        text-align: center !important;
     }
 
 .rz-tabview-selected {
-    background-color: pink !important; 
+    background-color: pink !important;
 }
 
 .spinner {
@@ -805,7 +809,7 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
     letter-spacing: .7px;
 }
 
-.monitor-panel-title{
+.monitor-panel-title {
     padding: 0px 0px 0px 0px !important;
     margin: 5px 0px 5px 0px;
 }
@@ -880,6 +884,8 @@ div.rz-header {
         gap: 12px;
     }
 
+        .titlebar-left-wrapper span,
+        .dashboard-pane-titlebar-right-container span,
         .dashboard-pane-titlebar > div:nth-child(1) > span:nth-child(1) {
             font-variant: small-caps;
             font-size: 10pt;
@@ -913,14 +919,14 @@ div.rz-header {
         min-width: 0;
         min-height: 0;
     }
-        /* Fullscreen state */
-        .dashboard-pane-query-results-container:fullscreen {
-            width: 100vw;
-            height: 100vh;
-            background-color: white;
-            overflow-y: auto;
-            border: none;
-        }
+    /* Fullscreen state */
+    .dashboard-pane-query-results-container:fullscreen {
+        width: 100vw;
+        height: 100vh;
+        background-color: white;
+        overflow-y: auto;
+        border: none;
+    }
 
     .dashboard-pane-container .rz-chkbox-box.rz-state-active {
         background-color: var(--rz-primary);

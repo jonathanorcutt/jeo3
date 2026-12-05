@@ -8,14 +8,16 @@
                 title="@item.Title"
                 @onclick="() => OnItemClick.InvokeAsync(item)">
 
-            @if (item.IconContent != null)
-            {
-                @item.IconContent
-            }
-            else if (!string.IsNullOrWhiteSpace(item.BadgeText))
-            {
-                <span class="jeo-rail-code-badge">@item.BadgeText</span>
-            }
+            <span class="fa-control-icon jeo-tool-rail-icon">
+                @if (item.IconContent != null)
+                {
+                    @item.IconContent
+                }
+                else if (!string.IsNullOrWhiteSpace(item.BadgeText))
+                {
+                    <span class="jeo-rail-code-badge">@item.BadgeText</span>
+                }
+            </span>
         </button>
 
         @if (item.IsDividerAfter)

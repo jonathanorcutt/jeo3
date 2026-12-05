@@ -692,7 +692,7 @@
                 { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${scanAngle * 1.5}deg) scaleX(${this.scaleX})` },
                 { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${scanAngle * 0.5}deg) scaleX(${this.scaleX})` },
                 { transform: `translate3d(${this.x}px, ${this.y}px, 0) rotate(${scanAngle}deg) scaleX(${this.scaleX})` }
-            ], { duration: duration - 600, easing: "ease-in-out" }).finished;
+            ], { duration: duration - Math.floor(duration, 600), easing: "ease-in-out" }).finished;
 
             // Snap back straight
             await this.el.animate([
@@ -1076,7 +1076,7 @@
                 this.hop(10, 200);
                 this.hop(35, 200);
                 this.parachuteDrop(3000);
-                this.move(600, 0, 700);
+                this.move(580, 0, 700);
                 this.resetHome();
                 this.flipDirection(1);
                 this.rotate(-90, 300);
@@ -1086,15 +1086,17 @@
                 this.rock(-15, 150, 3);
                 this.meteorCrash(1300);
                 this.rotate(180, 200);
-                this.move(965, 0, 400);
+                this.move(970, 0, 400);
                 this.flipDirection(1);
                 this.teleportGlitch(-65, -212, 1200);
                 this.rock(-15, 100, 4);
                 this.cliffFall();
-                this.move(75, 0, 500);
-                this.playJumpEscalation();
-                this.flipDirection(1);
-                this.playNavigatorClimb();
+                this.move(95, 0, 500);
+                this.move(0, 50, 3500);
+                this.move(0, -50, 7500);
+                // this.playJumpEscalation();
+                // this.flipDirection(1);
+                // this.playNavigatorClimb();
                 return this.resetHome(100);
             case "RockRight":
                 return this.rock(-25, 170, 5);

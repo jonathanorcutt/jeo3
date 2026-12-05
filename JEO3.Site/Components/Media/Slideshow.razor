@@ -7,24 +7,24 @@
         @if (Images.Count > 0)
         {
             <button type="button" class="slide-zoom" title="Click to enlarge" aria-label="Enlarge image" @onclick="OpenLightbox">
-                <img @key="_index" class="slide fade-in" src="@Images[_index]" alt="@AltFor(_index)" loading="lazy" decoding="async" draggable="false" />
+                <img @key="_index" class="slide slideshow-fade-in" src="@Images[_index]" alt="@AltFor(_index)" loading="lazy" decoding="async" draggable="false" />
             </button>
 
             @if (ShowCaptions && Captions?.Length > _index)
             {
-                <div class="caption">@Captions[_index]</div>
+                <div class="slideshow-caption">@Captions[_index]</div>
             }
 
             @if (Images.Count > 1)
             {
-                <button type="button" class="prev" aria-label="Previous image" @onclick="PreviousSlide">&#10094;</button>
-                <button type="button" class="next" aria-label="Next image" @onclick="NextSlide">&#10095;</button>
+                <button type="button" class="slideshow-btn-prev" aria-label="Previous image" @onclick="PreviousSlide">&#10094;</button>
+                <button type="button" class="slideshow-btn-next" aria-label="Next image" @onclick="NextSlide">&#10095;</button>
 
-                <div class="dots-container">
+                <div class="slideshow-dots-row">
                     @for (int i = 0; i < Images.Count; i++)
                     {
                         int index = i;
-                        <span class="dot @(index == _index ? "active" : "")" @onclick="() => JumpToSlide(index)"></span>
+                        <span class="slideshow-dot @(index == _index ? "active" : "")" @onclick="() => JumpToSlide(index)"></span>
                     }
                 </div>
             }
@@ -52,7 +52,7 @@
                 }
                 @if (Images.Count > 1)
                 {
-                    <span class="lb-count">@(_index + 1) / @Images.Count</span>
+                    <span class="slideshow-lb-count">@(_index + 1) / @Images.Count</span>
                 }
             </div>
         </div>

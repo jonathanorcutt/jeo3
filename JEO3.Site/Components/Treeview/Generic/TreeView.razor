@@ -43,11 +43,13 @@
 
             @if (ShowCheckboxes)
             {
-                <input type="checkbox" class="atv-checkbox"
-                       @ref="@(CheckboxRefCapture(node))"
-                       checked="@(node.Check == CheckState.Checked)"
-                       @onchange="() => ToggleCheckAsync(node)"
-                       @onclick:stopPropagation="true" />
+                <span class="fa-control-group atv-checkbox-wrapper">
+                    <input type="checkbox" class="atv-checkbox"
+                           @ref="@(CheckboxRefCapture(node))"
+                           checked="@(node.Check == CheckState.Checked)"
+                           @onchange="() => ToggleCheckAsync(node)"
+                           @onclick:stopPropagation="true" />
+                </span>
             }
 
             @if (!string.IsNullOrEmpty(node.Icon))

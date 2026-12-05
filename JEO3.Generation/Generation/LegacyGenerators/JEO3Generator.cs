@@ -1,4 +1,6 @@
-﻿using JEO3.Generation.Models;
+﻿using JEO3.Contracts;
+using JEO3.Core;
+using JEO3.Generation.Models;
 using JEO3.Schema;
 
 
@@ -59,7 +61,7 @@ namespace JEO3.Generation
             // --------------------------------------------------------
 
             // Create QueryTable Queue
-            var frontier = new Queue<QueryTable>(boundaryNodes);
+            var frontier = new Queue<IQueryTable>(boundaryNodes);
 
             // Explore Beyond Horizon
             TraverseHorizon(frontier, tracker);
@@ -69,7 +71,7 @@ namespace JEO3.Generation
             return result;
         }
 
-        private void TraverseUp(QueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
+        private void TraverseUp(IQueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
         {
             TraversalDirection direction = TraversalDirection.Up;
             if (tracker.CheckMaxDepthReached(current, direction, depthRemaining)) { return; }
@@ -84,7 +86,7 @@ namespace JEO3.Generation
             }
         }
 
-        private void TraverseDown(QueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
+        private void TraverseDown(IQueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
         {
             TraversalDirection direction = TraversalDirection.Down;
             if (tracker.CheckMaxDepthReached(current, direction, depthRemaining)) { return; }
@@ -99,7 +101,7 @@ namespace JEO3.Generation
             }
         }
 
-        private void TraverseHorizon(Queue<QueryTable> frontier, QueryTracker tracker)
+        private void TraverseHorizon(Queue<IQueryTable> frontier, QueryTracker tracker)
         {
             while (frontier.Count > 0)
             {
@@ -121,7 +123,7 @@ namespace JEO3.Generation
 
                 foreach (var relationship in current.Table.ChildRelations)
                 {
-                    var target = relationship.ReferencedTable;
+                    var target = relationship.ReferencingTable;
 
                     var reason = tracker.IsRelationExcluded(relationship);
                     if (reason != TraversalStopReason.None)

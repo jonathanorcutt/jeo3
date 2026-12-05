@@ -1,4 +1,6 @@
-﻿using JEO3.Generation.Models;
+﻿using JEO3.Contracts;
+using JEO3.Core;
+using JEO3.Generation.Models;
 using JEO3.Schema;
 
 
@@ -44,7 +46,7 @@ namespace JEO3.Generation
             return result;
         }
 
-        private void TraverseUp(QueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
+        private void TraverseUp(IQueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
         {
             TraversalDirection direction = TraversalDirection.Up;
             if (tracker.CheckMaxDepthReached(current, direction, depthRemaining)) { return; }
@@ -59,7 +61,7 @@ namespace JEO3.Generation
             }
         }
 
-        private void TraverseDown(QueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
+        private void TraverseDown(IQueryTable current, int depthRemaining, HashSet<string> path, QueryTracker tracker)
         {
             TraversalDirection direction = TraversalDirection.Down;
             if (tracker.CheckMaxDepthReached(current, direction, depthRemaining)) { return; }

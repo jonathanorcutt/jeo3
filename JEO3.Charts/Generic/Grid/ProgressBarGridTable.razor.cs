@@ -1,5 +1,6 @@
 using System.Data;
 using Microsoft.AspNetCore.Components;
+using Radzen;
 
 namespace JEO3.Charts
 {
@@ -52,6 +53,7 @@ namespace JEO3.Charts
         private IEnumerable<IDictionary<string, object>>? _gridData;
         private readonly Dictionary<string, (double Min, double Max)> _columnMinMaxCache = new(StringComparer.OrdinalIgnoreCase);
         private DataTable? _lastDataTable;
+        private IDictionary<string, object>? _selectedRow;
         #endregion
 
         #region Initialization
@@ -83,6 +85,40 @@ namespace JEO3.Charts
         }
         #endregion
 
+        #region Events
+        private async Task OnRowSelect(IDictionary<string, object> row)
+        {
+            _selectedRow = row;
+
+            var id = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+                     row.TryGetValue(PrimaryKeyColumn, out var value)
+                ? value?.ToString() ?? string.Empty
+                : string.Empty;
+
+            var name = !string.IsNullOrEmpty(DisplayNameColumn) &&
+                       row.TryGetValue(DisplayNameColumn, out var displayValue)
+                ? displayValue?.ToString() ?? string.Empty
+                : string.Empty;
+
+            if (OnRowClick.HasDelegate)
+            {
+                await OnRowClick.InvokeAsync((id, name));
+            }
+        }
+
+        private void OnRowRender(RowRenderEventArgs<IDictionary<string, object>> args)
+        {
+            if (_selectedRow != null &&
+                !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+                args.Data.TryGetValue(PrimaryKeyColumn, out var selectedId) &&
+                _selectedRow.TryGetValue(PrimaryKeyColumn, out var currentId) &&
+                Equals(selectedId, currentId))
+            {
+                args.Attributes["class"] = "jeo-grid-row-selected";
+            }
+        }
+        #endregion
+
         #region Functions
         private void BuildColumnMinMaxCache()
         {
@@ -94,7 +130,6 @@ namespace JEO3.Charts
                 _columnMinMaxCache[col.ColumnName] = GetColumnMinMax(DataTable, col.ColumnName);
             }
         }
-
         private async Task RowDisplayNameClick(object? id, string? name)
         {
             if (OnRowClick.HasDelegate)
@@ -102,26 +137,22 @@ namespace JEO3.Charts
                 await OnRowClick.InvokeAsync((id, name));
             }
         }
-
         protected string GetColumnTitle(string colName)
         {
             return ColumnHeaderAliases.TryGetValue(colName, out var alias) ? alias : colName;
         }
-
         protected bool IsColumnVisible(string colName)
         {
             bool isPrimaryKey = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
                                 colName.Equals(PrimaryKeyColumn, StringComparison.OrdinalIgnoreCase);
             return !isPrimaryKey && !HiddenColumns.Contains(colName);
         }
-
         protected string FormatNumericValue(string colName, double value)
         {
             if (!FormatValueString) return value.ToString();
             var format = ColumnNumberFormats.TryGetValue(colName, out var customFormat) ? customFormat : NumberFormat;
             return value.ToString(format);
         }
-
         protected double CalculatePercentage(string colName, double value)
         {
             var (min, max) = ColumnMinMaxOverrides.TryGetValue(colName, out var customRange)
@@ -134,20 +165,17 @@ namespace JEO3.Charts
             double pct = ((value - effectiveMin) / (max - effectiveMin)) * 100.0;
             return Math.Clamp(pct, 0, 100);
         }
-
         protected string GetColumnColor(string colName, int index, int totalColumns)
         {
             if (ColorSelector != null) return ColorSelector(colName, index, totalColumns);
             return GetDynamicRainbowColor(index, totalColumns);
         }
-
         private static string GetDynamicRainbowColor(int index, int totalColumns)
         {
             if (totalColumns <= 1) return "hsl(0, 75%, 50%)";
             double hue = (index * (360.0 / totalColumns)) % 360;
             return $"hsl({hue:F1}, 75%, 50%)";
         }
-
         private static bool TryGetDouble(object? value, out double result)
         {
             result = 0;
@@ -158,7 +186,6 @@ namespace JEO3.Charts
             if (value is decimal dec) { result = (double)dec; return true; }
             return double.TryParse(value.ToString(), out result);
         }
-
         private static (double Min, double Max) GetColumnMinMax(DataTable table, string colName)
         {
             if (!table.Columns.Contains(colName)) return (0, 100);
@@ -179,7 +206,6 @@ namespace JEO3.Charts
 
             return found ? (min, max) : (0, 100);
         }
-
         private (double Min, double Max) GetCachedColumnMinMax(string colName)
         {
             return _columnMinMaxCache.TryGetValue(colName, out var cached) ? cached : (0, 100);

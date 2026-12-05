@@ -24,8 +24,8 @@
     zIndex: 2;
 }
 
-/* The structural framework element */
-.cyber-visual-box {
+/* The label element that acts as the visual checkbox surface */
+.cyber-checkbox-label {
     position: relative;
     width: 24px;
     height: 24px;
@@ -49,39 +49,39 @@
 }
 
 /* Hardened architectural details on corners */
-.cyber-visual-box .bracket-edge {
+.cyber-checkbox-label .cyber-checkbox-bracket {
     position: absolute;
-    width: 5px;
-    height: 5px;
+    width: var(--fa-space-5);
+    height: var(--fa-space-5);
     border: 1px solid var(--neon-glow);
     opacity: 0.4;
     transition: opacity 0.4s ease;
 }
 
-    .cyber-visual-box .tl {
-        top: 2px;
-        left: 2px;
+    .cyber-checkbox-label .cyber-checkbox-bracket-tl {
+        top: var(--fa-space-2);
+        left: var(--fa-space-2);
         border-right: none;
         border-bottom: none;
     }
 
-    .cyber-visual-box .tr {
-        top: 2px;
-        right: 2px;
+    .cyber-checkbox-label .cyber-checkbox-bracket-tr {
+        top: var(--fa-space-2);
+        right: var(--fa-space-2);
         border-left: none;
         border-bottom: none;
     }
 
-    .cyber-visual-box .bl {
-        bottom: 2px;
-        left: 2px;
+    .cyber-checkbox-label .cyber-checkbox-bracket-bl {
+        bottom: var(--fa-space-2);
+        left: var(--fa-space-2);
         border-right: none;
         border-top: none;
     }
 
-    .cyber-visual-box .br {
-        bottom: 2px;
-        right: 2px;
+    .cyber-checkbox-label .cyber-checkbox-bracket-br {
+        bottom: var(--fa-space-2);
+        right: var(--fa-space-2);
         border-left: none;
         border-top: none;
     }
@@ -101,28 +101,27 @@
     clip-path: polygon(25% 0%, 75% 0%, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0% 75%, 0% 25%);
     will-change: transform, opacity;
     font-size: 26pt;
-    /*animation: neon1 1.5s ease-in-out infinite alternate, horizontal-shake 0.5s ease-in-out;*/
 }
 
 /* Keyboard accessibility: Explicit focus ring tracking native tab index */
-.cyber-hidden-input:focus-visible + .cyber-visual-box {
+.cyber-hidden-input:focus-visible + .cyber-checkbox-label {
     outline: 2px solid var(--neon-glow);
     outline-offset: 3px;
     border-color: var(--neon-glow);
 }
 
 /* Interaction States */
-.cyber-checkbox-wrapper:hover .cyber-visual-box {
+.cyber-checkbox-wrapper:hover .cyber-checkbox-label {
     border-color: var(--neon-glow);
     box-shadow: inset 0 0 10px rgba(0, 255, 102, 0.15);
 }
 
-.cyber-checkbox-wrapper:hover .bracket-edge {
+.cyber-checkbox-wrapper:hover .cyber-checkbox-bracket {
     opacity: 0.8;
 }
 
 /* Checked UI State mutations */
-.cyber-checkbox-wrapper.is-checked .cyber-visual-box {
+.cyber-checkbox-wrapper.is-checked .cyber-checkbox-label {
     border-color: var(--neon-glow);
     box-shadow: 0 0 12px var(--neon-dim), inset 0 0 6px rgba(0, 255, 102, 0.1);
 }
@@ -135,19 +134,8 @@
     animation: horizontal-shake 0.5s ease, neon1 0.5s ease-in-out infinite alternate,  glow 2s infinite ease-in-out;
 }
 
-.cyber-checkbox-wrapper.is-checked .bracket-edge {
+.cyber-checkbox-wrapper.is-checked .cyber-checkbox-bracket {
     opacity: 1;
-}
-
-/* Text Element Configuration */
-.cyber-label-content {
-    color: var(--neon-glow);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 13px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    text-shadow: 0 0 4px rgba(0, 255, 102, 0.3);
-    cursor: pointer;
 }
 
 /* Disabled Enforcement rules */

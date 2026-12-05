@@ -8,15 +8,15 @@
         long? RelationId { get; }
         int Ordinal { get; }
         long? ParentColumnId { get; }
-        long? ReferencedColumnId { get; }
+        long? ReferencingColumnId { get; }
         string? ParentColumnName { get; }
-        string? ReferencedColumnName { get; }
+        string? ReferencingColumnName { get; }
         string? ParentTableName { get; }
-        string? ReferencedTableName { get; }
+        string? ReferencingTableName { get; }
 
         IColumn? ParentColumn { get; set; }
 
-        IColumn? ReferencedColumn { get; set; }
+        IColumn? ReferencingColumn { get; set; }
 
         IForeignKey? ForeignKey { get; }
     }

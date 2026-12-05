@@ -1,7 +1,1 @@
-.txtQueryEditor {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--jeo-gradient-black) !important;
-    border-bottom: 1px solid #647c64;
-}
+/* txtQueryEditor — defined globally in jeo3.css */

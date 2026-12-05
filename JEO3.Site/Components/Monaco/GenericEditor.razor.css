@@ -1,6 +1,18 @@
-.dashboard-pane-container{
-    max-height:100vh;
+/* Pin Monaco to the (fixed-height) titlebar content box so it can never size itself from its own content */
+.dashboard-query-editor-container {
+    position: absolute;
+    inset: 0;
 }
+
+.grid-query-editor {
+    height: 100%;
+    width: 100%;
+}
+
+    .grid-query-editor ::deep .txtQueryEditor {
+        height: 100%;
+        width: 100%;
+    }
 
 .diagram-titlebar {
     border-bottom: 1px solid black;

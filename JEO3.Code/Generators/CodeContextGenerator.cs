@@ -41,7 +41,7 @@ public class CodeContextGenerator
         {
             var table = tables[i];
             var typeName = aliases[(table.SchemaName, table.Name)];
-            allClasses.Add(new TableCodeGenerator(_ctx, table, _settings, aliases).GenerateTableCode(_results[i]));
+            allClasses.Add(new TableCodeGenerator(_ctx, table, _results, _settings, aliases).GenerateTableCode(_results[i]));
 
             // Same table name in two schemas would otherwise produce two identically named DbContext properties.
             var property = CodeNaming.Pluralize(typeName);
