@@ -4,6 +4,11 @@ using JEO3.Schema;
 
 namespace JEO3.Engine
 {
+    /// <summary>
+    /// Mutable, init-only implementation of <see cref="IFlatDatabaseContext"/>.
+    /// Holds the raw provider-specific DTOs produced by <see cref="StagingContextFactory"/> before
+    /// <see cref="DatabaseContextFactory"/> normalizes them into the domain model.
+    /// </summary>
     public sealed class FlatDatabaseContext : IFlatDatabaseContext
     {
         public string? ConnectionString { get; init; }
@@ -29,8 +34,11 @@ namespace JEO3.Engine
         public IReadOnlyList<Synonym> Synonyms { get; init; } = [];
         public IReadOnlyList<FlatDatabasePrincipal> Principals { get; init; } = [];
         public IReadOnlyList<FlatDatabasePermission> Permissions { get; init; } = [];
+        /// <summary>Normalized database users, derived from <see cref="Principals"/> during context construction.</summary>
         public IReadOnlyList<DatabaseUser> Users { get; internal init; } = Array.Empty<DatabaseUser>();
+        /// <summary>Normalized database roles, derived from <see cref="Principals"/> during context construction.</summary>
         public IReadOnlyList<DatabaseRole> Roles { get; internal init; } = Array.Empty<DatabaseRole>();
+        /// <summary>Normalized application roles, derived from <see cref="Principals"/> during context construction.</summary>
         public IReadOnlyList<ApplicationRole> ApplicationRoles { get; internal init; } = Array.Empty<ApplicationRole>();
 
         public FlatDatabaseContext() { }

@@ -6,15 +6,26 @@ using JEO3.Schema;
 namespace JEO3.Engine
 {
     /// <summary>
-    /// Hydrates provider-specific flat metadata DTOs into the provider-agnostic JEO3.Schema object model.
-    /// The Flat* layer is intentionally optimized for retrieval. This class is the normalization boundary
-    /// between the flat database metadata representation and the metadata domain model.
+    /// Orchestrates the transformation of provider-specific flat metadata (DTOs from schema queries)
+    /// into the normalized, provider-agnostic <see cref="DatabaseContext"/> domain model.
+    /// 
+    /// This factory is the critical boundary between two layers:
+    /// - Input: <see cref="IFlatDatabaseContext"/> - raw DTOs optimized for database retrieval
+    /// - Output: <see cref="DatabaseContext"/> - normalized domain entities with cross-references, lookups, and hierarchies
+    /// 
+    /// The factory performs object hydration, relationship resolution, and index/statistics aggregation.
+    /// Entry point: <see cref="GetContext(IDatabaseProvider)"/> for async loading, or <see cref="GetContext(IFlatDatabaseContext, IDatabaseProvider)"/> for direct transformation.
     /// </summary>
     public static partial class DatabaseContextFactory
     {
         #region Entry Point
 
-
+        /// <summary>
+        /// Asynchronously retrieves database metadata via the provider and hydrates it into a normalized domain model.
+        /// Orchestrates flat metadata retrieval and transformation in a single operation.
+        /// </summary>
+        /// <param name="provider">The database provider to query for schema metadata</param>
+        /// <returns>A fully populated <see cref="DatabaseContext"/> with normalized, cross-referenced entities</returns>
         public static async Task<DatabaseContext> GetContext(IDatabaseProvider provider)
         {
             var flatCtx = await StagingContextFactory.GetFlatContext(provider, true);
@@ -23,6 +34,13 @@ namespace JEO3.Engine
             return ctx;
         }
 
+        /// <summary>
+        /// Synchronously transforms a flat metadata context into a normalized domain model.
+        /// Performs object hydration, relationship resolution, and aggregation of related metadata.
+        /// </summary>
+        /// <param name="ctx">The flat database context containing raw provider-specific DTOs</param>
+        /// <param name="provider">The database provider (for reference in the resulting context)</param>
+        /// <returns>A fully populated <see cref="DatabaseContext"/> with normalized, cross-referenced entities</returns>
         public static DatabaseContext GetContext(IFlatDatabaseContext ctx, IDatabaseProvider provider)
         {
             try

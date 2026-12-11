@@ -1,5 +1,4 @@
 ﻿using Blazor.Diagrams;
-using Blazor.Diagrams.Core;
 using Blazor.Diagrams.Core.Models;
 using GraphShape.Algorithms.Layout;
 using GraphShape.Algorithms.OverlapRemoval;
@@ -63,7 +62,7 @@ namespace JEO3.Diagrams
             //parameters.CanvasHeight = origH;
         }
 
-        private static async Task PerformFRAlgoritm(BlazorDiagram diagram, FruchtermanReingoldParameters parameters, 
+        private static async Task PerformFRAlgoritm(BlazorDiagram diagram, FruchtermanReingoldParameters parameters,
             BidirectionalGraph<NodeModel, Edge<NodeModel>> quikGraph, int w, int h, int gapH, int gapV)
         {
             // INITIALIZE BOUNDS MAPPING CONTEXT

@@ -2,6 +2,11 @@
 
 namespace JEO3.Providers.Extensions
 {
+    /// <summary>
+    /// Provider-specific contract for entity CRUD and raw query execution, implemented once per
+    /// database engine (SQL Server, Oracle, PostgreSQL, SQLite). Consumed through the
+    /// <see cref="ProviderExtensions"/> facade, which dispatches on the provider type.
+    /// </summary>
     internal interface IProviderExtensions
     {
         Task<IReadOnlyList<T>> GetAll<T>(IDatabaseProvider provider) where T : class, new();

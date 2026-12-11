@@ -81,7 +81,7 @@
 					
 				<span class="control-divider"></span>
 				<span>Repulsion</span>
-				<input type="range" min="0.2" max="3" step="0.1" @bind="_repulsion" @bind:event="oninput" @bind:after="SetRepulsionAsync" />
+				<input type="range" min="0.025" max="1.75" step="0.025" @bind="_repulsion" @bind:event="oninput" @bind:after="SetRepulsionAsync" />
 
 				<span class="control-divider"></span>
 				<span>Faces</span>
@@ -117,7 +117,7 @@
 	private bool _roundedEnabled = true;
 	private double _roundness = 0.35;
 	private string _lighting = "studio";
-	private double _repulsion = 0.5;
+	private double _repulsion = 0.3;
 	private bool _facesEnabled = true;
 
 	private ElementReference graphPaneDiv;
@@ -182,7 +182,12 @@
 		_lastTracker = Tracker;
 
 		var tableCount = W.Context.Tables.Count;
-		var rows = W.Result.Databars.Results.Select(r => new { Result = r, Tracked = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet(), Executed = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet() }).ToList();
+		var rows = W.Result.Databars.Results.Select(r => new
+		{
+			Result = r,
+			Tracked = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet(),
+			Executed = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet()
+		}).ToList();
 		var popularity = rows.SelectMany(x => x.Tracked).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
 		var bySchema = rows.ToLookup(x => x.Result.Tracker.Root.Table.SchemaName);
 		var stats = W.Context.Tables.Join(rows, t => t.ObjectId, x => x.Result.Tracker.Root.TableObjectId, (t, x) =>

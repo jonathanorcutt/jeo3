@@ -1,4 +1,11 @@
 ﻿
+// ---------------------------------------------------------------------------------
+
+window.isMobileDevice = (breakpoint = 768) => {
+    const isNarrow = window.innerWidth <= breakpoint;
+    const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    return isNarrow || isMobileUA;
+};
 
 // ---------------------------------------------------------------------------------
 
@@ -245,43 +252,7 @@ window.jeoResize = {
     },
     unobserve: () => { }
 };
-// window.jeoResize = {
-//     observe: () => {
-//         if (window.jeoResize._on) return;
-//         window.jeoResize._on = true;
-//         const apply = () => {
-//             document.querySelectorAll(".echart-container-wrapper").forEach(w => {
-//                 const el = w.querySelector("[id^='chart']");
-//                 const chart = el && echarts.getInstanceByDom(el);
-//                 if (!chart) return;
-//                 var section = w.closest(".monitor-section-content");
-//                 if (w == null) {
-//                     console.log("No 'monitor-section-content' element found for " + el.id);
-//                     return;
-//                 }
-//                 if (section == null) {
-//                     section = w.closest(".monitor-grid");
-//                     if (section == null) {
-//                         console.log("No 'monitor-grid' element found for " + el.id);
-//                         return;
-//                     }
-//                 }
-//                 const top = w.getBoundingClientRect().top;
-//                 w.style.width = "0px";
-//                 w.style.height = "0px";
-//                 const width = section.getBoundingClientRect().width;
-//                 const height = Math.min(380, window.innerHeight - top - 16);
 
-//                 w.style.width = `${width}px`;
-//                 w.style.height = `${height}px`;
-//                 chart.resize({ width, height });
-//             });
-//         };
-//         window.addEventListener("resize", apply);
-//         apply();
-//     },
-//     unobserve: () => { }
-// };
 // 3d ECharts Resize
 window.jeoResizeEchart = (() => {
     // Looks directly at the container, or searches down into child elements to find the ECharts init block

@@ -19,18 +19,18 @@ namespace JEO3.Wmi
                     store.Update(new WmiMonitorSnapshot
                     {
                         SampledAtUtc = DateTime.UtcNow,
-                        Exceptions = Query("Win32_PerfFormattedData_NETFramework_NETCLRExceptions"),
-                        Memory = Query("Win32_PerfFormattedData_NETFramework_NETCLRMemory"),
-                        Locks = Query("Win32_PerfFormattedData_MSSQLSERVER_SQLServerLocks"),
-                        Databases = Query("Win32_PerfFormattedData_MSSQLSERVER_SQLServerDatabases"),
-                        QueryStore = Query("Win32_PerfFormattedData_MSSQLSERVER_SQLServerQueryStore"),
-                        WebService = Query("Win32_PerfFormattedData_W3SVC_WebService"),
-                        Process = Query("Win32_PerfRawData_PerfProc_Process"),
-                        Processor = Query("Win32_PerfFormattedData_PerfOS_Processor"),
-                        SystemMemory = Query("Win32_PerfFormattedData_PerfOS_Memory"),
-                        PhysicalDisk = Query("Win32_PerfFormattedData_PerfDisk_PhysicalDisk"),
-                        NetworkInterface = Query("Win32_PerfFormattedData_Tcpip_NetworkInterface"),
-                        System = Query("Win32_PerfFormattedData_PerfOS_System")
+                        //Exceptions = await QueryAsync("Win32_PerfFormattedData_NETFramework_NETCLRExceptions"),
+                        //Memory = await QueryAsync("Win32_PerfFormattedData_NETFramework_NETCLRMemory"),
+                        //Locks = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerLocks"),
+                        Databases = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerDatabases"),
+                        //QueryStore = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerQueryStore"),
+                        //WebService = await QueryAsync("Win32_PerfFormattedData_W3SVC_WebService"),
+                        Process = await QueryAsync("Win32_PerfRawData_PerfProc_Process"),
+                        Processor = await QueryAsync("Win32_PerfFormattedData_PerfOS_Processor"),
+                        //SystemMemory = await QueryAsync("Win32_PerfFormattedData_PerfOS_Memory"),
+                        //PhysicalDisk = await QueryAsync("Win32_PerfFormattedData_PerfDisk_PhysicalDisk"),
+                        //NetworkInterface = await QueryAsync("Win32_PerfFormattedData_Tcpip_NetworkInterface"),
+                        //System = await QueryAsync("Win32_PerfFormattedData_PerfOS_System")
                     });
                     //store.Update(new WmiMonitorSnapshot
                     //{
@@ -116,34 +116,45 @@ namespace JEO3.Wmi
                 await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
             }
         }
-        private static Dictionary<string, List<object?>> Query(string className)
+        private static Task<Dictionary<string, List<object?>>> QueryAsync(string className)
         {
-            var options = new ConnectionOptions
+            return Task.Run(() =>
             {
-                Impersonation = ImpersonationLevel.Impersonate,
-                EnablePrivileges = true
-            };
-            var scope = new ManagementScope(Namespace, options);
-            scope.Connect();
-
-            using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery($"SELECT * FROM {className}"));
-            using var results = searcher.Get();
-            var columns = new Dictionary<string, List<object?>>();
-            foreach (ManagementBaseObject item in results)
-            {
-                foreach (PropertyData property in item.Properties)
+                var options = new ConnectionOptions
                 {
-                    if (!columns.TryGetValue(property.Name, out var values))
+                    Impersonation = ImpersonationLevel.Impersonate,
+                    EnablePrivileges = true
+                };
+
+                var scope = new ManagementScope(Namespace, options);
+                scope.Connect();
+
+                using var searcher = new ManagementObjectSearcher(
+                    scope, new ObjectQuery($"SELECT * FROM {className}"));
+
+                using var results = searcher.Get();
+
+                var columns = new Dictionary<string, List<object?>>();
+
+                foreach (ManagementBaseObject item in results)
+                {
+                    using (item)
                     {
-                        values = [];
-                        columns[property.Name] = values;
+                        foreach (PropertyData property in item.Properties)
+                        {
+                            if (!columns.TryGetValue(property.Name, out var values))
+                            {
+                                values = [];
+                                columns[property.Name] = values;
+                            }
+
+                            values.Add(property.Value);
+                        }
                     }
-
-                    values.Add(property.Value);
                 }
-            }
 
-            return columns;
+                return columns;
+            });
         }
         //private static Dictionary<string, List<object?>> Query(string className)
         //{

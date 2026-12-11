@@ -41,7 +41,7 @@ namespace JEO3.Site.Dashboard
         public event Action<MonitorState>? OnMonitorStateChanged;
         public void NotifyMainLayoutStateChanged() => OnMainLayoutStateChanged?.Invoke();
         public void NotifyDashboardStateChanged() => OnDashboardStateChanged?.Invoke();
-        public void NotifyMonitorStateChanged(MonitorState state) => OnMonitorStateChanged(state);//.Invoke();
+        public void NotifyMonitorStateChanged(MonitorState state) => OnMonitorStateChanged?.Invoke(state);
 
         #endregion
 

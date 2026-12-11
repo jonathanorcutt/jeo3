@@ -17,6 +17,7 @@
 		<ProjectReference Include="..\JEO3.Generation\JEO3.Generation.csproj" />
 		<ProjectReference Include="..\JEO3.IO\JEO3.IO.csproj" />
 		<ProjectReference Include="..\JEO3.Orm\JEO3.Orm.csproj" />
+		<ProjectReference Include="..\JEO3.Providers.Extensions\JEO3.Providers.Extensions.csproj" />
 		<ProjectReference Include="..\JEO3.Providers\JEO3.Providers.csproj" />
 		<ProjectReference Include="..\JEO3.Engine\JEO3.Engine.csproj" />
 	</ItemGroup>

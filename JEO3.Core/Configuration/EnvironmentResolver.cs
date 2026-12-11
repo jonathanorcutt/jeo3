@@ -13,7 +13,6 @@ namespace JEO3.Core
             var urls = configuration["urls"] ?? Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
             if (string.IsNullOrWhiteSpace(urls)) return EnvironmentType.Production;
 
-            var list = GetSanitizedUriList(urls);
             var httpUrl = urls.Split(';', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(u => u.StartsWith("http://", StringComparison.OrdinalIgnoreCase));
             if (httpUrl is null) return EnvironmentType.Production;
 

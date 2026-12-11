@@ -7,6 +7,13 @@ using JEO3.Schema;
 
 namespace JEO3.Generation
 {
+    /// <summary>
+    /// Plan-driven <see cref="IQueryGenerator"/>. Resolves an <see cref="ExecutionPlanStrategy"/>
+    /// from the generation options, performs a wide prioritized traversal (parents first, then
+    /// optionally children from discovered upstream nodes), applies index-weight and semantic
+    /// join-quality scoring plus post-traversal compression, and emits a
+    /// <see cref="GenerationMethod.PlanDrivenExecution"/> result.
+    /// </summary>
     public sealed class PlanDrivenQueryGenerator : IQueryGenerator
     {
         // Plan

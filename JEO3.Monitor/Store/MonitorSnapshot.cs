@@ -4,6 +4,12 @@ using JEO3.Monitor.Models;
 
 namespace JEO3.Monitor
 {
+    /// <summary>
+    /// Point-in-time view of database health published by <see cref="SqlCollectionService"/>:
+    /// wait-rate history, live sessions/blocking, deadlocks, top queries, and performance metrics.
+    /// Implements <see cref="IMonitorSnapshot"/> so consumers (API, charts) can depend on the
+    /// contract while this concrete type stays in the monitor assembly.
+    /// </summary>
     public sealed class MonitorSnapshot : IMonitorSnapshot
     {
         public DateTime ServerTimeUtc { get; set; }

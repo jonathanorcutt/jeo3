@@ -598,11 +598,20 @@ namespace JEO3.Charts.Monitoring
                             Show = true,
                             ItemStyle = new ItemStyle
                             {
-                                Color = new Color("#C0C0C0"), //theme.SeriesPrimary, 
+                                Color = new Color(new LinearGradient(0, 0, 1, 0)
+                                {
+                                    Global = false,
+                                    ColorStops = new[]
+                                    {
+                                        new GradientColorStop(0, theme.SeriesPrimary), // top/left edge
+                                        new GradientColorStop(0.5, "#C0C0C0"),         // center ridge
+                                        new GradientColorStop(1, "#2B2B2B")            // bottom/right shadow edge
+                                    }
+                                }),
                                 BorderColor = new Color("#000000"), //"#003300", 
-                                BorderWidth = 2.5,
+                                BorderWidth = 1.8,
                                 BorderJoin = LineJoin.Round,
-                                BorderRadius = 5,
+                                BorderRadius = 15,
                                 BorderCap = LineCap.Round
                             }
                         },

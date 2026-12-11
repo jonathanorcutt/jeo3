@@ -52,3 +52,22 @@
         transform: translateX(-100%);
     }
 }
+
+.sidebar-right-container-icon{
+    margin-right:10px;
+}
+
+/* Sidebar Nav Collapse / Expand */
+.sidebar-right-container {
+    width: 400px !important;
+    display: flex;
+    flex-direction: column;
+    /*transition: width 0.3s ease;*/
+    font-size: 10pt;
+
+    .collapsed {
+        width: 0;
+        overflow: hidden;
+        transform: translateX(-100%);
+    }
+}

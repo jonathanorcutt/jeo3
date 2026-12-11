@@ -21,6 +21,7 @@ namespace JEO3.Monitor
         public int DeadlockCapacity { get; set; } = 50;
         public EnvironmentType EnvironmentType { get; set; }
         public string TablePrefix { get; set; } = string.Empty;
+        public bool UseDemoWaitMode { get; set; } = true;
         public DateTime TimestampLastRegistered { get; set; }
         public DateTime TimestampLastActive { get; set; }
         public void Load(IConfiguration config)

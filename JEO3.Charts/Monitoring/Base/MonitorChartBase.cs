@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PanoramicData.ECharts;
-using JEO3.Charts;
 
 namespace JEO3.Charts.Monitoring
 {

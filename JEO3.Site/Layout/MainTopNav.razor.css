@@ -1,21 +1,4 @@
 
-
-
-/* Nav Bar Green Horizontal Gradient */
-
-/*.navbar-right-colorpicker {
-    width: 45px;
-    height: 30px;
-    padding: 0px 3px 0px 3px;
-    border: 0.1px solid rgba(0, 134, 0, 1);
-    background: url("../img/theme/colorwheel.png") no-repeat !important;
-    background-size: contain !important;
-    background-repeat: no-repeat !important;
-    background-position: center !important;
-    background-size: 40px 30px !important;
-    margin-right: 10px;
-}
-*/
 .navbar-container {
     /*background: var(--jeo-gradient-rz);*/
     height: 38px !important;
@@ -27,6 +10,7 @@
 
 .navbar-header-label {
     /*font-variant: small-caps;*/
+    padding-top: 1px;
     color: var(--rz-white);
     font-weight: 800;
     letter-spacing: 1.9px;
@@ -62,7 +46,7 @@
     gap: var(--fa-space-7);
     height: 25px !important;
     padding: var(--fa-space-3) var(--fa-space-8);
-    margin: 0 var(--fa-space-15);
+    margin: 0 var(--fa-space-15) 0 0px;
     border-radius: var(--fa-radius-md);
     background-color: #1a1f2c;
     color: #ffffff !important;
@@ -72,9 +56,9 @@
     text-decoration: none !important;
     border: 1px solid rgba(255, 255, 255, 0.1);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    -webkit-animation: neon2 1.3s ease-in-out infinite alternate;
-    -moz-animation: neon2 1.3s ease-in-out infinite alternate;
-    animation: neon2 5s ease-in-out infinite alternate, horizontal-shake 0.5s ease-in-out;
+    -webkit-animation: neon6 1.3s ease-in-out infinite alternate;
+    -moz-animation: neon6 1.3s ease-in-out infinite alternate;
+    animation: neon6 5s ease-in-out infinite alternate, horizontal-shake 0.5s ease-in-out;
 }
 
     .github-admin-badge:hover {

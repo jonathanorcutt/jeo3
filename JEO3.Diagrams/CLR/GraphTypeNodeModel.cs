@@ -1,5 +1,4 @@
 ﻿using Blazor.Diagrams.Core.Geometry;
-using Blazor.Diagrams.Core.Models.Base;
 using JEO3.Clr;
 
 namespace JEO3.Diagrams

@@ -173,7 +173,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.Globe3D)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Globe3D ? "flex" : "none")">
-							<PanoramicRelations3D  Title="Simulated Database Traffic Between Tables On a 3D Globe" Tables="@W.Context?.Tables" />
+							<PanoramicRelations3D Title="Simulated Database Traffic Between Tables On a 3D Globe" Tables="@W.Context?.Tables" />
 						</div>
 					}
 
@@ -196,7 +196,7 @@
 											<VSIcon Width="18" Height="18" Name="file_type_pulumi" Type="VSIconType.VSCode" Class="fa-mr7 fa-ml2" /> Heatmap 3D
 										</Template>
 										<ChildContent>
-											<BarChart3D  TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
+											<BarChart3D TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
 														CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
 										</ChildContent>
 									</RadzenTabsItem>

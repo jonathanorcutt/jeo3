@@ -54,13 +54,13 @@ namespace JEO3.Site.Dashboard
             _needsLayout = false;
             await SafeInvoke(async () => { await editor.Layout(); return true; });
         }
-        private void HandleMinimizedChanged(bool minimized)
+        private async Task HandleMinimizedChanged(bool minimized)
         {
             _minimized = minimized;
             _needsLayout = !minimized;
             if (MinimizeChanged.HasDelegate)
             {
-                MinimizeChanged.InvokeAsync(minimized);
+                await MinimizeChanged.InvokeAsync(minimized);
             }
         }
 

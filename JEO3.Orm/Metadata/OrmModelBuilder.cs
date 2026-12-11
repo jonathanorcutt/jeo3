@@ -3,6 +3,12 @@ using JEO3.Core;
 
 namespace JEO3.Orm
 {
+    /// <summary>
+    /// Builds an <see cref="OrmModel"/> from CLR entity types annotated with JEO3 ORM attributes
+    /// (<c>[JeoTable]</c>, <c>[JeoKey]</c>, <c>[JeoParent]</c>). Performs breadth-first type
+    /// discovery, column extraction, and foreign-key resolution from navigation properties.
+    /// Internal — models are created via <see cref="OrmModel.FromTypes"/> and friends.
+    /// </summary>
     internal sealed class OrmModelBuilder
     {
         private sealed record PendingNav(TableMetadata Owner, PropertyInfo Property, Type Target);
@@ -13,6 +19,10 @@ namespace JEO3.Orm
         private readonly List<PendingNav> _collections = new();
         private readonly List<RelationMetadata> _relations = new();
 
+        /// <summary>
+        /// Discovers all entity types reachable from <paramref name="seeds"/>, builds table and
+        /// column metadata, resolves foreign keys, and returns the completed <see cref="OrmModel"/>.
+        /// </summary>
         internal OrmModel Build(IEnumerable<Type> seeds)
         {
             foreach (var type in Discover(seeds)) _tables[type] = BuildTable(type, _tables.Count + 1);

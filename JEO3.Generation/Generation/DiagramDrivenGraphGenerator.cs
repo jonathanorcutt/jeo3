@@ -6,17 +6,13 @@ using JEO3.Schema;
 
 namespace JEO3.Generation
 {
-    // Fork of PlanDrivenQueryGenerator, for diagram consumption only.
-    // Everything below is a straight clone except one addition marked "NEW" -
-    // a one-hop, non-recursed parent lookup off every node discovered during the
-    // down-pass, surfacing lookup tables that hang off junction tables (e.g. the
-    // parent of a bridge table you found as a child) without opening full
-    // bidirectional recursion anywhere.
-    //
-    // Not used for SQL text generation. Consumers of QueryGenerationResult from
-    // this generator should skip nodes where QueryTable.IsReferenceLeaf == true
-    // when building executable query text - QueryResultBuilder itself is untouched
-    // and does not know this concept, so that filtering is the caller's job.
+    /// <summary>
+    /// Diagram-oriented fork of <see cref="PlanDrivenQueryGenerator"/>. Uses the same wide,
+    /// strategy-driven traversal, but additionally surfaces one-hop parent relations of nodes
+    /// discovered during the down-pass as non-recursed "reference leaves"
+    /// (<see cref="QueryTable.IsReferenceLeaf"/>) — e.g. lookup tables hanging off junction
+    /// tables — for diagram rendering. Not used for executable SQL text generation.
+    /// </summary>
     public sealed class DiagramDrivenGraphGenerator : IQueryGenerator
     {
         private ExecutionPlanStrategy _strategy;

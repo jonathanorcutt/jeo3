@@ -205,8 +205,10 @@ namespace JEO3.Site.Dashboard
             }
             catch (TaskCanceledException)
             {
+                return;
             }
 
+            if (token.IsCancellationRequested) return;
             W.UI.Grids.SearchColumnName = value?.ToString();
             await InvokeAsync(StateHasChanged);
         }
@@ -220,7 +222,7 @@ namespace JEO3.Site.Dashboard
             }
             else if (W.UI.Grids.Selected.Columns.Any())
             {
-                W.UI.Grids.SearchColumnName = W.UI.Grids.Selected.Columns.First().Name;
+                W.UI.Grids.SearchColumnName = W.UI.Grids.Selected.Columns.FirstOrDefault()?.Name;
             }
         }
         #endregion

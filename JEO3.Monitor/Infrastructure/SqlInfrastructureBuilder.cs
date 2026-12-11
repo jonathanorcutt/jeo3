@@ -112,6 +112,7 @@ namespace JEO3.Monitor.Services.API
             }
 
             yield return string.Format(SqlScaffoldingQueries.CreateTableRowCountsView, EnvironmentResolver.DevelopmentPrefix, EnvironmentResolver.ProductionPrefix);
+            yield return SqlScaffoldingQueries.CreateProcedureUpdateDemoWaitFlag;
             yield return SqlScaffoldingQueries.CreateExceptionLogProcedure;
             yield return MonitorInstanceSql.Build(_settings);
 

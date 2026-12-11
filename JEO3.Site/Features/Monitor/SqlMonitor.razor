@@ -91,6 +91,10 @@
 									Data="@Enum.GetValues(typeof(ChartThemeType))"
 									Change="@OnThemeChanged"
 									class="monitor-metric" />
+									
+					<div class="monitor-checkbox-row">
+						<ToggleSwitch Label="DEMO WAIT MODE" @bind-Value="@_DemoWaitMode" Change="@(async () => { await InitializeDemoWaitMode(_DemoWaitMode); })" />
+					</div>
 
 					<div class="monitor-checkbox-row" style="display:none">
 						<RadzenCheckBox @bind-Value=W.UI.Appearance.AutoShowExecutionPlan

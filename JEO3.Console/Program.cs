@@ -3,10 +3,8 @@ using JEO3.Code;
 using JEO3.Engine;
 using JEO3.Generation;
 using JEO3.Generation.Models;
-using JEO3.Orm;
 using JEO3.Providers;
-using JEO3.Sales;
-using Microsoft.CSharp;
+using JEO3.Providers.Extensions;
 
 namespace JEO3.Console
 {
@@ -14,11 +12,9 @@ namespace JEO3.Console
     {
         static async Task Main(string[] args)
         {
-            var path = @"C:\Users\17163\source\repos\jeo3\JEO3.Orm";
-            var tree = CodeInformationGenerator.GenerateFileTree(path, "*.cs", true, true, path);
-
             // Get Provider
-            var baseProv = ConfigurationManager.ConnectionStrings[1].ToDatabaseProvider() ?? throw new Exception("Connection string not found.");
+            var baseProv = ConfigurationManager.ConnectionStrings[1].ToDatabaseProvider() 
+                ?? throw new Exception("Connection string not found.");
 
             // Create Context
             var ctx = await DatabaseContextFactory.GetContext(baseProv);
@@ -29,7 +25,7 @@ namespace JEO3.Console
 
             // See Generated Queries
             var queries = results.Select(v => v.GeneratedQuery).ToList();
-
+                     
             // Create Code Generator
             var gen = new CodeContextGenerator(ctx, results.ToList());
 

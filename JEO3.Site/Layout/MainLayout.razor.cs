@@ -1,6 +1,5 @@
 using JEO3.Site.Components;
 using JEO3.Site.Components.Layout;
-using JEO3.Site.Dashboard;
 using Microsoft.JSInterop;
 
 namespace JEO3.Site.Layout
@@ -8,7 +7,6 @@ namespace JEO3.Site.Layout
     public partial class MainLayout
     {
         #region Properties
-
         // Navigation
         private List<MatrixNavAccordion.NavGroup> _navGroups = MatrixNavAccordion.DefaultNavGroups;
 
@@ -18,12 +16,12 @@ namespace JEO3.Site.Layout
 
         // Appearance
         private bool _leftSidebarExpanded = false;
+        private bool _rightSidebarExpanded = false;
         private bool _showGauge = true;
 
         // Animations
         private Costello _costello;
         private Bob _bob;
-
         #endregion
 
         #region Initialization
@@ -52,6 +50,7 @@ namespace JEO3.Site.Layout
 
                 _rendered = firstRender;
                 _leftSidebarExpanded = W.UI.Appearance.IsSidebarExpandedLeft;
+                _rightSidebarExpanded = W.UI.Appearance.IsSidebarExpandedRight;
                 await InvokeAsync(StateHasChanged);
             }
         }
@@ -64,23 +63,34 @@ namespace JEO3.Site.Layout
         #endregion
 
         #region Global Events
-
-        private void OnToggleSidebar(bool isExpanded)
+        public async void DashboardChanged()
         {
-            _leftSidebarExpanded = isExpanded;
-            W.UI.Appearance.IsSidebarExpandedLeft = isExpanded;
-            StateHasChanged();
-        }
-        public void DashboardChanged()
-        {
+            // Update the state of the layout based on the dashboard state changes
+            await InvokeAsync(StateHasChanged);
         }
         #endregion
 
-        #region Guage
+        #region Sidebars
+        private async Task OnToggleSidebarLeft(bool isExpanded)
+        {
+            _leftSidebarExpanded = isExpanded;
+            W.UI.Appearance.IsSidebarExpandedLeft = isExpanded;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        private async Task OnToggleSidebarRight(bool isExpanded)
+        {
+            _rightSidebarExpanded = isExpanded;
+            W.UI.Appearance.IsSidebarExpandedRight = isExpanded;
+            await InvokeAsync(StateHasChanged);
+        }
+        #endregion
+
+        #region Gauge
         private async Task OnGaugeToggleClicked(bool value)
         {
             _showGauge = !_showGauge;
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         }
         #endregion
     }

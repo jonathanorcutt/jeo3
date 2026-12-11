@@ -2,7 +2,11 @@ using System.Data;
 
 namespace JEO3.Orm
 {
-    // Per-load identity map. It exists so cycles and shared parents resolve to one object (order.Details[0].Order == order); it is thrown away when the load returns, so there is no tracking.
+    /// <summary>
+    /// Per-load identity map keyed by table and primary-key value. Exists so cycles and shared
+    /// parents resolve to a single object instance during hydration; discarded when the load
+    /// completes, so there is no long-lived tracking.
+    /// </summary>
     internal sealed class HydrationScope
     {
         private readonly Dictionary<TableMetadata, Dictionary<EntityKey, object>> _maps = new();
@@ -26,9 +30,18 @@ namespace JEO3.Orm
         }
     }
 
+    /// <summary>
+    /// Materializes entity objects from <see cref="DataTable"/> rows using <see cref="OrmModel"/>
+    /// metadata: maps columns by name, converts values via <see cref="ValueConverter"/>, and
+    /// deduplicates rows through the <see cref="HydrationScope"/> identity map.
+    /// </summary>
     internal static class EntityHydrator
     {
-        // Rows -> entities for one table. Rows whose primary key is already in the scope return the existing instance (IsNew = false).
+        /// <summary>
+        /// Hydrates rows of <paramref name="table"/> into entity instances. Rows whose primary key
+        /// already exists in <paramref name="scope"/> return the existing instance marked
+        /// <c>IsNew = false</c>; new rows are constructed and populated.
+        /// </summary>
         internal static List<(object Entity, bool IsNew)> Hydrate(DataTable dt, TableMetadata table, HydrationScope scope)
         {
             var cols = table.Columns; var ordinals = new int[cols.Count];

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using PanoramicData.ECharts;
 
 namespace JEO3.Charts.Monitoring
-{ 
+{
     public static class DeadlockGraphBuilder
     {
         private sealed record DeadlockProcess(string Id, string Spid, string Login, string Db, string WaitMs, bool Victim, string Sql);

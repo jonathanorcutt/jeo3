@@ -1,26 +1,80 @@
+.cyber-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--fa-space-8);
+    height: 24px;
+    max-width: 330px;
+    margin-right: var(--fa-space-10);
+    padding: 0 var(--fa-space-10);
+    background: var(--jeo-gradient-black, linear-gradient(180deg, #161b22 0%, #0d1117 100%));
+    color: #fb7185;
+    /*border: 1px solid rgba(244, 63, 94, 0.45);*/
+    border-radius: 15px;
+    font-family: 'Ubuntu Mono', Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+    font-size: 11.5px;
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 0 8px rgba(244, 63, 94, 0.14);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+    .cyber-toggle-pill:hover:not(.is-disabled) {
+        border-color: rgba(251, 113, 133, 0.75);
+        box-shadow: 0 0 10px rgba(244, 63, 94, 0.25);
+    }
+
+    .cyber-toggle-pill.is-active {
+        border-color: rgba(0, 255, 170, 0.45);
+        box-shadow: 0 0 8px rgba(0, 255, 170, 0.15);
+    }
+
+        .cyber-toggle-pill.is-active:hover:not(.is-disabled) {
+            border-color: rgba(0, 255, 170, 0.75);
+            box-shadow: 0 0 10px rgba(0, 255, 170, 0.25);
+        }
+
+    .cyber-toggle-pill.is-disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+/* Flex column holding the text label beside the track */
+.cyber-toggle-text-col {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Off-state: luminous rose red; On-state: cyber mint */
+.cyber-toggle-label {
+    color: #fb7185;
+    text-shadow: 0 0 6px rgba(244, 63, 94, 0.35);
+    letter-spacing: 0.4px;
+    font-weight: bold;
+    cursor: inherit;
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.cyber-toggle-pill.is-active .cyber-toggle-label {
+    color: var(--jeo-accent-fk, #00ffaa);
+    text-shadow: 0 0 6px rgba(0, 255, 170, 0.35);
+}
+
 .cyber-toggle-wrapper {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    cursor: pointer;
+    cursor: inherit;
     user-select: none;
 }
-
-    .cyber-toggle-wrapper:hover {
-        cursor: pointer !important;
-    }
-
-    .cyber-toggle-wrapper.is-disabled {
-        /*cursor: not-allowed;*/
-        opacity: 0.5;
-    }
 
 .cyber-hidden-input {
     position: absolute;
     width: 1px;
     height: 1px;
     opacity: 0;
-    /*pointer-events: none;*/
 }
 
 .cyber-toggle-track {
@@ -28,10 +82,11 @@
     width: 30px;
     height: 15px;
     border-radius: 999px;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.45);
     transition: background 0.2s ease, border-color 0.2s ease;
     display: inline-block;
+    cursor: inherit;
 }
 
 .cyber-toggle-thumb {
@@ -41,51 +96,18 @@
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    background: #8a8f9a;
+    background: #fb7185;
+    box-shadow: 0 0 6px rgba(244, 63, 94, 0.65);
     transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cyber-toggle-wrapper.is-checked .cyber-toggle-track {
-    background: rgba(0, 255, 170, 0.12);
-    border-color: rgba(0, 255, 170, 0.4);
+    background: rgba(0, 255, 170, 0.14);
+    border-color: rgba(0, 255, 170, 0.5);
 }
 
 .cyber-toggle-wrapper.is-checked .cyber-toggle-thumb {
     transform: translateX(15px);
     background: #00ffaa;
-    box-shadow: 0 0 6px rgba(0, 255, 170, 0.7);
-}
-
-/* Outer pill container: wraps the text label column and the toggle track */
-.cyber-toggle-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fa-space-8);
-    height: 24px;
-    max-width: 330px;
-    margin-left: var(--fa-space-7);
-    padding: 0 var(--fa-space-10);
-    background: var(--jeo-gradient-black);
-    color: var(--jeo-accent-fk);
-    border-radius: 15px;
-    /*border: 1px solid rgba(79, 209, 197, .80);*/
-    font-family: 'Ubuntu Mono', Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-    font-size: 11.5px;
-    box-sizing: border-box;
-    white-space: nowrap;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
-}
-
-/* Flex column holding the text label beside the track */
-.cyber-toggle-text-col {
-    display: inline-flex;
-    align-items: center;
-}
-
-/* The label element text */
-.cyber-toggle-label {
-    color: var(--jeo-accent-fk);
-    letter-spacing: .2px;
-    font-weight: bold;
+    box-shadow: 0 0 6px rgba(0, 255, 170, 0.75);
 }

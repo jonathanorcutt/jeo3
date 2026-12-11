@@ -8,10 +8,21 @@ using JEO3.Schema;
 namespace JEO3.Engine
 {
     /// <summary>
-    /// Staging Context Retrieval - Only Exposed Because FlatDatabaseContext Can Be Serialized! (e.g. Caching)
+    /// Retrieves raw, provider-specific metadata DTOs and assembles them into an <see cref="IFlatDatabaseContext"/>.
+    /// This is the retrieval half of the metadata pipeline: <see cref="DatabaseContextFactory"/> consumes the flat
+    /// context to build the normalized <see cref="JEO3.Schema.DatabaseContext"/> domain model.
+    /// Exposed publicly because <see cref="FlatDatabaseContext"/> is serializable (e.g. for caching).
     /// </summary>
     public static class StagingContextFactory
     {
+        /// <summary>
+        /// Executes all schema-introspection queries against <paramref name="prov"/> and returns the flat context.
+        /// When <paramref name="runInParallel"/> is true the queries run concurrently; otherwise sequentially
+        /// (useful for debugging).
+        /// </summary>
+        /// <param name="prov">The database provider to query for schema metadata</param>
+        /// <param name="runInParallel">Whether to run the schema queries concurrently</param>
+        /// <returns>A populated <see cref="FlatDatabaseContext"/> containing raw metadata DTOs</returns>
         public static async Task<FlatDatabaseContext> GetFlatContext(IDatabaseProvider prov, bool runInParallel = true)
         {
             DateTime now = DateTime.Now;
@@ -118,10 +129,10 @@ namespace JEO3.Engine
                     flatPrincipalsTask, flatPermissionsTask, flatRoleMembershipsTask
                 };
 
-                // 2. Await ALL tasks (added flatSynonymsTask here)
+                // Await ALL tasks (added flatSynonymsTask here)
                 await Task.WhenAll(tasksToExecute);
 
-                // 3. Construct Context safely with all mapping fields fulfilled
+                // Construct Context safely with all mapping fields fulfilled
                 var newCtx = new FlatDatabaseContext()
                 {
                     ProviderName = prov.Connection.ProviderName,

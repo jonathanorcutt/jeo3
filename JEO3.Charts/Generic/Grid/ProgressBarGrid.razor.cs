@@ -12,7 +12,7 @@ namespace JEO3.Charts
         [Parameter] public string? DisplayNameColumn { get; set; } = "Name";
         [Parameter] public int DisplayNameColumnWidth { get; set; } = 220;
         [Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
-        
+
         //[Parameter] public EventCallback<DataGridRowMouseEventArgs<IDictionary<string, object>>> OnGridRowClick { get; set; }
         [Parameter] public bool AllowVirtualization { get; set; } = false;
         [Parameter] public bool AllowSorting { get; set; } = true;
@@ -20,9 +20,9 @@ namespace JEO3.Charts
         [Parameter] public bool AllowColumnResize { get; set; } = true;
         [Parameter] public bool AllowColumnPicking { get; set; } = true;
         [Parameter] public bool AllowColumnReorder { get; set; } = false;
-        [Parameter] public bool AllowAlternatingRows { get; set; } = true;        
+        [Parameter] public bool AllowAlternatingRows { get; set; } = true;
         [Parameter] public bool AllowPaging { get; set; } = false;
-        [Parameter] public bool ShowProgressBarShadow { get; set; } = true;                
+        [Parameter] public bool ShowProgressBarShadow { get; set; } = true;
         [Parameter] public int PageSize { get; set; } = 15;
         [Parameter] public string Style { get; set; } = string.Empty;
         [Parameter] public float FontSize { get; set; } = 10;

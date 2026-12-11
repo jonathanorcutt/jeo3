@@ -61,10 +61,10 @@ namespace JEO3.Site.Dashboard
         private DashboardNav _nav;
 
         private IQueryTable _root =>
-            W.Result.DiagramResultDatabase.Tracker?.Root?.Table?.Columns?.Count > 0 != null
+            W.Result.DiagramResultDatabase?.Tracker?.Root?.Table?.Columns?.Count > 0
             && W.Result.DiagramResultDatabase.Tracker?.Nodes?.Count > 0 ? W.Result.DiagramResultDatabase.Tracker?.Root : null;
         private IReadOnlyList<IQueryTable> _nodes =>
-            W.Result.DiagramResultDatabase.Tracker?.Root?.Table?.Columns?.Count > 0 != null
+            W.Result.DiagramResultDatabase?.Tracker?.Root?.Table?.Columns?.Count > 0
             && W.Result.DiagramResultDatabase.Tracker?.Nodes?.Count > 0 ? W.Result.DiagramResultDatabase.Tracker?.Nodes : null;
 
         // Flags
@@ -120,7 +120,13 @@ namespace JEO3.Site.Dashboard
         {
             if (firstRender)
             {
-                // Stage 5: the rest of the startup lives here because it needs the first render to have happened
+                // Check Mobile Device
+                var isMobile = await JS.InvokeAsync<bool>("isMobileDevice", 768);
+                if (isMobile)
+                {
+                    UriHelper.NavigateTo("/mobile", replace: true);
+                }
+
                 Progress.Report("Hooking Up API", 0, "Selecting default table");
                 try
                 {
@@ -218,7 +224,6 @@ namespace JEO3.Site.Dashboard
             if (W.UI.Settings == null || selectedTable == null || !W.UI.Settings.FlagAutoGenerateQueries) return;
             W.UI.Appearance.IsShowingPageLoadAsciiArt = W.UI.Appearance.IsShowingPageLoadAsciiArt && W.UI.Appearance.IsMonacoEditorReady ? false : W.UI.Appearance.IsShowingPageLoadAsciiArt;
             W.UI.Appearance.IsQueryBusy = true;
-            W.SelectTable(selectedTable);
 
             try
             {
@@ -226,6 +231,7 @@ namespace JEO3.Site.Dashboard
 
                 // If Selected Table Has Changed, Reset the options so we dont go berserk if this is a highly connected table
                 var selectedTableChanged = W.SelectedTable == null || selectedTable != W.SelectedTable;
+                W.SelectTable(selectedTable);
 
                 // Run Engine
                 var options = W.UI.Settings.ToGenerationOptions(W.UI.Grids.ActiveConstraints);
@@ -326,6 +332,7 @@ namespace JEO3.Site.Dashboard
         #region Navigation
         private async Task OnNavigation()
         {
+            W.NotifyDashboardStateChanged();
             await InvokeAsync(StateHasChanged);
         }
 

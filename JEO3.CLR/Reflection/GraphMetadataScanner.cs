@@ -3,6 +3,13 @@ using System.Reflection;
 
 namespace JEO3.Clr
 {
+    /// <summary>
+    /// Reflection-based scanner that builds a CLR object graph (<see cref="GraphType"/>s,
+    /// properties, methods, and inferred relations) from a root type. Used to diagram and
+    /// analyze object models — including dynamically emitted assemblies — where database
+    /// attributes may be absent, so relation direction is inferred from property shape
+    /// (collection vs. reference) rather than attributes.
+    /// </summary>
     public sealed class GraphMetadataScanner
     {
         private readonly Dictionary<Type, GraphType> _discoveredTypes = new();
@@ -10,6 +17,13 @@ namespace JEO3.Clr
         private readonly NullabilityInfoContext _nullability = new();
         private int _nextTypeOrdinal = 1;
 
+        /// <summary>
+        /// Scans <paramref name="rootType"/> and all reachable CLR types, returning the discovered
+        /// <see cref="IGraphType"/>s with relations wired between them.
+        /// </summary>
+        /// <param name="rootType">The type to start discovery from</param>
+        /// <param name="traversalMode">Whether to follow child (collection) and/or parent (reference) navigations</param>
+        /// <param name="maxDepth">Maximum navigation depth from the root</param>
         public IReadOnlyList<IGraphType> ScanRootType(Type rootType, RelationTraversalMode traversalMode = RelationTraversalMode.All, int maxDepth = int.MaxValue)
         {
             _discoveredTypes.Clear();

@@ -9,8 +9,19 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace JEO3.Api.Endpoints
 {
+    /// <summary>
+    /// Contains extension methods for registering database monitoring and API endpoints.
+    /// Orchestrates the mapping of HTTP API routes for monitoring, performance analysis, and database introspection.
+    /// Works with <see cref="MonitorStateStore"/> and <see cref="SqlCollectionService"/> to provide real-time database diagnostics.
+    /// </summary>
     internal static class RegistrationExtensions
     {
+        /// <summary>
+        /// Registers HTTP GET endpoints for database monitoring, including initial state, delta updates, and snapshots.
+        /// Uses hybrid caching to optimize repeated requests for monitoring data.
+        /// </summary>
+        /// <param name="app">The <see cref="WebApplication"/> to register endpoints with</param>
+        /// <param name="initialOptions">The caching policy for the initial monitoring state</param>
         internal static void MapMonitorEndpoints(this WebApplication app, HybridCacheEntryOptions initialOptions)
         {
             app.MapGet("/api/monitor/initial", async (MonitorStateStore store, [FromServices] SqlCollectionService svc, [FromServices] HybridCache cache, HttpContext context) =>
@@ -203,6 +214,9 @@ namespace JEO3.Api.Endpoints
                 });
             });
         }
+        /// <summary>
+        /// Reads the <c>ConnectionStrings</c> configuration section into <see cref="ConnectionStringSettings"/> entries.
+        /// </summary>
         internal static List<ConnectionStringSettings> PopulateConnectionStrings(this WebApplicationBuilder builder)
         {
             var connectionSettingsList = new List<ConnectionStringSettings>();
@@ -220,6 +234,10 @@ namespace JEO3.Api.Endpoints
             }
             return connectionSettingsList;
         }
+        /// <summary>
+        /// Hooks first-chance and unhandled exception events so every failure is routed through
+        /// <see cref="ExceptionUtility"/> for logging and persistence.
+        /// </summary>
         internal static void RegisterExceptionHandling(this WebApplication app, string connString)
         {
             ExceptionUtility.Register(connString);

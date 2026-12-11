@@ -2,7 +2,9 @@
 
 @namespace JEO3.Site.Components
 
-<div class="cyber-toggle-pill" title="@Tooltip">
+<div class="cyber-toggle-pill @(Value ? "is-active" : "") @(Disabled ? "is-disabled" : "")"
+     title="@Tooltip"
+     @onclick="HandleClick">
     @if (Label is not null)
     {
         <div class="cyber-toggle-text-col">
@@ -10,7 +12,7 @@
         </div>
     }
     <div class="cyber-toggle-wrapper @(Value ? "is-checked" : "") @(Disabled ? "is-disabled" : "")"
-         @onclick="HandleClick">
+         @onclick:stopPropagation="false">
 
         <input type="checkbox"
                id="@Id"
@@ -28,7 +30,6 @@
         </label>
 
     </div>
-
 </div>
 
 @code {

@@ -54,7 +54,7 @@
         LesMiserables,
         Buildings3D,
         RadzenCharts,
-        // WMI
+        // WMI - DEAD FOR NOW
         WMI,
         // Maps
         Heatmap,

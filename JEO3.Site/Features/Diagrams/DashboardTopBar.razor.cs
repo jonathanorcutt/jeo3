@@ -16,8 +16,7 @@ namespace JEO3.Site.Dashboard
     {
         #region Properties
 
-        [Inject]
-        private WSWorkspace W { get; set; } = new();
+        [Inject] private WSWorkspace W { get; set; } = new();
         private QueryGenerationResult _Result { get; set; } = new();
         private bool _isDisposed;
 

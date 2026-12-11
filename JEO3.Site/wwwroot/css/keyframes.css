@@ -207,6 +207,16 @@
     }
 }
 
+@keyframes neon6 {
+    from {
+        box-shadow: inset 0px 0px 1px 1px rgba(100, 154, 100, 0.3);
+    }
+
+    to {
+        box-shadow: inset 0px 0px 5px 16px rgb(250, 0, 70, 1);
+    }
+}
+
 @keyframes pulseGlow {
     from {
         /* Subtle initial glow: X-offset, Y-offset, Blur-radius, Color */

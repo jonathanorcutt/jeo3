@@ -303,7 +303,7 @@ namespace JEO3.Diagrams
                     childIdToParentIds[edge.TargetNodeId].Add(edge.SourceNodeId);
                 }
             }
-                        
+
             var siblingCache = new Dictionary<NodeModel, HashSet<NodeModel>>();
             foreach (var v in nodes)
             {

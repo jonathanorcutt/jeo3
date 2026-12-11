@@ -46,6 +46,7 @@ namespace JEO3.Site.Components.ECharts
         private string _deadlockXml { get; set; }
         private bool _isMonacoEditorReady = false;
         private string _selectedPlanXml;
+        private bool _DemoWaitMode = true;
 
         // Sql Server
         private bool _overviewFullScreen = false;
@@ -71,18 +72,8 @@ namespace JEO3.Site.Components.ECharts
             {
                 _scrollSpyModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/site/sql-monitor.js");
                 await _scrollSpyModule.InvokeVoidAsync("initialize");
-            }
-        }
-        private async Task TopExpensiveQueriesDatasourceChanged(ITopExpensiveQueryRow row)
-        {
-            if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
-            await _editorTopExpensiveQueries.UpdateEditorQuery(row?.QueryText ?? string.Empty);
-        }
-        private async Task DeadlocksDataChanged(IDeadlockEvent item)
-        {
-            if (item != null && (_deadlockXml == null || _deadlockXml == string.Empty))
-            {
-                _deadlockXml = item?.RawXml;
+
+                await InitializeDemoWaitMode(true);
             }
         }
         private async Task OnEditorInitialized()
@@ -97,7 +88,41 @@ namespace JEO3.Site.Components.ECharts
                 await _scrollSpyModule.DisposeAsync();
             }
         }
+        private async Task InitializeDemoWaitMode(bool value)
+        {
+            try
+            {
+                var connectionString = MonitorOptions?.Value?.ConnectionString;
+                if (string.IsNullOrWhiteSpace(connectionString))
+                    return;
 
+                var providerName = MonitorOptions.Value.ProviderName;
+                var provider = DatabaseProvider.From(providerName, connectionString);
+                var query = "EXEC " + SqlScaffoldingQueries.ProcedureUpdateDemoWaitFlagName + " @DemoWaitModeValue = " + (value ? 1 : 0);
+                
+                await provider.ExecuteNonQuery(query);
+            }
+            catch (Exception ex)
+            {
+                ExceptionUtility.LogException(ex);
+            }
+        }
+
+        #endregion
+
+        #region Events
+        private async Task TopExpensiveQueriesDatasourceChanged(ITopExpensiveQueryRow row)
+        {
+            if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
+            await _editorTopExpensiveQueries.UpdateEditorQuery(row?.QueryText ?? string.Empty);
+        }
+        private async Task DeadlocksDataChanged(IDeadlockEvent item)
+        {
+            if (item != null && (_deadlockXml == null || _deadlockXml == string.Empty))
+            {
+                _deadlockXml = item?.RawXml;
+            }
+        }
         #endregion
 
         #region Theme
@@ -209,10 +234,10 @@ namespace JEO3.Site.Components.ECharts
         private async Task RunCrowdedScenarioAsync()
         {
             var tasks = new List<Task>
-        {
-            StartProcedureAsync("DL_Crowded_A"),
-            StartProcedureAsync("DL_Crowded_B")
-        };
+            {
+                StartProcedureAsync("DL_Crowded_A"),
+                StartProcedureAsync("DL_Crowded_B")
+            };
 
             await Task.Delay(500);
 
@@ -227,9 +252,9 @@ namespace JEO3.Site.Components.ECharts
         private async Task RunOneToManyScenarioAsync()
         {
             var tasks = new List<Task>
-        {
-            StartProcedureAsync("BL_OneToMany_Blocker")
-        };
+            {
+                StartProcedureAsync("BL_OneToMany_Blocker")
+            };
 
             // Give the blocker time to acquire its exclusive lock.
             await Task.Delay(500);

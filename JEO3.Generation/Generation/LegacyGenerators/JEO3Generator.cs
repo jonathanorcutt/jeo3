@@ -6,6 +6,12 @@ using JEO3.Schema;
 
 namespace JEO3.Generation
 {
+    /// <summary>
+    /// Legacy <see cref="IQueryGenerator"/> strategy. Traverses parent relations upward and child
+    /// relations downward from a root table within configured depth limits, identifies boundary
+    /// nodes at the traversal horizon, then expands outward from them via a breadth-first
+    /// "horizon" pass. Results are tagged with <see cref="GenerationMethod.JEO3"/>.
+    /// </summary>
     public sealed class JEO3Generator : IQueryGenerator
     {
         #region Initialization

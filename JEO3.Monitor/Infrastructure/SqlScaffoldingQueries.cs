@@ -28,6 +28,7 @@ BEGIN
         [UserName] [nvarchar](50) NOT NULL,
         [MachineName] [nvarchar](100) NOT NULL,
         [ApiBaseUrl] [nvarchar](100) NOT NULL,
+        [UseDemoWaitMode] [bit] NOT NULL DEFAULT ((1)),
         [TimestampLastRegistered] [datetime] NULL,
         [TimestampLastActive] [datetime] NULL,
         CONSTRAINT [PK_MonitorInstance] PRIMARY KEY CLUSTERED ([Id] ASC)
@@ -345,7 +346,6 @@ END CATCH;";
         #endregion
 
         #region Procedures
-
         // ── HIGH FREQUENCY PROCEDURE
         public const string ProcessProcedureHighName = "[{0}].[sp_ProcessHigh]";
         public const string CreateProcessProcedureHigh = @"
@@ -358,9 +358,11 @@ AS
 BEGIN
     SET NOCOUNT ON;
     
-    DECLARE @CurrentTime DATETIME = GETUTCDATE();
+    DECLARE @CurrentTime DATETIME2 = SYSUTCDATETIME();
     DECLARE @FallbackTime DATETIME = DATEADD(HOUR, -3, GETUTCDATE());
     DECLARE @QueryFilter DATETIME = COALESCE(@MinTimestamp, @FallbackTime);
+    -- BUG - FIX - MonitorInstance table doesnt specify environment type
+    DECLARE @UseDemoWaitMode BIT = (SELECT TOP 1 [UseDemoWaitMode] FROM [" + ConfigurationSchemaName + @"].[MonitorInstance] ORDER BY [Id] DESC);
 
     IF OBJECT_ID('tempdb..#TempWaitStats') IS NOT NULL
     BEGIN
@@ -394,25 +396,87 @@ BEGIN
             [IoStallReadMs] BIGINT, [IoStallWriteMs] BIGINT, [BatchRequestsPerSec] BIGINT, [UserConnections] BIGINT
         );
        
-        INSERT INTO #TempWaitStats
-        SELECT
-            @CurrentTime AS Timestamp, wait_type AS WaitType, waiting_tasks_count AS WaitingTasksCount,
-            wait_time_ms AS WaitTimeMs, max_wait_time_ms AS MaxWaitTimeMs, signal_wait_time_ms AS SignalWaitTimeMs
-        FROM sys.dm_os_wait_stats WITH (NOLOCK)
-        WHERE 
-            (waiting_tasks_count > 0 OR wait_time_ms > 0 OR max_wait_time_ms > 0 OR signal_wait_time_ms > 0)
-            AND wait_type NOT IN (
-            'SLEEP_TASK', 'SLEEP_SYSTEMTASK', 'SLEEP_DBSTARTUP', 'SLEEP_DBTASK', 'SLEEP_TEMPDBSTARTUP',
-            'SLEEP_MASTERDBREADY', 'SLEEP_MASTERMDREADY', 'SLEEP_MASTERUPGRADED', 'SLEEP_MSDBSTARTUP',
-            'SLEEP_BUFFERPOOL_FREEPAGES', 'BROKER_TO_FLUSH', 'BROKER_TASK_STOP', 'BROKER_EVENTHANDLER',
-            'BROKER_TRANSMITTER', 'CHECKPOINT_QUEUE', 'DBMIRROR_EVENTS_QUEUE', 'DISPATCHER_QUEUE_SEMAPHORE',
-            'CLR_AUTO_EVENT', 'CLR_MANUAL_EVENT', 'CLR_SEMAPHORE', 'FT_IFTS_SCHEDULER_IDLE_WAIT',
-            'HADR_FILESTREAM_IOMGR_IOCOMPLETION', 'HADR_WORK_QUEUE', 'LAZYWRITER_SLEEP', 'LOGMGR_QUEUE',
-            'ONDEMAND_TASK_QUEUE', 'REQUEST_FOR_DEADLOCK_SEARCH', 'RESOURCE_QUEUE', 'SERVER_IDLE_CHECK',
-            'SNI_HTTP_ACCEPT', 'SP_SERVER_DIAGNOSTICS_SLEEP', 'SQLTRACE_BUFFER_FLUSH', 'SQLTRACE_INCREMENTAL_FLUSH_SLEEP',
-            'WAITFOR', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'XE_LIVE_TARGET_TVF', 'NUMA_STATIC_PRIMARY_ALLOC_QUEUE',
-            'DIRTY_PAGE_POLL', 'QDS_ASYNC_QUEUE', 'QDS_CLEANUP_STALE_QUERIES_TASK_MAIN_LOOP_SLEEP'
-        );
+        IF @UseDemoWaitMode = 1
+            BEGIN
+                INSERT INTO #TempWaitStats
+                SELECT
+                    @CurrentTime AS Timestamp, wait_type AS WaitType, waiting_tasks_count AS WaitingTasksCount,
+                    wait_time_ms AS WaitTimeMs, max_wait_time_ms AS MaxWaitTimeMs, signal_wait_time_ms AS SignalWaitTimeMs
+                FROM sys.dm_os_wait_stats WITH (NOLOCK)
+                WHERE 
+                    (waiting_tasks_count > 0 OR wait_time_ms > 0 OR max_wait_time_ms > 0 OR signal_wait_time_ms > 0)
+                    AND wait_type NOT IN (
+                        'SLEEP_TASK', 'SLEEP_SYSTEMTASK', 'SLEEP_DBSTARTUP', 'SLEEP_DBTASK', 'SLEEP_TEMPDBSTARTUP',
+                        'SLEEP_MASTERDBREADY', 'SLEEP_MASTERMDREADY', 'SLEEP_MASTERUPGRADED', 'SLEEP_MSDBSTARTUP',
+                        'SLEEP_BUFFERPOOL_FREEPAGES', 'BROKER_TO_FLUSH', 'BROKER_TASK_STOP', 'BROKER_EVENTHANDLER',
+                        'BROKER_TRANSMITTER', 'CHECKPOINT_QUEUE', 'DBMIRROR_EVENTS_QUEUE', 'DISPATCHER_QUEUE_SEMAPHORE',
+                        'CLR_AUTO_EVENT', 'CLR_MANUAL_EVENT', 'CLR_SEMAPHORE', 'FT_IFTS_SCHEDULER_IDLE_WAIT',
+                        'HADR_FILESTREAM_IOMGR_IOCOMPLETION', 'HADR_WORK_QUEUE', 'LAZYWRITER_SLEEP', 'LOGMGR_QUEUE',
+                        'ONDEMAND_TASK_QUEUE', 'REQUEST_FOR_DEADLOCK_SEARCH', 'RESOURCE_QUEUE', 'SERVER_IDLE_CHECK',
+                        'SNI_HTTP_ACCEPT', 'SP_SERVER_DIAGNOSTICS_SLEEP', 'SQLTRACE_BUFFER_FLUSH', 'SQLTRACE_INCREMENTAL_FLUSH_SLEEP',
+                        'WAITFOR', 'XE_DISPATCHER_WAIT', 'XE_TIMER_EVENT', 'XE_LIVE_TARGET_TVF', 'NUMA_STATIC_PRIMARY_ALLOC_QUEUE',
+                        'DIRTY_PAGE_POLL', 'QDS_ASYNC_QUEUE', 'QDS_CLEANUP_STALE_QUERIES_TASK_MAIN_LOOP_SLEEP'
+                    );
+            END
+        ELSE
+            BEGIN
+
+                INSERT INTO #TempWaitStats
+                SELECT
+                    @CurrentTime AS Timestamp, wait_type AS WaitType, waiting_tasks_count AS WaitingTasksCount,
+                    wait_time_ms AS WaitTimeMs, max_wait_time_ms AS MaxWaitTimeMs, signal_wait_time_ms AS SignalWaitTimeMs
+                FROM sys.dm_os_wait_stats WITH (NOLOCK)
+                WHERE 
+                    (waiting_tasks_count > 0 OR wait_time_ms > 0 OR max_wait_time_ms > 0 OR signal_wait_time_ms > 0)
+                    -- ============================================================================
+                    -- MODE 1 (ACTIVE): PRODUCTION / TRUE BOTTLENECK FILTER
+                    -- Excludes all idle background worker loops, queues, and OS preemptive naps
+                    -- so only genuine user/query waits (I/O, locks, CPU, network) are recorded.
+                    -- Best paired with YAxis Type = AxisType.Log (Min = 1) on idle databases.
+                    -- ============================================================================
+                    AND wait_type NOT LIKE N'SLEEP_%'
+                    AND wait_type NOT LIKE N'%_QUEUE'
+                    AND wait_type NOT LIKE N'BROKER_%'
+                    AND wait_type NOT LIKE N'HADR_%'
+                    AND wait_type NOT LIKE N'XE_%'
+                    AND wait_type NOT LIKE N'QDS_%'
+                    AND wait_type NOT LIKE N'PREEMPTIVE_%'
+                    AND wait_type NOT LIKE N'PWAIT_%'
+                    AND wait_type NOT IN (
+                        N'SOS_WORK_DISPATCHER', N'DIRTY_PAGE_POLL', N'DISPATCHER_QUEUE_SEMAPHORE',
+                        N'CLR_AUTO_EVENT', N'CLR_MANUAL_EVENT', N'CLR_SEMAPHORE',
+                        N'FT_IFTS_SCHEDULER_IDLE_WAIT', N'ONDEMAND_TASK_QUEUE',
+                        N'REQUEST_FOR_DEADLOCK_SEARCH', N'RESOURCE_QUEUE', N'SERVER_IDLE_CHECK',
+                        N'SNI_HTTP_ACCEPT', N'SP_SERVER_DIAGNOSTICS_SLEEP', N'SQLTRACE_BUFFER_FLUSH',
+                        N'SQLTRACE_INCREMENTAL_FLUSH_SLEEP', N'UCS_SESSION_REGISTRATION',
+                        N'WAITFOR', N'WAIT_XTP_OFFLINE_CKPT_NEW_LOG', N'WAIT_XTP_HOST_WAIT',
+                        N'WAIT_XTP_CKPT_CLOSE'
+                    );
+            
+                    -- ============================================================================
+                    -- MODE 2 (COMMENTED OUT): RAW / HIGH-ACTIVITY DISPLAY FODDER
+                    -- Swap Mode 1 for Mode 2 if you want background OS/queue timers included
+                    -- to generate higher-amplitude chart movement without running load tests.
+                    -- ============================================================================
+                    --AND wait_type NOT LIKE N'SLEEP_%'
+                    --AND wait_type NOT LIKE N'BROKER_%'
+                    --AND wait_type NOT LIKE N'XE_%'
+                    --AND wait_type NOT LIKE N'QDS_%'
+                    --AND wait_type NOT LIKE N'PWAIT_%'
+                    --AND wait_type NOT IN (
+                    --    N'SOS_WORK_DISPATCHER', N'CHECKPOINT_QUEUE', N'DIRTY_PAGE_POLL',
+                    --    N'DISPATCHER_QUEUE_SEMAPHORE', N'CLR_AUTO_EVENT', N'CLR_MANUAL_EVENT',
+                    --    N'CLR_SEMAPHORE', N'DBMIRROR_EVENTS_QUEUE', N'FT_IFTS_SCHEDULER_IDLE_WAIT',
+                    --    N'HADR_FILESTREAM_IOMGR_IOCOMPLETION', N'HADR_WORK_QUEUE', N'LAZYWRITER_SLEEP',
+                    --    N'LOGMGR_QUEUE', N'ONDEMAND_TASK_QUEUE', N'REQUEST_FOR_DEADLOCK_SEARCH',
+                    --    N'RESOURCE_QUEUE', N'SERVER_IDLE_CHECK', N'SNI_HTTP_ACCEPT',
+                    --    N'SP_SERVER_DIAGNOSTICS_SLEEP', N'SQLTRACE_BUFFER_FLUSH',
+                    --    N'SQLTRACE_INCREMENTAL_FLUSH_SLEEP', N'UCS_SESSION_REGISTRATION',
+                    --    N'WAITFOR', N'WAIT_XTP_OFFLINE_CKPT_NEW_LOG', N'WAIT_XTP_HOST_WAIT',
+                    --    N'WAIT_XTP_CKPT_CLOSE'
+                    --);
+
+            END;
 
         INSERT INTO [{0}].[WaitStatRow] SELECT * FROM #TempWaitStats;
 " + @"
@@ -464,7 +528,7 @@ BEGIN
             ISNULL(CAST((CAST(proc_mem.physical_memory_in_use_kb AS FLOAT) / NULLIF(sys_mem.total_physical_memory_kb, 0)) * 100 AS DECIMAL(5, 2)), 0.00) AS MemoryUsagePercent,
             counters.TotalServerMemoryMb,
             counters.TargetServerMemoryMb,
-            CAST(proc_mem.physical_memory_in_use_kb AS FLOAT) AS SqlMemoryUsageMb,
+            CAST(proc_mem.physical_memory_in_use_kb AS FLOAT) / 1024.0 AS SqlMemoryUsageMb,
             counters.PageLifeExpectancy,
             io.IoStallReadMs,
             io.IoStallWriteMs,
@@ -852,6 +916,28 @@ BEGIN
     DROP TABLE #TempDeadlocks;
 END;";
 
+        // ── UPDATE Demo Flag PROCEDURE
+        public const string ProcedureUpdateDemoWaitFlagName = $"[{ConfigurationSchemaName}].[sp_MonitorInstance_UpdateDemoWaitFlag]";
+        public const string CreateProcedureUpdateDemoWaitFlag = @"
+CREATE OR ALTER PROCEDURE " + ProcedureUpdateDemoWaitFlagName + @"
+(
+     @DemoWaitModeValue BIT = NULL
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- BUG - FIX - MonitorInstance table doesnt specify environment type
+    UPDATE target
+    SET [UseDemoWaitMode] = COALESCE(@DemoWaitModeValue, CAST([UseDemoWaitMode] ^ 1 AS BIT))
+    OUTPUT INSERTED.[UseDemoWaitMode]
+    FROM (
+        SELECT TOP 1 [Id], [UseDemoWaitMode]
+        FROM [" + ConfigurationSchemaName + @"].[MonitorInstance]
+        ORDER BY [Id] DESC
+    ) AS target;
+END;";
+
         // Exceptions
         public const string CreateExceptionLogProcedureName = $"[{ConfigurationSchemaName}].[sp_InsertExceptionLog]";
         public const string CreateExceptionLogProcedure = @"
@@ -932,9 +1018,9 @@ END;
                 IF @@ROWCOUNT = 0
                 BEGIN
                     INSERT INTO [" + ConfigurationSchemaName + @"].[MonitorInstance] 
-                        ([UserName], [MachineName], [ApiBaseUrl], [TimestampLastRegistered], [TimestampLastActive])
+                        ([UserName], [MachineName], [ApiBaseUrl], [TimestampLastRegistered], [TimestampLastActive], [UseDemoWaitMode])
                     VALUES 
-                        ('{0}', '{1}', '{2}', '{3}', '{4}');
+                        ('{0}', '{1}', '{2}', '{3}', '{4}', {5});
                 END;";
         #endregion
 

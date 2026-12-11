@@ -10,6 +10,11 @@ using Scalar.AspNetCore;
 
 namespace JEO3.Api
 {
+    /// <summary>
+    /// Composition root for the JEO3 monitor telemetry API. Wires DI (monitoring services,
+    /// hybrid cache, database provider), applies the API-key auth middleware, and maps
+    /// the Scalar/OpenAPI docs plus <c>/api/monitor/*</c> endpoints.
+    /// </summary>
     public class Program
     {
         public static void Main(string[] args)

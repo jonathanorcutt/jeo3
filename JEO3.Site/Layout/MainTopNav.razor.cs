@@ -12,10 +12,12 @@ namespace JEO3.Site.Layout
         [Inject] public IJSRuntime JS { get; set; }
         [Inject] public DialogService DialogService { get; set; }
         [Inject] public WSWorkspace W { get; set; }
-        [Parameter] public EventCallback<bool> OnSidebarToggleClicked { get; set; }
+        [Parameter] public EventCallback<bool> OnSidebarLeftToggleClicked { get; set; }
+        [Parameter] public EventCallback<bool> OnSidebarRightToggleClicked { get; set; }
         [Parameter] public EventCallback<bool> OnGaugeToggleClicked { get; set; }
         private bool _isFullScreen;
         private Costello _costello;
+        private bool _bobVisible { get; set; } = true;
         #endregion
 
         #region Initialization

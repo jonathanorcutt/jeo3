@@ -8,14 +8,6 @@ namespace JEO3.Site.Extensions
 {
     internal static class GeneralExtensions
     {
-        internal static QueryGenerationOptions Clone(this QueryGenerationOptions options, GenerationMethod newMethod)
-        {
-            var newOptions = new QueryGenerationOptions(newMethod, options.EnableGraphGeneration, options.Retrieval.IncludeCTEs, options.RoutingMode, new ProjectionSettings(options.Retrieval.RootSelectPolicy, options.Retrieval.JoinSelectPolicy, options.Retrieval.LeftJoinsOnly, options.Retrieval.ColumnsPerTableLimit, options.Retrieval.IncludeCTEs),
-                new FormattingSettings(options.Formatting.AdvancedAnnotations, options.Formatting.SingleLinePerTable, options.Formatting.BreadcrumbPaddingRight),
-                new TraversalSettings(options.Traversal.LevelsUp, options.Traversal.LevelsDown, options.Traversal.StopOnCycles, options.Traversal.IgnoreNullableForeignKeys, options.Traversal.IgnoreTablesWithZeroRows, options.Traversal.PreventRootTypeRecursion, options.Traversal.StrictIndexMatchingOnly, options.Traversal.BiasSmallerTableScans, options.Traversal.OmitFromSelectsList, options.Traversal.RelationConstraints));
-
-            return newOptions;
-        }
         internal static QueryGenerationOptions ToGenerationOptions(this WSDiagramSettingsState settings)
             => settings.ToGenerationOptions(new List<GraphRelationConstraint>(), GenerationMethod.PlanDrivenExecution);
         internal static QueryGenerationOptions ToGenerationOptions(this WSDiagramSettingsState settings, List<GraphRelationConstraint> activeConstraints, GenerationMethod method = GenerationMethod.PlanDrivenExecution)
@@ -45,58 +37,14 @@ namespace JEO3.Site.Extensions
          );
             return options;
         }
-
-        // Nearly Dead At This Point. Inferred Isnt Even A Thing Anymore
-        internal static List<GraphRelationConstraint> ToGraphRelationConstraintList(this IEnumerable<QueryTable> nodes)
+        internal static QueryGenerationOptions Clone(this QueryGenerationOptions options, GenerationMethod newMethod)
         {
-            try
-            {
-                if (nodes == null || nodes.Count() == 0) { return []; }
-                var list = new List<GraphRelationConstraint>();
-                var relNodes = nodes.Where(x => x.Parent != null && x.Relationship != null).ToList();
-                // Grab every node where a join relationship was actually utilized
-                foreach (var node in relNodes)
-                {
-                    try
-                    {
-                        var rel = node.Relationship!;
-                        if (rel == null || rel.ColumnPairs == null || rel.ColumnPairs.Count == 0)
-                        {
+            var newOptions = new QueryGenerationOptions(newMethod, options.EnableGraphGeneration, options.Retrieval.IncludeCTEs, options.RoutingMode, new ProjectionSettings(options.Retrieval.RootSelectPolicy, options.Retrieval.JoinSelectPolicy, options.Retrieval.LeftJoinsOnly, options.Retrieval.ColumnsPerTableLimit, options.Retrieval.IncludeCTEs),
+                new FormattingSettings(options.Formatting.AdvancedAnnotations, options.Formatting.SingleLinePerTable, options.Formatting.BreadcrumbPaddingRight),
+                new TraversalSettings(options.Traversal.LevelsUp, options.Traversal.LevelsDown, options.Traversal.StopOnCycles, options.Traversal.IgnoreNullableForeignKeys, options.Traversal.IgnoreTablesWithZeroRows, options.Traversal.PreventRootTypeRecursion, options.Traversal.StrictIndexMatchingOnly, options.Traversal.BiasSmallerTableScans, options.Traversal.OmitFromSelectsList, options.Traversal.RelationConstraints));
 
-                        }
-                        else
-                        {
-                            // Handle composite columns gracefully by joining them into a string
-                            string primaryCols = string.Join(", ", rel.ColumnPairs.Where(v => v.ParentColumn != null).Select(c => c.ParentColumn.Name));
-                            string foreignCols = string.Join(", ", rel.ColumnPairs.Where(v => v.ReferencingColumn != null).Select(c => c.ReferencingColumn.Name));
-
-                            list.Add(new GraphRelationConstraint()
-                            {
-                                KeyName = rel.KeyName,
-                                IsDisabled = false, // It ran successfully, so it defaults to NOT disabled (Enabled)
-                                PrimaryTable = rel.ParentTable.TablePath,
-                                PrimaryColumns = primaryCols,
-                                ForeignTable = rel.ReferencingTable.TablePath,
-                                ForeignColumns = foreignCols,
-                                Signature = rel.KeyName,
-                                IsUserDefined = false
-                            });
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-
-                    }
-                }
-
-                return list;
-            }
-            catch (Exception ex)
-            {
-                return [];
-            }
+            return newOptions;
         }
-
         internal static GraphTraversalOptions Convert(QueryGenerationOptions? options)
         {
             if (options?.Traversal is not { } t)
@@ -120,6 +68,6 @@ namespace JEO3.Site.Extensions
 
             result.EnforceStrictness();
             return result;
-        }
+        }        
     }
 }

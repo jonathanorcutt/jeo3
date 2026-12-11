@@ -37,7 +37,7 @@
         inset: 0;
         border-radius: inherit;
         pointer-events: none;
-        border-top: 2px solid #970000;
+        border-top: 3px solid #dc0000;
         border-bottom: 5px solid #0032ad;
         border-inline: none;
     }

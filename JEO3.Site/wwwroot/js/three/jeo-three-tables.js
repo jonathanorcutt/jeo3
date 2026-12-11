@@ -1,6 +1,7 @@
 ﻿import * as THREE from 'three';
 import SpriteText from 'three-spritetext';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { FlakesTexture } from 'three/addons/textures/FlakesTexture.js';
 
 const graphs = new Map();
 
@@ -275,20 +276,31 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
         return g;
     };
 
+
+    const textureLoader = new THREE.TextureLoader();
+
+    const normalMap = textureLoader.load('../../img/textures/Carbon_Normal.png');
+    normalMap.wrapS = THREE.RepeatWrapping;
+    normalMap.wrapT = THREE.RepeatWrapping;
+    normalMap.repeat.x = 20;
+    normalMap.repeat.y = 20;
+
     const makeMaterial = color => opts.lighting === 'studio'
         ? new THREE.MeshPhysicalMaterial({
             color,
             metalness: 0,
-            roughness: 0.03,
+            roughness: 0.3,
             clearcoat: 1.0,
-            clearcoatRoughness: 0.02,
+            clearcoatRoughness: 0.1,
             envMapIntensity: 1.2,
-            reflectivity: 1.0
+            reflectivity: 1.0,
+            normalMap: normalMap
         })
         : new THREE.MeshStandardMaterial({
             color,
             metalness: 0.1,
-            roughness: 0.45
+            roughness: 0.45,
+            normalMap: normalMap
         });
 
     const makeNode = n => {
@@ -303,7 +315,7 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
         nodeMeshes.set(n.id, { mesh, size });
         group.add(mesh);
 
-        const label = new SpriteText(n.label, n.isRoot ? 5 : 3.5, '#d7ffe9');
+        const label = new SpriteText(n.label, n.isRoot ? 3 : 2, '#d7ffe9');
 
         label.fontFace = 'Consolas, "Courier New", monospace';
         label.position.y = size / 2 + 4;
@@ -615,7 +627,7 @@ function schemaColor(schemaName) {
 }
 
 function nodeColor(n, mode) {
-    if (n.isRoot) return '#ffd54a';
+    if (n.isRoot) return '#195eff';
 
     switch (mode) {
         case 'schema':

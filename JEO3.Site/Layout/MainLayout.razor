@@ -19,7 +19,7 @@
 <RadzenLayout>
 	<RadzenHeader>
 		<ChildContent>
-			<MainTopNav OnSidebarToggleClicked="OnToggleSidebar" OnGaugeToggleClicked="@OnGaugeToggleClicked" />
+			<MainTopNav OnSidebarLeftToggleClicked="OnToggleSidebarLeft" OnSidebarRightToggleClicked="OnToggleSidebarRight" OnGaugeToggleClicked="@OnGaugeToggleClicked" />
 		</ChildContent>
 	</RadzenHeader>
 
@@ -27,7 +27,12 @@
 	{
 		<!-- LEFT SIDEBAR -->
 		<RadzenSidebar Position="SidebarPosition.Start" Visible="@W.UI.Appearance.IsSidebarExpandedLeft" class="sidebar-left-container">
-		<MainLeftNav></MainLeftNav>
+			<MainLeftNav></MainLeftNav>
+		</RadzenSidebar>
+
+		<!-- RIGHT SIDEBAR -->
+		<RadzenSidebar Position="SidebarPosition.End" Visible="@W.UI.Appearance.IsSidebarExpandedRight" class="sidebar-right-container">
+			<ExplainViewSidebar ViewKey="@W.UI.Nav.SelectedView" />
 		</RadzenSidebar>
 	}
 	<ErrorBoundary>

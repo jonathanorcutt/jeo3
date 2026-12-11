@@ -20,10 +20,11 @@
     {
         CalculateElapsedTime();
 
-        // Update every 1 second
+        // The display only includes minutes, so refresh once per minute.
         timer = new System.Threading.Timer(_ => InvokeAsync(() =>
         {
-            CalculateElapsedTime();           
+            CalculateElapsedTime();
+            StateHasChanged();
         }), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
     }
 

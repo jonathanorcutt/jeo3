@@ -15,7 +15,7 @@
 				</Template>
 				<ChildContent>
 						<!-- STACKED COLUMN: per-table breakdown of related-object counts -->
-						<StackedColumnChart TItem="ITable" Items="@W.Context.Tables" CategorySelector="@(t => t.TablePath)"
+					  <StackedColumnChart TItem="ITable" Items="@W.Context.Tables" CategorySelector="@(t => t.TablePath)"
 									   SeriesNames="@(new[] { "Indexes", "Foreign Keys", "Triggers", "Check Constraints" })"
 									   ValueSelector="@GetContourNormalizedMetric"  ValueAxisTitle="Count" />
 				</ChildContent>
@@ -242,7 +242,7 @@
 		if (_isDisposed) return;
 		_table = W.SelectedTable;
 		RebuildChartCaches();
-		StateHasChanged();
+		await InvokeAsync(StateHasChanged);
 	}
 
 	private void RebuildChartCaches()

@@ -2,6 +2,13 @@
 
 namespace JEO3.Providers.Extensions
 {
+    /// <summary>
+    /// Public extension-method facade over <see cref="IDatabaseProvider"/> that exposes
+    /// provider-agnostic CRUD (<c>GetAll</c>, <c>GetById</c>, <c>Create</c>, <c>Update</c>,
+    /// <c>Delete</c>, <c>UpsertRange</c>) and raw query execution. Each call dispatches to the
+    /// <see cref="IProviderExtensions"/> implementation registered for the provider's
+    /// <see cref="DatabaseProviderType"/>.
+    /// </summary>
     public static class ProviderExtensions
     {
         private static readonly Dictionary<DatabaseProviderType, IProviderExtensions> _ops = new()

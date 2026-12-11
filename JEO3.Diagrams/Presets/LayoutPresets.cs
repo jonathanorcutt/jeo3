@@ -1,6 +1,4 @@
-﻿using GraphShape.Algorithms.Layout;
-
-namespace JEO3.Diagrams
+﻿namespace JEO3.Diagrams
 {
     public static class LayoutPresets
     {

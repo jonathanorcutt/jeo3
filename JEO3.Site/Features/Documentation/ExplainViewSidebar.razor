@@ -1,0 +1,624 @@
+﻿@namespace JEO3.Site.Layout
+@using JEO3.Site.Dashboard
+@inject WSWorkspace W
+
+<aside class="explain-sidebar" aria-label="View Documentation">
+	<div class="explain-sidebar-header">
+		<div class="explain-sidebar-kicker">@CurrentDoc.Category</div>
+		<div class="explain-sidebar-title-row">
+			<span class="explain-sidebar-icon">@CurrentDoc.Icon</span>
+			<h2 class="explain-sidebar-title">@CurrentDoc.Title</h2>
+		</div>
+		<p class="explain-sidebar-summary">@CurrentDoc.Summary</p>
+	</div>
+
+	<div class="explain-sidebar-body">
+		@if (CurrentDoc.Highlights.Length > 0)
+		{
+			<div class="explain-section-title">WHAT TO LOOK FOR</div>
+			<div class="explain-card-list">
+				@foreach (var item in CurrentDoc.Highlights)
+				{
+					<div class="explain-card">
+						<div class="explain-card-header">
+							<span class="explain-card-badge">@item.Badge</span>
+							<span class="explain-card-heading">@item.Heading</span>
+						</div>
+						<p class="explain-card-text">@item.Description</p>
+					</div>
+				}
+			</div>
+		}
+
+		@if (CurrentDoc.Interactions.Length > 0)
+		{
+			<div class="explain-section-title">INTERACTION &amp; CONTROLS</div>
+			<div class="explain-kv-list">
+				@foreach (var control in CurrentDoc.Interactions)
+				{
+					<div class="explain-kv-row">
+						<span class="explain-kv-key">@control.Input</span>
+						<span class="explain-kv-val">@control.Action</span>
+					</div>
+				}
+			</div>
+		}
+
+		@if (!string.IsNullOrWhiteSpace(CurrentDoc.ArchitectureNote))
+		{
+			<div class="explain-section-title">UNDER THE HOOD</div>
+			<div class="explain-arch-box">
+				@CurrentDoc.ArchitectureNote
+			</div>
+		}
+	</div>
+</aside>
+
+@code {
+	#region Properties
+	[Parameter] public NavViewType ViewKey { get; set; } = NavViewType.Landing;
+	private ViewDoc CurrentDoc =>
+		DocsByView.TryGetValue(ViewKey, out var doc) ? doc : DefaultDoc;
+	private static readonly ViewDoc DefaultDoc = new ViewDoc(
+		Category: "WORKSPACE VIEW",
+		Title: "JEO3 SQL Visualization",
+		Icon: "🧭",
+		Summary: "Interactive database metadata explorer, 3D WebGL topology visualizer, and automated code generator.",
+		Highlights: new HighlightItem[]
+		{
+			new HighlightItem("METADATA", "Live Catalog Hydration", "Inspects schemas, tables, foreign keys, indexes, and storage metrics."),
+			new HighlightItem("VISUALS", "Multi-Engine Rendering", "Combines Three.js WebGL scenes, Apache ECharts, and custom Blazor UI components.")
+		},
+		Interactions: new InteractionItem[]
+		{
+			new InteractionItem("Left Explorer", "Browse schemas, tables & columns"),
+			new InteractionItem("Top Bar", "Switch databases, gauges & views")
+		},
+		ArchitectureNote: "Built on .NET Blazor with custom JS interop and system catalog metadata hydration."
+	);
+	private bool _isDisposed;
+	#endregion
+
+	#region Nav Docs
+	private static readonly Dictionary<NavViewType, ViewDoc> DocsByView = new Dictionary<NavViewType, ViewDoc>
+	{
+		// Hero / Docs
+		[NavViewType.Landing] = new ViewDoc(
+			Category: "OVERVIEW",
+			Title: "JEO3 Landing & Showcase",
+			Icon: "🏠",
+			Summary: "Interactive entry point featuring live embedded 3D topology previews and curated benchmark databases.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("DATABASES", "7 Pre-Loaded Workloads", "Launch AdventureWorks, Wide World Importers, Sports DB, or high-density torture benchmarks."),
+				new HighlightItem("LIVE 3D", "Interactive Preview", "Orbit, zoom, and test lighting/bevel controls directly on the landing canvas.")
+			},
+			Interactions: new InteractionItem[]
+			{
+				new InteractionItem("Database Card", "Open full workspace view"),
+				new InteractionItem("Left Drag", "Orbit live preview graph")
+			},
+			ArchitectureNote: "Uses lightweight embedded Three.js canvases and pre-hydrated schema metadata."
+		),
+		[NavViewType.Documentation] = new ViewDoc(
+			Category: "REFERENCE",
+			Title: "Platform Documentation",
+			Icon: "📖",
+			Summary: "Architecture notes, supported database engines, and metadata extraction guides.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("ENGINES", "Multi-Dialect Metadata", "Covers SQL Server, PostgreSQL, and MySQL catalog normalization."),
+				new HighlightItem("PIPELINE", "Catalog-to-Visual Flow", "Explains how system views hydrate DTOs for 3D graphs, ECharts, and codegen.")
+			},
+			Interactions: new InteractionItem[]
+			{
+				new InteractionItem("Sidebar Nav", "Jump between sections")
+			},
+			ArchitectureNote: "Structured documentation paired with live workspace views."
+		),
+
+		// Cube Graph 3D
+		[NavViewType.Cube3DSchema] = new ViewDoc(
+			Category: "CUBE GRAPH 3D",
+			Title: "3D Schema Topology",
+			Icon: "🧊",
+			Summary: "Force-directed 3D graph grouping database schemas and cross-schema foreign-key dependencies.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("CLUSTERS", "Schema-Level Coupling", "Reveals tightly coupled domains and isolated boundary schemas at a glance."),
+				new HighlightItem("FLOW", "Directional Particles", "Animated link particles indicate parent-to-child foreign key direction.")
+			},
+			Interactions: new InteractionItem[]
+			{
+				new InteractionItem("Left Drag", "Orbit camera"),
+				new InteractionItem("Node Drag", "Pin schema node in 3D space"),
+				new InteractionItem("Color Mode", "Toggle Schema / Depth / Direction")
+			},
+			ArchitectureNote: "Three.js MeshPhysicalMaterial with clearcoat + 2x2 twill carbon texture driven by d3-force-3d."
+		),
+		[NavViewType.Cube3DTables] = new ViewDoc(
+			Category: "CUBE GRAPH 3D",
+			Title: "3D Table & Key Explorer",
+			Icon: "🎲",
+			Summary: "Every table rendered as a beveled 3D cube with PK/FK structure and index metrics painted onto its faces.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("FACES", "Embedded Key Telemetry", "Zoom into any cube to read primary keys, foreign keys, and row/column counts."),
+				new HighlightItem("DEPTH", "Core-to-Leaf Coloring", "Central high-fanout tables glow red/magenta while outer leaf tables shift blue/green.")
+			},
+			Interactions: new InteractionItem[]
+			{
+				new InteractionItem("Scroll", "Zoom in to inspect cube faces"),
+				new InteractionItem("Rounded", "Adjust bevel radius live"),
+				new InteractionItem("Repulsion", "Expand dense table clusters")
+			},
+			ArchitectureNote: "Dynamic HTML5 Canvas textures mapped onto RoundedBoxGeometry with Studio lighting."
+		),
+
+		// Monitor
+		[NavViewType.SqlMonitor] = new ViewDoc(
+			Category: "TELEMETRY",
+			Title: "SQL Server Monitor",
+			Icon: "🖥️",
+			Summary: "Real-time server health, wait statistics, active sessions, and query execution telemetry.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("WAITS", "Bottleneck Isolation", "Separates CPU, I/O, locking, and memory grant pressure in real time."),
+				new HighlightItem("SESSIONS", "Active Query Tracking", "Surfaces blocking chains and long-running statements.")
+			},
+			Interactions: new InteractionItem[]
+			{
+				new InteractionItem("Gauge Toggle", "Show/hide live top-bar gauges")
+			},
+			ArchitectureNote: "Polls DMV snapshots (sys.dm_os_wait_stats, sys.dm_exec_requests) via low-overhead async queries."
+		),
+
+		// Diagrams
+		[NavViewType.EntityRelationDiagram] = new ViewDoc(
+			Category: "DIAGRAMS",
+			Title: "Entity Relationship (ER) Diagram",
+			Icon: "📐",
+			Summary: "Interactive 2D relational schema diagram detailing table columns, data types, keys, and cardinality.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("KEYS", "PK / FK & Nullability", "Clearly distinguishes primary keys, foreign keys, and required columns."),
+				new HighlightItem("RELATIONS", "Cardinality Connectors", "Traces one-to-many and self-referencing table relationships.")
+			},
+			Interactions: new InteractionItem[]
+			{
+				new InteractionItem("Pan / Zoom", "Navigate large schemas"),
+				new InteractionItem("Table Select", "Highlight connected foreign keys")
+			},
+			ArchitectureNote: "Interactive vector diagram surface synchronized with the Left Object Explorer."
+		),
+		[NavViewType.NodeDiagram] = new ViewDoc(
+			Category: "DIAGRAMS",
+			Title: "Node Dependency Diagram",
+			Icon: "🕸️",
+			Summary: "2D network graph focused on table-to-table dependency paths and blast-radius analysis.",
+			Highlights: new HighlightItem[]
+			{
+				new HighlightItem("DEPENDENCY", "Upstream & Downstream Paths", "Trace which tables break or cascade when modifying a core entity."),
+				new HighlightItem("HUBS", "High-Degree Tables", "Quickly spots junction tables and central lookup entities.")
+			},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Drag Node", "Rearrange layout manually"),
+		new InteractionItem("Hover", "Isolate immediate neighbors")
+		},
+		ArchitectureNote: "Force-directed 2D node-link layout built from foreign-key edge lists."
+		),
+		[NavViewType.ClrDiagram] = new ViewDoc(
+		Category: "DIAGRAMS",
+		Title: "CLR & Object Hierarchy Diagram",
+		Icon: "🧬",
+		Summary: "Visualizes mapped C# entity classes, navigation properties, and ORM object relationships.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("ORM MAP", "Navigation Properties", "Maps instance vs. collection navigation properties across generated entities."),
+		new HighlightItem("FAN-OUT", "Upward & Lateral Links", "Highlights deep object graphs that impact EF Core query shapes.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Node Click", "Inspect mapped C# properties")
+		},
+		ArchitectureNote: "Reflects hydrated relational metadata into .NET CLR type hierarchies."
+		),
+		// Code & Builders
+		[NavViewType.GenerateCSharpCode] = new ViewDoc(
+		Category: "CODE GENERATION",
+		Title: "C# Entity & LINQ Generator",
+		Icon: "⚙️",
+		Summary: "Generates strongly typed C# POCOs.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("TYPES", "Accurate SQL-to-CLR Mapping", "Handles nullability, precision/scale, keys, and navigation properties."),
+		new HighlightItem("READY", "Copy-Pasteable Output", "Produces clean, idiomatic C# classes directly from live schema metadata.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Explorer", "Select target table or schema")
+		},
+		ArchitectureNote: "Template-driven C# emitter backed by normalized column and constraint descriptors."
+		),
+		[NavViewType.GenerateSqlCode] = new ViewDoc(
+		Category: "CODE GENERATION",
+		Title: "SQL DDL & Query Generator",
+		Icon: "🗄️",
+		Summary: "Synthesizes clean CREATE TABLE DDL, index scripts, and SARGable join templates.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("DDL", "Full Constraint Scripts", "Includes primary keys, foreign keys, defaults, and covering index definitions."),
+		new HighlightItem("TUNING", "SARGable Patterns", "Generates join predicates aligned with existing index key order.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Explorer", "Pick table to script")
+		},
+		ArchitectureNote: "Reconstructs canonical SQL definitions from system catalog metadata."
+		),
+		[NavViewType.DashboardBuilder] = new ViewDoc(
+		Category: "WORKSPACE",
+		Title: "Custom Dashboard Builder",
+		Icon: "🧩",
+		Summary: "Compose custom multi-widget telemetry and schema health boards tailored to your workload.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("WIDGETS", "Mix Charts, Grids & Gauges", "Combine index coverage metrics, row counts, and charts in one layout.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Add Widget", "Bind metric to panel")
+		},
+		ArchitectureNote: "Modular Blazor component host with persistent layout state."
+		),
+		[NavViewType.Globe3D] = new ViewDoc(
+		Category: "3D VISUALIZATION",
+		Title: "3D Spatial Globe",
+		Icon: "🌐",
+		Summary: "WebGL 3D globe projection for geo-distributed database nodes, regional shards, or spatial datasets.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("ARCS", "Cross-Region Traffic", "Visualizes replication latency and regional data distribution.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Left Drag", "Rotate globe"),
+		new InteractionItem("Scroll", "Zoom to region")
+		},
+		ArchitectureNote: "Three.js spherical projection with custom shader atmosphere and arc curves."
+		),
+		[NavViewType.EntityGrids] = new ViewDoc(
+		Category: "DATA GRIDS",
+		Title: "High-Density Entity & Index Grids",
+		Icon: "📊",
+		Summary: "Tabular metadata grids comparing row counts, storage size, covering vs. non-covering indexes, and column density.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("INDEXES", "Covering Index Analysis", "Compares index column counts against total table columns to flag key-lookup risk."),
+		new HighlightItem("BARS", "Inline Visual Tracks", "Right-aligned tabular numerals paired with proportional bar tracks for instant scanning.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Column Sort", "Rank tables by rows, size, or indexes"),
+		new InteractionItem("Expand Row", "Inspect nested index/column details")
+		},
+		ArchitectureNote: "Custom high-contrast Blazor grid components with LINQ-grouped index metadata."
+		),
+		// Charts
+		[NavViewType.SchemaInternetGraph] = new ViewDoc(
+		Category: "CHARTS & NETWORKS",
+		Title: "Schema Internet Graph",
+		Icon: "🌍",
+		Summary: "Macro network topology mapping inter-schema foreign key bridges across the entire database.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("BRIDGES", "Cross-Schema Coupling", "Identifies which schemas act as shared core dependencies.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Hover", "Highlight connected schemas")
+		},
+		ArchitectureNote: "Apache ECharts force/graph series with custom JEO3 color theme presets."
+		),
+		[NavViewType.TableInternetGraph] = new ViewDoc(
+		Category: "CHARTS & NETWORKS",
+		Title: "Table Internet Graph",
+		Icon: "🔗",
+		Summary: "Full-database table relationship constellation emphasizing hubs, clusters, and orphan tables.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("ORPHANS", "Disconnected Tables", "Quickly reveals standalone staging, audit, or unlinked tables.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Zoom / Pan", "Explore dense clusters")
+		},
+		ArchitectureNote: "Apache ECharts graph layout hydrated from foreign-key adjacency pairs."
+		),
+		[NavViewType.BarChart3D] = new ViewDoc(
+		Category: "3D CHARTS",
+		Title: "3D Metric Bar Chart",
+		Icon: "📶",
+		Summary: "Three-dimensional comparison of table row counts, index counts, and storage footprints across schemas.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("OUTLIERS", "Multi-Axis Scale", "Spots massive fact tables and over-indexed entities simultaneously.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Orbit", "Rotate 3D chart axes")
+		},
+		ArchitectureNote: "ECharts GL / Three.js 3D bar projection."
+		),
+		[NavViewType.Countour] = new ViewDoc(
+		Category: "CHARTS",
+		Title: "Schema Density Contour",
+		Icon: "🗻",
+		Summary: "Topographic contour map visualizing table complexity, column width, and index concentration.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("PEAKS", "Complexity Hotspots", "Contour ridges highlight wide tables with heavy index overhead.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Hover", "Read exact elevation metrics")
+		},
+		ArchitectureNote: "Interpolated 2D scalar field rendered with custom palette gradients."
+		),
+		[NavViewType.HierarchyTree] = new ViewDoc(
+		Category: "CHARTS",
+		Title: "Dependency Hierarchy Tree",
+		Icon: "🌳",
+		Summary: "Collapsible radial/orthogonal tree ordering tables from root parent entities down to leaf dependents.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("INSERT ORDER", "Topological Load Sequence", "Shows exact parent-first order required for safe data seeding or deletion.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Click Node", "Expand or collapse subtree")
+		},
+		ArchitectureNote: "Apache ECharts tree series built via topological sort of foreign keys."
+		),
+		[NavViewType.FlowSankey] = new ViewDoc(
+		Category: "CHARTS",
+		Title: "Relationship Flow Sankey",
+		Icon: "🌊",
+		Summary: "Weighted Sankey flow diagram illustrating reference volume between source and target schemas.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("BANDWIDTH", "Reference Weight", "Thicker bands indicate higher foreign-key concentration between domains.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Hover Band", "Inspect exact link count")
+		},
+		ArchitectureNote: "Apache ECharts Sankey layout aggregated by schema pairs."
+		),
+		[NavViewType.SchemaDepth] = new ViewDoc(
+		Category: "CHARTS",
+		Title: "Schema Depth Distribution",
+		Icon: "📏",
+		Summary: "Breaks down tables by foreign-key dependency depth from root entities (Depth 0) to deep leaves.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("CHAINS", "Join Depth Risk", "Deep dependency chains signal complex multi-join queries and cascade delete paths.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Hover Bar", "Filter tables at depth tier")
+		},
+		ArchitectureNote: "Computed via breadth-first traversal of the foreign-key DAG."
+		),
+		[NavViewType.SimplexNoise] = new ViewDoc(
+		Category: "EXPERIMENTAL",
+		Title: "Simplex Noise Terrain",
+		Icon: "⛰️",
+		Summary: "Procedural 3D terrain mesh driven by multi-octave Simplex noise and custom lighting shaders.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("SHADERS", "Procedural Surface", "Demonstrates real-time vertex displacement and lighting response.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Orbit", "Inspect terrain normals")
+		},
+		ArchitectureNote: "Three.js custom geometry displacement sandbox."
+		),
+		[NavViewType.Panoramic2D] = new ViewDoc(
+		Category: "CHARTS",
+		Title: "Panoramic 2D Schema Map",
+		Icon: "🖼️",
+		Summary: "Wide-aspect bird's-eye overview placing every schema and table on a single unified canvas.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("BIRD'S-EYE", "Zero-Scroll Overview", "Compare relative schema footprints side by side.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Zoom", "Inspect individual table tiles")
+		},
+		ArchitectureNote: "High-density 2D canvas layout."
+		),
+		[NavViewType.LesMiserables] = new ViewDoc(
+		Category: "BENCHMARK",
+		Title: "Force-Graph Reference Benchmark",
+		Icon: "🎭",
+		Summary: "Classic co-occurrence network benchmark used to calibrate force repulsion, link distance, and label clarity.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("BASELINE", "Physics Calibration", "Validates community clustering behavior against a known reference graph.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Drag Node", "Test spring physics response")
+		},
+		ArchitectureNote: "Standard network science benchmark dataset."
+		),
+		[NavViewType.Buildings3D] = new ViewDoc(
+		Category: "3D METAPHOR",
+		Title: "3D Schema City (Buildings)",
+		Icon: "🏙️",
+		Summary: "Software-city metaphor where schemas form districts and tables rise as buildings sized by rows, columns, and indexes.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("SKYLINE", "Height = Volume / Width = Columns", "Tall skyscrapers immediately reveal massive tables while broad footprints show wide schemas.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Orbit / Pan", "Fly through schema districts")
+		},
+		ArchitectureNote: "Three.js procedural extruded city blocks grouped by schema."
+		),
+		[NavViewType.RadzenCharts] = new ViewDoc(
+		Category: "CHARTS",
+		Title: "Native Blazor Charts",
+		Icon: "📈",
+		Summary: "Lightweight SVG charts rendered natively in Blazor without external JS charting overhead.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("NATIVE", "Pure Razor SVG", "Fast initial render for summary distributions and KPIs.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Hover", "Inspect SVG tooltips")
+		},
+		ArchitectureNote: "Radzen Blazor SVG charting components."
+		),
+		// Maps
+		[NavViewType.Heatmap] = new ViewDoc(
+		Category: "MAPS",
+		Title: "Schema & Index Heatmap",
+		Icon: "🟥",
+		Summary: "Matrix heatmap highlighting hotspots across tables, index coverage ratios, and null/key density.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("HOTSPOTS", "Instant Anomaly Detection", "Bright cells call out over-indexed or unindexed tables without reading raw numbers.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Hover Cell", "View exact table/metric value")
+		},
+		ArchitectureNote: "Apache ECharts heatmap series with custom green/amber/red intensity ramps."
+		),
+		[NavViewType.Treemaps] = new ViewDoc(
+		Category: "MAPS",
+		Title: "Storage & Row Treemap",
+		Icon: "🟩",
+		Summary: "Hierarchical area-proportional treemap showing which schemas and tables consume disk space and row volume.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("AREA", "Proportional Footprint", "Immediately shows if 2–3 tables account for 80%+ of total database storage.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Click Tile", "Drill down into schema")
+		},
+		ArchitectureNote: "Apache ECharts hierarchical treemap series."
+		),
+		// About & Easter Eggs
+		[NavViewType.AboutSite] = new ViewDoc(
+		Category: "ABOUT",
+		Title: "About JEO3",
+		Icon: "ℹ️",
+		Summary: "Project background, tech stack overview, and architectural goals behind JEO3 SQL Visualization.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("STACK", ".NET Blazor + Three.js + ECharts", "Combines server/WASM C# metadata analysis with hardware-accelerated 3D graphics.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Top Links", "Open GitHub repository")
+		},
+		ArchitectureNote: "Designed and engineered as a full-stack database visualization showcase."
+		),
+		[NavViewType.JEO3Voxelized] = new ViewDoc(
+		Category: "3D SHOWCASE",
+		Title: "JEO3 Voxelized",
+		Icon: "🧱",
+		Summary: "Voxel-art 3D scene rendering the JEO3 emblem with dynamic lighting and camera controls.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("VOXELS", "Instanced 3D Grid", "Demonstrates instanced mesh rendering and specular material response.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Orbit", "Inspect voxel structure")
+		},
+		ArchitectureNote: "Three.js InstancedMesh voxel builder."
+		),
+		[NavViewType.Pacman] = new ViewDoc(
+		Category: "INTERACTIVE DEMO",
+		Title: "JEO3 Arcade",
+		Icon: "👾",
+		Summary: "Playable canvas arcade mini-game demonstrating real-time game-loop state management in Blazor.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("LOOP", "60 FPS Input & Collision", "Showcases keyboard capture and frame-accurate rendering inside the layout.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Arrow Keys", "Move through maze")
+		},
+		ArchitectureNote: "Real-time render loop driven via JS interop."
+		),
+		[NavViewType.BobAnimationTest] = new ViewDoc(
+		Category: "SANDBOX",
+		Title: "Animation & Shader Sandbox",
+		Icon: "🧪",
+		Summary: "Testbed for keyframe easing, material transitions, and WebGL animation timing.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("TIMING", "Frame Delta & Easing", "Verifies smooth interpolation across varying refresh rates.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Animation Toggle", "Pause/resume top-bar animation state")
+		},
+		ArchitectureNote: "Internal animation harness for Three.js and CSS transitions."
+		),
+		// Reference / Contextual Views
+		[NavViewType.ObjectExplorer] = new ViewDoc(
+		Category: "EXPLORER",
+		Title: "Database Object Explorer",
+		Icon: "🗂️",
+		Summary: "Hierarchical tree view of schemas, tables, columns, primary/foreign keys, and indexes.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("QUALIFIED", "Schema.Table Naming", "Displays clean schema-qualified names for unambiguous cross-schema navigation.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Expand", "Drill into columns & indexes")
+		},
+		ArchitectureNote: "Custom high-signal Blazor TreeView component."
+		),
+		[NavViewType.QueryGeneration] = new ViewDoc(
+		Category: "QUERY ENGINE",
+		Title: "Interactive Query Builder",
+		Icon: "⚡",
+		Summary: "Constructs join paths and projection queries automatically from foreign-key graph traversal.",
+		Highlights: new HighlightItem[]
+		{
+		new HighlightItem("AUTO-JOIN", "Shortest FK Path", "Finds valid relational join paths between any two selected tables.")
+		},
+		Interactions: new InteractionItem[]
+		{
+		new InteractionItem("Select Tables", "Generate joined SQL/LINQ")
+		},
+		ArchitectureNote: "Graph shortest-path solver over hydrated foreign-key edges."
+		)
+	};
+	#endregion
+
+	#region Records
+	private record ViewDoc(string Category, string Title, string Icon, string Summary, HighlightItem[] Highlights, InteractionItem[] Interactions, string ArchitectureNote);
+	private record HighlightItem(string Badge, string Heading, string Description);
+	private record InteractionItem(string Input, string Action);
+	#endregion
+
+	#region Initialization
+
+	#endregion
+}

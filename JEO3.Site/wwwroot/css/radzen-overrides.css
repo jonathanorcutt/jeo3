@@ -109,17 +109,30 @@
     z-index: 999999 !important;
 }
 
-.rz-sidebar-toggle {
+.rz-sidebar-toggle{
     margin-right: 0px;
-    padding: 0px 0px 0px 12px;
+    padding: 0px 0px 0px 0px;
 }
+
+    .rz-sidebar-toggle.sidebar-left-container-icon {
+        margin-left: 12px;
+    }
+
+    .rz-sidebar-toggle.sidebar-right-container-icon {
+        margin-right: 12px;
+    }
 
     .rz-sidebar-toggle:hover {
         background: transparent;
     }
 
-.rz-sidebar-expanded {
+.rz-sidebar-expanded.sidebar-left-container {
     width: 190px;
+    /*resize: horizontal;*/
+    transition: ease 1.5s;
+}
+.rz-sidebar-expanded.sidebar-right-container {
+    width: 400px;
     /*resize: horizontal;*/
     transition: ease 1.5s;
 }

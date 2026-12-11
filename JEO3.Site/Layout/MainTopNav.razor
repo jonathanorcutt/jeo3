@@ -1,6 +1,5 @@
 @using JEO3.Site.Components
 @using JEO3.Site.Components.Icons
-@using JEO3.Site.Dashboard
 @inherits LayoutComponentBase
 @implements IDisposable
 
@@ -11,116 +10,62 @@
 	<RadzenRow AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Start" Gap="0px" Style="height:35px !important">
 		<RadzenColumn Size="8" class="navbar-container-left">
 			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center">
-				<RadzenSidebarToggle Click="@(async () => { await OnSidebarToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedLeft); })" />
+                
+                @* Left Sidebar - Available Databases *@
+				<RadzenSidebarToggle class="sidebar-left-container-icon" Click="@(async () => { await OnSidebarLeftToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedLeft); })" />
+                
+                @* Site Logo *@
 				<ImageIcon Width="70" Height="20" Category="ImageIcon.CategoryType.icons" FileName="jeo-4.webp" Class="fa-ml10 fa-mr10 fa-pt2" />
-                <span class="navbar-header-label fa-mr7 fa-pt1">SQL</span>
-                <span class="navbar-header-label fa-mr10 fa-pt1">Visualization</span>
+                
+                @* Site Title *@
+                <span class="navbar-header-label fa-mr7">SQL</span>
+                <span class="navbar-header-label fa-mr10">Visualization</span>
 				<span class="navbar-header-label-database">@(W.Context?.Provider?.Connection?.Database != null ? "(" + W.Context?.Provider?.Connection?.Database + ")" : "")</span>
 			</RadzenStack>
 		</RadzenColumn>
 		<RadzenColumn Size="4" class="navbar-container-right">
 			<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.End" class="navbar-container-right">
 			                 
-@* 
-                <div>
-					<DemoLinks></DemoLinks>
-				</div> *@
-@* 				<div>
+                @*<div>
 					<ProjectCountdown Label="Age" StartTime="@(new DateTime(2026, 5, 26, 15, 48, 0))" />
 				</div> *@
-				<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center">
+				<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center" class="ma-mr15">
 					<ToggleSwitch @bind-Value="@W.UI.Appearance.ShowMonitorGauge" Label="GAUGE" Tooltip="Show/Hide SQL Wait Gauge" Change="@(async (val) => { await OnGaugeToggleClicked.InvokeAsync(val); })" />				    
                 </RadzenStack>
                 <RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center">
                     <ToggleSwitch Label="ANIMATION" @bind-Value="@_bobVisible" Change="@(async () => { await JS.InvokeVoidAsync("setElementDisplayType", new string[] { "bob", (_bobVisible ? "block" : "none") }); })" />
                 </RadzenStack>
-				<a href="https://github.com/jonathanorcutt/jeo3" target="_blank" rel="noopener noreferrer" class="github-admin-badge">
+
+				@if (_bobVisible)
+				{
+					@* Animation *@
+					<Costello @ref ="@_costello" />
+				}
+
+				@* Github *@
+				<a href="https://github.com/jonathanorcutt/jeo3" target="_blank" rel="noopener noreferrer" class="fa-mr15 fa-ml15 github-admin-badge">
 					<span class="fa-control-icon github-admin-badge-icon">
 						<i class="rz-icon-element rzi">
 							<IconGithub />
 						</i>
 					</span>
 				</a>
+
+                @* Color Picker *@
 				<RadzenColorPicker Value="@W.UI.Appearance.ActivePrimaryColor"
 								   ShowButton="false"y
 								   Change="@(async (hex) => { await OnGlobalThemeColorChanged(hex); DialogService.Close(); })"
-								   class="navbar-right-colorpicker" />
-				<div class="fa-mr8 fa-mt5">
+								   class="fa-mr15 navbar-right-colorpicker" />
+
+				@* Full Screen *@
+				<div class="fa-mr15 fa-mt5">
 					<RadzenSidebarToggle Icon="fullscreen" Click="FullScreenClicked" />
 				</div>
-				<Costello @ref="@_costello" />
-				@* <RadzenSidebarToggle Icon="settings" Click="@OnGlobalWorkspaceUpdated" class="rz-sidebar-toggle-right" /> *@
+
+                @* Right Sidebar - Documentation *@
+				<RadzenSidebarToggle class="fa-mr15 sidebar-right-container-icon" Icon="help" Click="@(async () => { await OnSidebarRightToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedRight); })" />
+
 			</RadzenStack>
 		</RadzenColumn>
 	</RadzenRow>
 </div>
-
-@code
-{
-
-    private bool _bobVisible { get; set; } = true; 
-    private async Task ShowJeo3MetricDialog()
-    {
-        await DialogService.OpenAsync(" ", ds => @<RadzenStack Gap="0" Style="min-width: 400px; max-width: 600px;">
-
-        <div style="padding: 1.5rem 1.5rem 1rem; background: linear-gradient(135deg, #202938 0%, #151922 100%); border-bottom: 2px solid #e6b94a;">
-
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: #e6b94a; box-shadow: 0 0 10px #e6b94a;"></span>
-                <span style="font-size: 0.7rem; letter-spacing: 2px; color: #aab5c5; font-weight: 600;">DATABASE INTELLIGENCE</span>
-            </div>
-
-            <div style="font-size: 1.8rem; font-weight: 700; color: #f4f6fa; letter-spacing: -0.5px;">
-                JEO3 <span style="color: #e6b94a;">Metric</span>
-            </div>
-
-            <div style="font-size: 0.85rem; color: #aab5c5; margin-top: 6px;">
-                Root-based relationship reachability
-            </div>
-        </div>
-
-        <div style="padding: 1.5rem; background: #191e28;">
-
-            <div style="border: 1px solid #353e4d; border-radius: 8px; padding: 1.1rem; background: #202735; margin-bottom: 1.25rem;">
-                <div style="font-size: 0.7rem; color: #e6b94a; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 10px;">
-                    DEFINITION
-                </div>
-                <div style="font-size: 0.95rem; line-height: 1.8; color: #e1e6ef;">
-                    The number of unique tables reachable from a root table before revisiting an already visited table becomes necessary to discover further relationships.
-                </div>
-            </div>
-
-            <div style="font-size: 0.85rem; font-weight: 700; color: #f4f6fa; letter-spacing: 1px; margin-bottom: 8px;">
-                WHY IT MATTERS
-            </div>
-
-            <div style="font-size: 0.9rem; line-height: 1.8; color: #b8c2d2; margin-bottom: 1.25rem;">
-                Beyond this boundary, overlapping paths and cycles can multiply join cardinality, putting SQL execution plans at risk of unpredictable complexity.
-            </div>
-
-            <div style="display: flex; gap: 12px; align-items: flex-start; border-left: 3px solid #e6b94a; background: #28271f; border-radius: 0 6px 6px 0; padding: 12px 14px;">
-                <span style="font-size: 1.1rem; color: #e6b94a;">&#9888;</span>
-                <div style="font-size: 0.82rem; line-height: 1.7; color: #d6cba9;">
-                    <strong style="color: #f0d98e;">Cardinality explosion</strong><br />
-                    More traversal is not always better. Revisitation can introduce additional joins, overlapping paths, and increasingly expensive query plans.
-                </div>
-            </div>
-
-        </div>
-
-        <div style="padding: 12px 1.5rem; background: #141820; border-top: 1px solid #303744; display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.68rem; letter-spacing: 1.2px; color: #78869a;">JEO3 / GRAPH ANALYSIS</span>
-            <span style="font-size: 0.7rem; color: #e6b94a;">UNIQUE TABLES</span>
-        </div>
-
-    </RadzenStack>,
-    new DialogOptions()
-    {
-        CloseDialogOnOverlayClick = true,
-        ShowClose = true,
-        Width = "600px",
-        Style = "border-radius: 10px; overflow: hidden;"
-    });
-}
-
-}
