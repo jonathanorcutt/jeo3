@@ -11,12 +11,21 @@ namespace JEO3.Charts.Monitoring
         [Parameter] public override string Width { get; set; } = "100%";
         [Parameter] public override string Height { get; set; } = "100%";
 
+        protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.WaitRateChart_Options;
+        private ChartIntervalType _interval = ChartIntervalType.Raw;
+        private ChartAggregationType _aggregation = ChartAggregationType.Average;
+
+        // Raw Data Lists
+        private readonly List<ChartSample> _ioRawData = new(MaxRetention);
+        private readonly List<ChartSample> _memoryRawData = new(MaxRetention);
+        private readonly List<ChartSample> _cpuRawData = new(MaxRetention);
+        private readonly List<ChartSample> _waitRawData = new(MaxRetention);
+
+        // Aggregated / Display Data Lists
         private readonly List<object> _ioData = new(MaxRetention);
         private readonly List<object> _memoryData = new(MaxRetention);
         private readonly List<object> _cpuData = new(MaxRetention);
         private readonly List<object> _waitData = new(MaxRetention);
-
-        protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.WaitRateChart_Options;
 
         #endregion
 
@@ -24,6 +33,11 @@ namespace JEO3.Charts.Monitoring
         protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
         {
             if (IsDisposed || initial == null) return;
+
+            _ioRawData.Clear();
+            _memoryRawData.Clear();
+            _cpuRawData.Clear();
+            _waitRawData.Clear();
 
             _memoryData.Clear();
             _ioData.Clear();
@@ -48,6 +62,7 @@ namespace JEO3.Charts.Monitoring
                 }
             }
 
+            RebuildDisplayData();
             UpdateSeriesData();
             await SafeUpdateChartAsync();
         }
@@ -82,48 +97,41 @@ namespace JEO3.Charts.Monitoring
 
             if (hasUpdates)
             {
+                RebuildDisplayData();
                 UpdateSeriesData();
                 await SafeUpdateChartAsync();
             }
         }
-
         private void AddWaitSample(IWaitRateSample sample)
         {
-            double waitValue = sample.TotalWaitMsPerSec;
-            //var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
-            var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
-                : sample.Timestamp.ToLocalTime();
+            //double waitValue = sample.TotalWaitMsPerSec;
+            ////var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
+            //var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
+            //    ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
+            //    : sample.Timestamp.ToLocalTime();
 
-            var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
-            _waitData.Add(new object[] { timeStr, Math.Round(waitValue, 0) });
+            //var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
+            //_waitData.Add(new object[] { timeStr, Math.Round(waitValue, 0) });
 
-            if (_waitData.Count > MaxRetention) _waitData.RemoveAt(0);
+            //if (_waitData.Count > MaxRetention) _waitData.RemoveAt(0);
+
+            _waitRawData.Add(new ChartSample(sample.Timestamp, sample.TotalWaitMsPerSec));
+
+            if (_waitRawData.Count > MaxRetention)
+                _waitRawData.RemoveAt(0);
         }
-
         private void AddPerformanceSample(IMonitorHistorySample sample)
         {
             if (sample.Performance == null) return;
 
-            //var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
-            var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
-                ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
-                : sample.Timestamp.ToLocalTime();
+            _cpuRawData.Add(new ChartSample(sample.Timestamp, sample.Performance.CpuPercent));
+            _memoryRawData.Add(new ChartSample(sample.Timestamp, sample.Performance.TargetServerMemoryMb));
+            _ioRawData.Add(new ChartSample(sample.Timestamp, sample.Performance.IoStallReadMs * .3));
 
-            var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
-            var cpu = Math.Round(sample.Performance.CpuPercent, 1);
-            var mem = Math.Round(sample.Performance.TargetServerMemoryMb, 1);
-            var stallReads = Math.Round(sample.Performance.IoStallReadMs * .3, 0);
-
-            _cpuData.Add(new object[] { timeStr, cpu });
-            _memoryData.Add(new object[] { timeStr, mem });
-            _ioData.Add(new object[] { timeStr, stallReads });
-
-            if (_ioData.Count > MaxRetention) _ioData.RemoveAt(0);
-            if (_memoryData.Count > MaxRetention) _memoryData.RemoveAt(0);
-            if (_cpuData.Count > MaxRetention) _cpuData.RemoveAt(0);
+            if (_ioRawData.Count > MaxRetention) _ioRawData.RemoveAt(0);
+            if (_memoryRawData.Count > MaxRetention) _memoryRawData.RemoveAt(0);
+            if (_cpuRawData.Count > MaxRetention) _cpuRawData.RemoveAt(0);
         }
-
         private void UpdateSeriesData()
         {
             if (IsDisposed) return;
@@ -142,6 +150,66 @@ namespace JEO3.Charts.Monitoring
             {
                 ExceptionUtility.LogException(ex);
             }
+        }
+        private void RebuildDisplayData()
+        {
+            PopulateDisplayData(_ioRawData, _ioData, 0);
+            PopulateDisplayData(_memoryRawData, _memoryData, 1);
+            PopulateDisplayData(_cpuRawData, _cpuData, 1);
+            PopulateDisplayData(_waitRawData, _waitData, 0);
+        }
+        private void PopulateDisplayData(List<ChartSample> raw, List<object> display, int decimals)
+        {
+            display.Clear();
+
+            var samples = ChartDataAggregator.Aggregate(raw, _interval, _aggregation);
+
+            foreach (var sample in samples)
+            {
+                var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
+                    : sample.Timestamp.ToLocalTime();
+
+                var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
+                display.Add(new object[] { timeStr, Math.Round(sample.Value, decimals) });
+            }
+        }
+
+        #endregion
+
+        #region Aggregation
+        private string IntervalClass(ChartIntervalType interval)
+            => _interval == interval ? "active" : string.Empty;
+        private string AggregationClass(ChartAggregationType aggregation)
+            => _aggregation == aggregation ? "active" : string.Empty;
+        private static string IntervalLabel(ChartIntervalType interval)
+            => interval switch
+            {
+                ChartIntervalType.Raw => "Raw",
+                ChartIntervalType.Minute => "1m",
+                ChartIntervalType.Minute5 => "5m",
+                ChartIntervalType.Minute10 => "10m",
+                ChartIntervalType.Minute15 => "15m",
+                ChartIntervalType.Minute30 => "30m",
+                _ => interval.ToString()
+            };
+        private async Task SetIntervalAsync(ChartIntervalType interval)
+        {
+            if (_interval == interval) return;
+
+            _interval = interval;
+            RebuildDisplayData();
+            UpdateSeriesData();
+            await SafeUpdateChartAsync();
+        }
+        private async Task SetAggregationAsync(ChartAggregationType aggregation)
+        {
+            if (_aggregation == aggregation) return;
+
+            _aggregation = aggregation;
+            RebuildDisplayData();
+            UpdateSeriesData();
+            await SafeUpdateChartAsync();
         }
         #endregion
     }

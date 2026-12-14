@@ -25,21 +25,19 @@
 }
 
 .schema-query-color-controls {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 10;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
-    padding: 6px 9px;
+    padding: 0px 9px !important;
+    margin-bottom: 0px;
     border: 1px solid #283541;
     border-radius: 6px;
-    background: rgba(29, 40, 56, .5);
+    background: rgba(13, 21, 29, 0.88);
     color: #aab8c5;
     font-size: 12px;
-    z-index: 10;
-    flex-wrap: wrap;
+    font-family: Inter, system-ui, sans-serif !important;
+    z-index:9999 !important;
 }
 
     .schema-query-color-controls button {

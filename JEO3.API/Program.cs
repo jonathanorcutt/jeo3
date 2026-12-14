@@ -34,8 +34,6 @@ namespace JEO3.Api
             builder.Services.AddAuthorization();
             builder.Services.AddOpenApi();
 
-
-
             // CORs
             builder.Services.AddCors(o => o.AddPolicy("dashboard", p =>
                 p.WithOrigins("http://localhost", "https://localhost") // JEO3.Site's actual 80/443 origin(s), no port suffix needed for default ports

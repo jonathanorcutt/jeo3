@@ -1,5 +1,20 @@
 ﻿namespace JEO3.Charts
 {
+    public enum ChartIntervalType
+    {
+        Raw,
+        Minute,
+        Minute5,
+        Minute10,
+        Minute15,
+        Minute30
+    }
+
+    public enum ChartAggregationType
+    {
+        Average,
+        Median
+    }
     public enum ChartThemeType
     {
         Default,
@@ -26,4 +41,5 @@
         Below,
         Middle
     }
+
 }

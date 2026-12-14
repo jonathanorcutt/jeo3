@@ -1,15 +1,42 @@
 @inherits MonitorChartBase
-
 @namespace JEO3.Charts.Monitoring
 
 <div class="monitor-panel">
-	@if (LabelText != string.Empty)
-	{
-		@LabelFragment
-	}
-	<div class="echart-container-wrapper">
-		<div class="echart-container">
-			<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
-		</div>
+    @if (LabelText != string.Empty)
+    {
+        @LabelFragment
+    }
+
+	<div class="wait-rate-chart-controls">
+		<span>Interval</span>
+
+		@foreach (var interval in Enum.GetValues<ChartIntervalType>())
+		{
+			<button class="@IntervalClass(interval)"
+					@onclick="() => SetIntervalAsync(interval)">
+				@IntervalLabel(interval)
+			</button>
+		}
+
+		<span class="control-divider"></span>
+
+		<span>Aggregation</span>
+
+		@foreach (var aggregation in Enum.GetValues<ChartAggregationType>())
+		{
+			<button class="@AggregationClass(aggregation)"
+					@onclick="() => SetAggregationAsync(aggregation)">
+				@aggregation
+			</button>
+		}
 	</div>
+
+    <div class="echart-container-wrapper">
+        <div class="echart-container">
+            <PanoramicData.ECharts.EChart @ref="Chart"
+                                          Options="@Options"
+                                          Width="@Width"
+                                          Height="@Height" />
+        </div>
+    </div>
 </div>

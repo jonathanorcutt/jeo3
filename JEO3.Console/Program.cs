@@ -2,6 +2,7 @@
 using JEO3.Code;
 using JEO3.Engine;
 using JEO3.Generation;
+using JEO3.Generation.Hydration;
 using JEO3.Generation.Models;
 using JEO3.Providers;
 using JEO3.Providers.Extensions;

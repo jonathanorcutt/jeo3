@@ -1,0 +1,52 @@
+/* CSS for WaitRateChart component */
+.echart-container-wrapper {
+    position: relative;
+}
+.wait-rate-chart-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 0px 9px !important;
+    margin-bottom: 0px;
+    border: 1px solid #283541;
+    border-radius: 6px;
+    background: rgba(13, 21, 29, 0.88);
+    color: #aab8c5;
+    font-size: 12px;
+    font-family: Inter, system-ui, sans-serif !important;
+}
+
+    .wait-rate-chart-controls button {
+        padding: 5px 9px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background: transparent;
+        color: #aab8c5;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+        .wait-rate-chart-controls button:hover {
+            background: #202d39;
+            color: #e0eaf2;
+        }
+
+        .wait-rate-chart-controls button.active {
+            background: #1c3546;
+            border-color: #347ca5;
+            color: #72c9f1;
+        }
+
+    .wait-rate-chart-controls .control-label {
+        color: #718596;
+        margin-right: 3px;
+    }
+
+    .wait-rate-chart-controls .control-divider {
+        width: 1px;
+        height: 20px;
+        margin: 0 5px;
+        background: #405060;
+    }
