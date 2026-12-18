@@ -12,7 +12,7 @@ namespace JEO3.Charts.Monitoring
         [Parameter] public override string Height { get; set; } = "100%";
 
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.WaitRateChart_Options;
-        private ChartIntervalType _interval = ChartIntervalType.Minute;
+        private ChartIntervalType _interval = ChartIntervalType.Raw;
         private ChartAggregationType _aggregation = ChartAggregationType.Median;
 
         // Raw Data Lists
