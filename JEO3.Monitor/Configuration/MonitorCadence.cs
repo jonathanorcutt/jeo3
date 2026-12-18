@@ -1,12 +1,12 @@
 namespace JEO3.Monitor
 {
-    /// <summary>Every timing/size knob for the monitor in one place. Promote to MonitorSettings if you want them configurable.</summary>
+    /// <summary>Every timing/size knob for the monitor in one place. Need to promote to MonitorSettings to make configurable.</summary>
     internal static class MonitorCadence
     {
         // Main poll loop
         public const int ExpensiveEveryNCycles = 5;
         public const int PermissionErrorBackoffSeconds = 30;
-        public const int InitialWindowMinutes = 5;
+        public const int InitialWindowMinutes = 60;
         public const int MaxSnapshotSamples = 10000;
         public const int WaitFilterWindowHours = 8;
 

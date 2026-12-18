@@ -52,6 +52,7 @@ namespace JEO3.Site.Dashboard
         private RadzenSplitter outerSplitter;
         private RadzenSplitter innerSplitter;
         private QueryEditor queryEditor;
+        private SQLCodeGen sqlCodeGen;
         private DiagramViewerDatabase diagramViewer;
         private DiagramViewerJarvis diagramViewer2;
         private DiagramViewerCLR diagramViewer3;
@@ -78,6 +79,10 @@ namespace JEO3.Site.Dashboard
         // Default Database Properties 
         private const string _defaultSelectedTableName = "salesorderdetail"; // AW2025
         private const string _defaultConnectionStringName = "adventureworks"; // enterprisetorture, adventureworks, sportsdb, graphtorture, graphintelligence, monitor, wwi
+
+        // Context Menu
+        private string _codeGenSql = string.Empty;
+        private bool _codeGenUseAscii = true;
 
         #endregion
 
@@ -424,20 +429,25 @@ namespace JEO3.Site.Dashboard
             }
             if (queryEditor != null)
             {
-                await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
+                try
+                {
+                    await queryEditor.UpdateEditorQuery(jarvisResult.GeneratedQuery);
+                }
+                catch (Exception ex) { }
             }
         }
         private async Task TreeObjectSelectedToEditor((DatabaseObjectType, string) item)
         {
-            if (W.UI.Nav.SelectedView != NavViewType.EntityRelationDiagram)
+            _codeGenSql = item.Item2;
+            _codeGenUseAscii = false;
+            if (W.UI.Nav.SelectedView != NavViewType.GenerateSqlCode)
             {
-                await _nav.SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram);
+                await _nav.SetCurrentView(NavType.GenerateCode, NavViewType.GenerateSqlCode);
                 await InvokeAsync(StateHasChanged);
             }
-
-            if (queryEditor != null)
+            else
             {
-                await queryEditor.UpdateEditorQuery(item.Item2);
+                await sqlCodeGen.WriteSqlToEditor(_codeGenSql);
             }
         }
         #endregion

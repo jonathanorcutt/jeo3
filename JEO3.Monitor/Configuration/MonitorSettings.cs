@@ -9,6 +9,8 @@ namespace JEO3.Monitor
         public const string ApiBaseUrlName = nameof(ApiBaseUrl);
         public const string ConnectionStringName = nameof(ConnectionString);
 
+        public EnvironmentType EnvironmentType { get; set; }
+
         public long Id { get; set; }
         public string MachineName { get; set; } = string.Empty;
         public string UserName { get; set; } = string.Empty;
@@ -19,7 +21,6 @@ namespace JEO3.Monitor
         public int LookbackPaddingSeconds { get; set; } = 2;
         public int HistoryCapacity { get; set; } = 300;
         public int DeadlockCapacity { get; set; } = 50;
-        public EnvironmentType EnvironmentType { get; set; }
         public string TablePrefix { get; set; } = string.Empty;
         public bool UseDemoWaitMode { get; set; } = true;
         public DateTime TimestampLastRegistered { get; set; }

@@ -203,7 +203,7 @@
 				}
 				else
 				{
-					<GenericEditor Height="100%" @ref="@queryEditorActions" Id="txtEditorAction" Title="SQL Code Generation Output" DefaultText="Click run" DefaultLanguage="MonacoLanguageType.SQL" />
+					<GenericEditor Height="100%" @ref="@queryEditorActions" Id="txtEditorAction" Title="SQL Code Generation Output" DefaultText="@DefaultText" DefaultTextAscii="@DefaultTextAscii" DefaultLanguage="MonacoLanguageType.SQL" />
 				}
 			</RadzenSplitterPane>
 		</RadzenSplitter>
@@ -212,7 +212,11 @@
 
 
 @code {
-	// Dummies
+
+	#region Properties
+	[Parameter] public string DefaultText { get; set; }
+	[Parameter] public bool DefaultTextAscii { get; set; } = true;
+
 	private RadzenSplitter actionSplitter;
 	private RadzenSplitter actionInnerSplitter;
 	private GenericEditor queryEditorActions;
@@ -220,9 +224,36 @@
 
 	private ISchema CurrentSchema =>
 		W.Context?.Database?.Schemas?.FirstOrDefault(v => v.Name == W.SelectedTable?.SchemaName);
+	#endregion
 
+	#region Initialization
+	protected override void OnInitialized()
+	{
+		W.OnDashboardStateChanged += HandleStateChanged;
+	}
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender && W.UI.Appearance.IsSchemaLoaded)
+		{
+			HandleStateChanged();
+		}
+	}
+	private async void HandleStateChanged()
+	{
+		if (_isDisposed) return;
+		await InvokeAsync(StateHasChanged);
+	}
+	public void Dispose()
+	{
+		if (W != null)
+		{
+			W.OnDashboardStateChanged -= HandleStateChanged;
+		}
+		_isDisposed = true;
+	}
+	#endregion
 	#region Helper
-	private async Task WriteSqlToEditor(string sql)
+	public async Task WriteSqlToEditor(string sql)
 	{
 		if (queryEditorActions.DefaultLanguage != MonacoLanguageType.SQL)
 		{
@@ -501,34 +532,6 @@
 		var report = overview + "\r\n\r\n" + overview2 + "\r\n\r\n" + overviewX + "\r\n\r\n" + string.Join("\r\n", tblInfoList);
 		
 		await WriteSqlToEditor(report);
-	}
-
-	#endregion
-
-	#region Initialization
-	protected override void OnInitialized()
-	{
-		W.OnDashboardStateChanged += HandleStateChanged;
-	}
-	protected override async Task OnAfterRenderAsync(bool firstRender)
-	{
-		if (firstRender && W.UI.Appearance.IsSchemaLoaded)
-		{
-			HandleStateChanged();
-		}
-	}
-	private async void HandleStateChanged()
-	{
-		if (_isDisposed) return;
-		await InvokeAsync(StateHasChanged);
-	}
-	public void Dispose()
-	{
-		if (W != null)
-		{
-			W.OnDashboardStateChanged -= HandleStateChanged;
-		}
-		_isDisposed = true;
 	}
 	#endregion
 

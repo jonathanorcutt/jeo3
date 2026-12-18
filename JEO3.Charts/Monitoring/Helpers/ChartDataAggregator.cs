@@ -7,7 +7,7 @@
         public static List<ChartSample> Aggregate(IEnumerable<ChartSample> samples, ChartIntervalType interval, ChartAggregationType aggregation)
         {
             if (interval == ChartIntervalType.Raw)
-                return samples.OrderBy(x => x.Timestamp).ToList();
+                return samples.ToList();
 
             var duration = interval switch
             {

@@ -39,9 +39,6 @@ namespace JEO3.Charts.Monitoring
 
                 var history = WaitHistory.OrderBy(h => h.Timestamp).ToList();
 
-                //Options.XAxis!.Data = history
-                //    .Select(h => (object)h.Timestamp.ToLocalTime().ToString("HH:mm:ss"))
-                //    .ToList();
                 Options.XAxis!.Data = history
                     .Select(h => (object)(h.Timestamp.Kind == DateTimeKind.Unspecified
                         ? DateTime.SpecifyKind(h.Timestamp, DateTimeKind.Utc).ToLocalTime()

@@ -10,10 +10,10 @@ namespace JEO3.Site.Components
     }
     internal static class MonacoHelpers
     {
-        internal static StandaloneEditorConstructionOptions EditorOptions(StandaloneCodeEditor editor, MonacoLanguageType language, string defaultText = "")
+        internal static StandaloneEditorConstructionOptions EditorOptions(StandaloneCodeEditor editor, MonacoLanguageType language, string defaultText = "", bool ascii = true)
         {
             var br = "\r\n";
-            var text = string.Join(br, A5C11.GetAsciiArt(defaultText, true).Split('\n').Select(v => " " + v.Replace("\r", "").Replace(" ", " ")));
+            var text = ascii == false ? defaultText : string.Join(br, A5C11.GetAsciiArt(defaultText, true).Split('\n').Select(v => " " + v.Replace("\r", "").Replace(" ", " ")));
             return new StandaloneEditorConstructionOptions
             {
                 AutomaticLayout = true,

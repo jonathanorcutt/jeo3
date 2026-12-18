@@ -374,7 +374,7 @@
 				<RadzenMenuItem Text="All Database Indexes" Value="args.Data" Click="@(e => GenerateAllDatabaseIndexes(e, args.Data, false))" />
 				<RadzenMenuItem Text="Missing Database Indexes" Value="args.Data" Click="@(e => GenerateMissingDatabaseIndexes(e, args.Data, true))" />
 				<RadzenMenuItem Text="Table Procedures :)" Value="args.Data" Click="@(e => GenerateSQLProcedures(e, args.Data))" />
-				<RadzenMenuItem Text="Legacy Generators" Value="args.Data">
+				<RadzenMenuItem Text="Legacy Generators (Use In ER Diagram)" Value="args.Data">
 					@foreach (GenerationMethod method in Enum.GetValues(typeof(GenerationMethod)))
 					{
 						<RadzenMenuItem Text="@method.GetDisplayDescription()" Value="@method"

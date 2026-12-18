@@ -15,6 +15,7 @@ namespace JEO3.Site.Dashboard
         [Parameter] public MonacoLanguageType DefaultLanguage { get; set; } = MonacoLanguageType.CSharp;
         [Parameter] public string Title { get; set; } = string.Empty;
         [Parameter] public string DefaultText { get; set; } = string.Empty;
+        [Parameter] public bool DefaultTextAscii { get; set; } = true;
         [Parameter] public EventCallback EditorInitialized { get; set; }
         [Parameter] public bool ReadOnly { get; set; }
         [Parameter] public int FontSize { get; set; } = 14;
@@ -108,7 +109,7 @@ namespace JEO3.Site.Dashboard
 
         #region Monaco Editor
         private StandaloneEditorConstructionOptions EditorOptions(StandaloneCodeEditor editor)
-            => MonacoHelpers.EditorOptions(editor, DefaultLanguage, DefaultText);
+            => MonacoHelpers.EditorOptions(editor, DefaultLanguage, DefaultText, DefaultTextAscii);
         private async Task OnEditorInitialized()
         {
             _editorReady = true;

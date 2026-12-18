@@ -154,7 +154,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.GenerateSqlCode)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.GenerateSqlCode ? "flex" : "none")">
-							<SQLCodeGen />
+							<SQLCodeGen @ref="@sqlCodeGen" DefaultText="@_codeGenSql" DefaultTextAscii="@_codeGenUseAscii" />
 						</div>
 					}
 

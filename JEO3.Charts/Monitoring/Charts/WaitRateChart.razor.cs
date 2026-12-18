@@ -12,7 +12,7 @@ namespace JEO3.Charts.Monitoring
         [Parameter] public override string Height { get; set; } = "100%";
 
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.WaitRateChart_Options;
-        private ChartIntervalType _interval = ChartIntervalType.Raw;
+        private ChartIntervalType _interval = ChartIntervalType.Minute15;
         private ChartAggregationType _aggregation = ChartAggregationType.Average;
 
         // Raw Data Lists
@@ -104,17 +104,6 @@ namespace JEO3.Charts.Monitoring
         }
         private void AddWaitSample(IWaitRateSample sample)
         {
-            //double waitValue = sample.TotalWaitMsPerSec;
-            ////var timeStr = sample.Timestamp.ToString("yyyy-MM-dd HH:mm:ss");
-            //var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
-            //    ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
-            //    : sample.Timestamp.ToLocalTime();
-
-            //var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
-            //_waitData.Add(new object[] { timeStr, Math.Round(waitValue, 0) });
-
-            //if (_waitData.Count > MaxRetention) _waitData.RemoveAt(0);
-
             _waitRawData.Add(new ChartSample(sample.Timestamp, sample.TotalWaitMsPerSec));
 
             if (_waitRawData.Count > MaxRetention)
