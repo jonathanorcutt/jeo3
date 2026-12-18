@@ -337,8 +337,8 @@ export function renderQuerySchemaDepth(containerId, title, rows) {
     const pieLabel = dim => ({ formatter: '{b}: {@[' + dim + ']} ({d}%)' });
     chart.setOption({
         title: {
-            text: "JEO3 Metric",
-            subtext: title,
+            //text: "JEO3 Metric",
+            //subtext: title,
             left: "center",
             top: 12,
             textStyle: { color: "#f8fafc", fontSize: 24 },
@@ -481,7 +481,14 @@ export function renderGroupedTreemap(containerId, title, items, palette, dotNetR
     chart.setOption({
         backgroundColor: "#101318",
         animationDurationUpdate: 450,
-        title: { text: title || "Treemap", left: "center", top: 8, textStyle: { color: "#e5eaf2", fontSize: 17, fontWeight: 500, fontFamily: mono } },
+        title: {
+            //text: title || "Treemap",
+            left: "center",
+            top: 8,
+            textStyle: {
+                color: "#e5eaf2", fontSize: 17, fontWeight: 500, fontFamily: mono
+            }
+        },
         tooltip: {
             confine: true,
             backgroundColor: "rgba(15, 19, 28, 0.96)",

@@ -13,6 +13,9 @@ namespace JEO3.Console
     {
         static async Task Main(string[] args)
         {
+            var path = @"C:\Users\17163\source\repos\jeo3";
+            var tree = CodeInformationGenerator.GenerateFileTree(path, new string[] { "*.cs", "*.razor" }, true, true, path);
+
             // Get Provider
             var baseProv = ConfigurationManager.ConnectionStrings[1].ToDatabaseProvider() 
                 ?? throw new Exception("Connection string not found.");

@@ -9,10 +9,10 @@ export function renderPanoramic3DChart(containerId, title, xAxisTitle, yAxisTitl
     chartInstance.setOption({
         backgroundColor: "#0a0c10",
         title: {
-            text: title,
+            //text: title,
             textStyle: { color: "#ffffff", fontFamily: "Consolas, monospace", fontSize: 14, fontWeight: "bold" },
             left: "center",
-            top: "1%"
+            top: "0"
         },
         tooltip: {
             trigger: "item",

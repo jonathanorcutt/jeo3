@@ -19,7 +19,7 @@ else
     [Parameter] public Func<TItem, string?>? SubLabelSelector { get; set; }
     [Parameter] public Func<TItem, string?>? GroupKeySelector { get; set; }
     [Parameter] public EventCallback<TItem> OnCellClick { get; set; }
-    [Parameter] public string Title { get; set; } = "TREEMAP";
+    [Parameter] public string Title { get; set; } = "";
     [Parameter] public string[]? Palette { get; set; }
 
     private readonly string _containerId = $"chart-treemap-{Guid.NewGuid():N}";

@@ -1,6 +1,7 @@
 ﻿@using JEO3.Charts.Generic
 @using JEO3.Charts.Monitoring
 @using JEO3.Charts.Schema
+@using JEO3.Charts.Wmi
 @using JEO3.Schema
 @using JEO3.Site.Components.Charting
 @using JEO3.Site.Components.Icons
@@ -33,118 +34,216 @@
 </div>
 
 @code{
-	
-    private List<GenericTileItem> DashboardLayout => new()
+	private List<GenericTileItem> DashboardLayout => new()
+{
+    // ================= ROW 1 =================
+    new GenericTileItem
     {
-		// Row 1: Top Charts
-		new GenericTileItem
-        {
-            Id = "analytics_widget1",
-            Title = "SQL MONITORING",
-            Icon = "analytics",
-            Col = 1, Row = 1, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<WaitRateChart Width="868px" Height="225px"/>
-        },
-        new GenericTileItem
-        {
-            Id = "analytics_widget2",
-            Title = "WAIT ACTIVITY — LIVE",
-            Icon = "analytics",
-            Col = 33, Row = 1, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<WaitCandleChart Width="868px" Height="225px"/>
+        Id = "analytics_widget1",
+        Title = "SQL MONITORING",
+        Icon = "analytics",
+        Col = 1, Row = 1, ColSpan = 25, RowSpan = 18,
+        ChildContent = @<WaitRateChart Width="868px" Height="225px" />
+    },
+    new GenericTileItem
+    {
+        Id = "analytics_widget2",
+        Title = "WAIT ACTIVITY — LIVE",
+        Icon = "analytics",
+        Col = 26, Row = 1, ColSpan = 25, RowSpan = 18,
+        ChildContent = @<WaitCandleChart Width="868px" Height="255px" />
+    },
+    new GenericTileItem
+    {
+        Id = "analytics_widget3",
+        Title = "TOP WAITS DISTRIBUTION",
+        Icon = "analytics",
+        Col = 51, Row = 1, ColSpan = 25, RowSpan = 18,
+        ChildContent = @<WaitDistributionChart Width="auto" Height="255px" />
+    },
 
-        },
+    // ================= ROW 2 =================
+    new GenericTileItem
+    {
+        Id = "analytics_widget4",
+        Title = "Top Expensive Queries",
+        Icon = "analytics",
+        Col = 1, Row = 19, ColSpan = 25, RowSpan = 10,
+        ChildContent = @<TopExpensiveQueriesChart Width="auto" Height="130px" />
+    },
+    new GenericTileItem
+    {
+        Id = "analytics_widget5",
+        Title = "Top Waits",
+        Icon = "analytics",
+        Col = 26, Row = 19, ColSpan = 25, RowSpan = 10,
+        ChildContent = @<TopWaitsChart Width="auto" Height="130px"/>      
+    },    
+    new GenericTileItem
+    {
+        Id = "analytics_widget6",
+        Title = "Active Requests",
+        Icon = "analytics",
+        Col = 51, Row = 19, ColSpan = 25, RowSpan = 10,
+        ChildContent = @<ActiveRequestsChart Width="auto" Height="130px" />
+    },
+    new GenericTileItem
+    {
+        Id = "analytics_widget7",
+		Title = "Schema Complexity 3D Barchart",
+        Icon = "analytics",
+        Col = 1, Row = 29, ColSpan = 37, RowSpan = 27,
+         ChildContent = @<BarChart3D TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
+                                    CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="" IntensityLabel="Complexity" />
+    },
+    new GenericTileItem
+    {
+        Id = "analytics_widget8",
+        Title = "Schema Earth",
+        Icon = "analytics",
+        Col = 38, Row = 29, ColSpan = 38, RowSpan = 27,
+        ChildContent = @<PanoramicRelations3D Tables="W.Context.Tables" Height="400px"></PanoramicRelations3D>
+        //ChildContent = @<JEO3SchemaDepth Root="@W.Result?.DiagramResultDatabase?.Tracker?.Root" Nodes="@W.Result?.DiagramResultDatabase?.Tracker?.Nodes" />
+    },
+
+
+    // new GenericTileItem
+    // {
+    //     Id = "analytics_widget9",
+    //     Title = "Table Row Distribution",
+    //     Icon = "analytics",
+    //     Col = 51, Row = 29, ColSpan = 25, RowSpan = 16,
+    //     ChildContent = @<TreemapEChart TItem="ITable" 
+    //                                    Data="@W.Context.Tables"
+    //                                    LabelSelector="@(t => t.TablePath)"
+    //                                    ValueSelector="@(t => (double)(t.Rows ?? 0))"
+    //                                    SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))"
+    //                                    GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
+    // },
+
+    // ================= ROW 4 (FULL WIDTH) =================
+    // new GenericTileItem
+    // {
+    //     Id = "analytics_widget10",
+    //     Title = "WMI System Metrics",
+    //     Icon = "analytics",
+    //     Col = 1, Row = 50, ColSpan = 75, RowSpan = 40,
+    //     ChildContent = @<WmiCharts />
+    // }
+};
+
+
+  //   private List<GenericTileItem> DashboardLayout => new()
+  //   {
+		// // Row 1: Top Charts
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget1",
+  //           Title = "SQL MONITORING",
+  //           Icon = "analytics",
+  //           Col = 1, Row = 1, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<WaitRateChart Width="868px" Height="225px"/>
+  //       },
+  //       new GenericTileItem
+  //       {
+  //           Id = "analytics_widget2",
+  //           Title = "WAIT ACTIVITY — LIVE",
+  //           Icon = "analytics",
+  //           Col = 33, Row = 1, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<WaitCandleChart Width="868px" Height="225px"/>
+
+  //       },
         
-        new GenericTileItem
-        {
-            Id = "analytics_widget3",
-            Title = "Node Diagram",
-            Icon = "analytics",
-            Col = 1, Row = 17, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<BarChart3D TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
-														CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
-        },
-		// Row 2: Middle Charts
-		new GenericTileItem
-        {
-            Id = "analytics_widget4",
-            Title = "Panoramic Contour 3D",
-            Icon = "analytics",
-            Col = 33, Row = 17, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<SimplexNoise3D></SimplexNoise3D>
+  //       new GenericTileItem
+  //       {
+  //           Id = "analytics_widget3",
+  //           Title = "Node Diagram",
+  //           Icon = "analytics",
+  //           Col = 1, Row = 17, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<BarChart3D TRow="ITable" Rows="@W.Context?.Tables" Columns="@MetricNames" RowLabelSelector="@(t => t.TablePath)"
+		// 												CellSelector="@((t, m) => GetContourNormalizedMetric(t, m))" Title="Schema Complexity Map" IntensityLabel="Complexity" />
+  //       },
+		// // Row 2: Middle Charts
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget4",
+  //           Title = "Panoramic Contour 3D",
+  //           Icon = "analytics",
+  //           Col = 33, Row = 17, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<SimplexNoise3D></SimplexNoise3D>
 
-        },
-        new GenericTileItem
-        {
-            Id = "analytics_widget5",
-            Title = "Query Editor",
-            Icon = "analytics",
-            Col = 1, Row = 33, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<WaitRateStackedAreaChart Width="1510px" Height="225px" />
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget6",
-            Title = "ER Diagram",
-            Icon = "analytics",
-            Col = 33, Row = 33, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<TreemapEChart TItem="ITable" 
-							    Data="@W.Context.Tables"
-							    LabelSelector="@(t => t.TablePath)"
-							    ValueSelector="@(t => (double)(t.Rows ?? 0))"
-							    SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))"
-							    GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
+  //       },
+  //       new GenericTileItem
+  //       {
+  //           Id = "analytics_widget5",
+  //           Title = "Query Editor",
+  //           Icon = "analytics",
+  //           Col = 1, Row = 33, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<WaitRateStackedAreaChart Width="1510px" Height="225px" />
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget6",
+  //           Title = "ER Diagram",
+  //           Icon = "analytics",
+  //           Col = 33, Row = 33, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<TreemapEChart TItem="ITable" 
+		// 					    Data="@W.Context.Tables"
+		// 					    LabelSelector="@(t => t.TablePath)"
+		// 					    ValueSelector="@(t => (double)(t.Rows ?? 0))"
+		// 					    SubLabelSelector="@(t => (t.Rows ?? 0).ToString("N0"))"
+		// 					    GroupKeySelector="@(t => t.TablePath.Split('.')[0])" />
 
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget7",
-            Title = "Top Waits",
-            Icon = "analytics",
-            Col = 1, Row = 81, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<PieChart TItem="IColumn"  Items="@W.Context.Tables.SelectMany(t => t.Columns)"
-										  GroupSelector="@(c => c.DataType)" Title="Column Data Types"  Donut="true" />
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget8",
-            Title = "Top Waits",
-            Icon = "analytics",
-            Col = 33, Row = 81, ColSpan = 31, RowSpan = 16,
-            ChildContent = @<SchemaInternetGraph Tables="W.Context.Tables" />
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget9",
-            Title = "Top Waits",
-            Icon = "analytics",
-            Col = 1, Row = 50, ColSpan = 31, RowSpan = 30,
-            ChildContent = @<DiagramViewerJarvis></DiagramViewerJarvis>
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget10",
-            Title = "Top Waits",
-            Icon = "analytics",
-            Col = 33, Row = 50, ColSpan = 31, RowSpan = 30,
-            ChildContent = @<DiagramViewerDatabase></DiagramViewerDatabase>
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget11",
-            Title = "Top Waits",
-            Icon = "analytics",
-            Col = 1, Row = 95, ColSpan = 31, RowSpan = 30,
-            ChildContent = @<TableInternetGraph />
-        },
-		new GenericTileItem
-        {
-            Id = "analytics_widget12",
-            Title = "Top Waits",
-            Icon = "analytics",
-            Col = 33, Row = 95, ColSpan = 31, RowSpan = 30,
-            ChildContent = @<SchemaInternetGraph Tables="W.Context.Tables" />
-        },
-    };
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget7",
+  //           Title = "Top Waits",
+  //           Icon = "analytics",
+  //           Col = 1, Row = 81, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<PieChart TItem="IColumn"  Items="@W.Context.Tables.SelectMany(t => t.Columns)"
+		// 								  GroupSelector="@(c => c.DataType)" Title="Column Data Types"  Donut="true" />
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget8",
+  //           Title = "Top Waits",
+  //           Icon = "analytics",
+  //           Col = 33, Row = 81, ColSpan = 31, RowSpan = 16,
+  //           ChildContent = @<SchemaInternetGraph Tables="W.Context.Tables" />
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget9",
+  //           Title = "Top Waits",
+  //           Icon = "analytics",
+  //           Col = 1, Row = 50, ColSpan = 31, RowSpan = 30,
+  //           ChildContent = @<DiagramViewerJarvis></DiagramViewerJarvis>
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget10",
+  //           Title = "Top Waits",
+  //           Icon = "analytics",
+  //           Col = 33, Row = 50, ColSpan = 31, RowSpan = 30,
+  //           ChildContent = @<DiagramViewerDatabase></DiagramViewerDatabase>
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget11",
+  //           Title = "Top Waits",
+  //           Icon = "analytics",
+  //           Col = 1, Row = 95, ColSpan = 31, RowSpan = 30,
+  //           ChildContent = @<TableInternetGraph />
+  //       },
+		// new GenericTileItem
+  //       {
+  //           Id = "analytics_widget12",
+  //           Title = "Top Waits",
+  //           Icon = "analytics",
+  //           Col = 33, Row = 95, ColSpan = 31, RowSpan = 30,
+  //           ChildContent = @<SchemaInternetGraph Tables="W.Context.Tables" />
+  //       },
+  //   };
 
 } 

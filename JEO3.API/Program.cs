@@ -80,7 +80,7 @@ namespace JEO3.Api
 
             var app = builder.Build();
 
-            if (app.Environment.IsDevelopment() || true)    // On Internet - Remove
+            if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();                           // Exposes the raw /openapi/v1.json specification document
                 app.MapScalarApiReference(options =>
@@ -90,7 +90,7 @@ namespace JEO3.Api
                 app.MapGet("/", () => Results.Redirect("/scalar/v1")).ExcludeFromDescription();
             }
 
-            // Exception Handling - Coupled With Monitoring Introduced.. Revisit
+            // Exception Handling - Coupled With Monitoring.. Revisit
             app.RegisterExceptionHandling(connStr);
 
             app.UseHttpsRedirection();
