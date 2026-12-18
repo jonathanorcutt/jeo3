@@ -6,7 +6,7 @@ namespace JEO3.Monitor
         // Main poll loop
         public const int ExpensiveEveryNCycles = 5;
         public const int PermissionErrorBackoffSeconds = 30;
-        public const int InitialWindowMinutes = 60;
+        public const int InitialWindowMinutes = 15;
         public const int MaxSnapshotSamples = 10000;
         public const int WaitFilterWindowHours = 8;
 

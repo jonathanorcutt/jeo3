@@ -83,9 +83,9 @@ namespace JEO3.Charts.Monitoring
 
                 YAxisList = new List<YAxis>
                     {
-                        new YAxis { Type = AxisType.Value, Min = 0, Max = 50000, Show = false},     // I/O Load
-                        new YAxis { Type = AxisType.Value, Min = 0, Max = 10000, Show = false },    // Memory (MB)
-                        new YAxis { Type = AxisType.Value, Min = 0, Max = 70, Show = false },       // CPU %
+                        new YAxis { Type = AxisType.Value, Min = 0, Max = 35000, Show = false},     // I/O Load
+                        new YAxis { Type = AxisType.Value, Min = 0, Max = 64000, Show = false },    // Memory (MB)
+                        new YAxis { Type = AxisType.Value, Min = 0, Max = 50, Show = false },       // CPU %
                         new YAxis
                         {
                             Type = AxisType.Value,
