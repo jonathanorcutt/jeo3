@@ -1038,11 +1038,11 @@ END;
 ";
         #endregion
 
-        #region Views
-        public const string CreateTableRowCountsViewName = $"[{ConfigurationSchemaName}].[sp_ViewTableRowCounts]";
-        public static string CreateTableRowCountsView = @"
+        #region Diagnostic Procedures
+        public const string CreateTableRowCountsProcedureName = $"[{ConfigurationSchemaName}].[sp_ViewTableRowCounts]";
+        public static string CreateTableRowCountsProcedure = @"
 
-CREATE OR ALTER PROCEDURE " + CreateTableRowCountsViewName + @"
+CREATE OR ALTER PROCEDURE " + CreateTableRowCountsProcedureName + @"
 AS
 BEGIN
 

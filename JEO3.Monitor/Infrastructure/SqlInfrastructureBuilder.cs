@@ -111,10 +111,10 @@ namespace JEO3.Monitor.Services.API
                 foreach (var env in Environments) { yield return string.Format(template, env); }
             }
 
-            yield return string.Format(SqlScaffoldingQueries.CreateTableRowCountsView, EnvironmentResolver.DevelopmentPrefix, EnvironmentResolver.ProductionPrefix);
             yield return SqlScaffoldingQueries.CreateProcedureUpdateDemoWaitFlag;
             yield return SqlScaffoldingQueries.CreateExceptionLogProcedure;
             yield return MonitorInstanceSql.Build(_settings);
+            yield return string.Format(SqlScaffoldingQueries.CreateTableRowCountsProcedure, EnvironmentResolver.DevelopmentPrefix, EnvironmentResolver.ProductionPrefix);
 
             if (_installTestObjects) { foreach (var script in TestObjectScripts()) { yield return script; } }
         }

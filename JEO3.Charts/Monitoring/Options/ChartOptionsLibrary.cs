@@ -1147,9 +1147,9 @@ namespace JEO3.Charts.Monitoring
                         Draggable = true,
                         Categories = new List<object>
                         {
-                            new { name = "Process", itemStyle = new { color = DeadlockGraphBuilder.Hex(theme.SeriesPrimary) } },
-                            new { name = "Victim", itemStyle = new { color = DeadlockGraphBuilder.Hex(theme.SeriesSecondary) } },
-                            new { name = "Resource", itemStyle = new { color =  DeadlockGraphBuilder.Hex(theme.SeriesTertiary),  borderColor =DeadlockGraphBuilder.Hex(theme.SeriesQuaternary), borderWidth = 1.5 } }
+                            new { name = "Process", itemStyle = new { color = DeadlockGraphBuilder.Hex(ColorHex.Blue) } },
+                            new { name = "Victim", itemStyle = new { color = DeadlockGraphBuilder.Hex(ColorHex.CrimsonRed) } },
+                            new { name = "Resource", itemStyle = new { color =  DeadlockGraphBuilder.Hex(ColorHex.ForestGreen),  borderColor =DeadlockGraphBuilder.Hex(theme.SeriesQuaternary), borderWidth = 1.5 } }
                         },
                         Data = new List<object>(),
                         Links = new List<object>(),

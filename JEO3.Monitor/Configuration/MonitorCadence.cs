@@ -1,6 +1,6 @@
 namespace JEO3.Monitor
 {
-    /// <summary>Every timing/size knob for the monitor in one place. Need to promote to MonitorSettings to make configurable.</summary>
+    /// <summary>Every timing/size knob for the monitor in one place. Need to promote to MonitorSettings to make configurable.</summary> 
     internal static class MonitorCadence
     {
         // Main poll loop
