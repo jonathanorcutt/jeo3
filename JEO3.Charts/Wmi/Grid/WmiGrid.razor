@@ -9,10 +9,10 @@
 
 <div class="dashboard-pane-container">
 	<div class="dashboard-pane-body-container-scroll">
-		<ProgressBarGridTable DisplayNameColumnWidth="@DisplayNameColumnWidth" DataTable="@_table" PrimaryKeyColumn="PrimaryKeyColumn"
+		<ProgressBarGrid DisplayNameColumnWidth="@DisplayNameColumnWidth" DataTable="@_table" PrimaryKeyColumn="PrimaryKeyColumn"
 							  OnRowClick="@(async ((object? a, string? b) row) => {  })"
-							  AllowVirtualization="true"
-							  ColumnsToForcePlainText="@_columnsToForcePlainText" />
+							  AllowVirtualization="false"
+							  ColumnsToForcePlainText="@_columnsToForcePlainText" Style="height:700px" />
 	</div>
 </div>
 
@@ -20,7 +20,7 @@
 {
 	#region Properties
 	[Parameter] public WmiDataType WmiType { get; set; }
-	[Parameter] public int DisplayNameColumnWidth { get; set; }
+	[Parameter] public int DisplayNameColumnWidth { get; set; } = 200;
 	[Parameter] public bool IncludeTotal { get; set; } = false;
 	private Dictionary<string, List<object>> Data
 	{

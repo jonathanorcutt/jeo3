@@ -343,3 +343,17 @@
         transform: rotate(360deg);
     }
 }
+
+@keyframes flash-highlight {
+    0% {
+        background-color: rgba(255, 235, 59, 0.6); /* Flash color */
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+.is-flashing td {
+    animation: flash-highlight 0.8s ease-out;
+}

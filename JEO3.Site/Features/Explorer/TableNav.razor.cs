@@ -133,7 +133,7 @@ namespace JEO3.Site.Dashboard
             await OnGenerateSQLProceduresToEditor.InvokeAsync(table);
         }
         private Task GenerateSelectTop1000(MenuItemEventArgs? args, ITable table) =>
-            OnTreeObjectSelectedToEditor.InvokeAsync(( DatabaseObjectType.Table, SqlDdlGenerator.ScriptSelectTop1000(table)));
+            OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, SqlDdlGenerator.ScriptSelectTop1000(table)));
         private Task GenerateCreateTableScript(MenuItemEventArgs? args, ITable table) =>
             OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, SqlDdlGenerator.ScriptCreateTable(table)));
         private Task GenerateDropRecreateTableScript(MenuItemEventArgs? args, ITable table) =>
@@ -153,7 +153,6 @@ namespace JEO3.Site.Dashboard
         {
             W.SelectTable(table);
 
-
             if (table != null && table.Columns.Any())
             {
                 W.UI.Grids.Selected.Tables = [table];
@@ -171,6 +170,7 @@ namespace JEO3.Site.Dashboard
                     if (gridAllObjects != null)
                     {
                         await gridAllObjects.Reload();
+                        try { await JS.InvokeVoidAsync("triggerFlash", allColumnsPaneDiv); } catch (Exception ex) { }
                     }
                 }
             }
@@ -188,10 +188,9 @@ namespace JEO3.Site.Dashboard
                 if (gridAllObjects != null)
                 {
                     await gridAllObjects.Reload();
+                    try { await JS.InvokeVoidAsync("triggerFlash", allColumnsPaneDiv); } catch (Exception ex) { }
                 }
             }
-
-            //W.NotifyMainLayoutStateChanged();
         }
         private async Task OnColumnSearchFilterChange(object value)
         {

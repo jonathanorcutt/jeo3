@@ -1,3 +1,10 @@
+
+
+/* DO NOT TOUCH */
+::deep.default-link-label {
+    font-size: 8pt !important;
+}
+
 .jeo3-er-node {
     width: 300px;
     /*background: #1b1e22;*/
@@ -131,46 +138,50 @@
     font-family: Monaco, monospace
 }
 
+.jeo3-er-node {
+    background: rgba(0, 0, 0, .7) !important;
+}
+
 .jeo3-node-depth-0 {
-    background-color: rgb(25, 25, 25);
+    border: 1px solid rgb(255, 0, 0, 0.55);
 }
 
 .jeo3-node-depth-1 {
-    background-color: rgb(26, 0, 0);
+    border: 1px solid rgb(42, 255, 0, 0.55);   
 }
 
 .jeo3-node-depth-2 {
-    background-color: rgb(24, 21, 0);
+    border: 1px solid rgb(26, 110, 222, 0.55);    
 }
 
 .jeo3-node-depth-3 {
-    background-color: rgb(10, 0, 27);
+    border: 1px solid rgb(255, 133, 0, 0.55);
 }
 
 .jeo3-node-depth-4 {
-    background-color: rgb(3, 29, 0);
+    border: 1px solid rgb(150, 150, 150, 0.55);
 }
 
 .jeo3-node-depth-5 {
-    background-color: rgb(27, 0, 25);
+    border: 1px solid rgba(217,20, 229, 0.55); 
 }
 
 .jeo3-node-depth-6 {
-    background-color: rgb(0, 22, 26);
+    border: 1px solid rgb(252, 255, 0, 0.55);
 }
 
 .jeo3-node-depth-7 {
-    background-color: rgb(0, 22, 26);
+    border: 1px solid rgb(255, 0, 0, 0.55);
 }
 
 .jeo3-node-depth-8 {
-    background-color: rgb(24, 24, 0);
+    border: 1px solid rgba(26, 110, 222, .55);   
 }
 
 .jeo3-node-depth-9 {
-    background-color: rgb(17, 0, 29);
+    border: 1px solid orangered;
 }
 
 .jeo3-node-depth-10 {
-    background-color: rgb(26, 0, 2);
+    border: 1px solid rgb(224, 114, 220);
 }

@@ -330,3 +330,22 @@ function deleteNode(obj) {
     obj.deleteNode();
 }
 
+
+// ---------------------------------------------------------------------------------
+
+// Object Explorer Selection Flash
+function triggerFlash(element) {
+    // Remove class if already present to allow immediate re-triggering
+    element.classList.remove('is-flashing');
+
+    // Force a browser reflow to reset the CSS animation
+    void element.offsetWidth;
+
+    // Add the class to start the flash
+    element.classList.add('is-flashing');
+
+    // Clean up the class once the animation ends
+    element.addEventListener('animationend', () => {
+        element.classList.remove('is-flashing');
+    }, { once: true });
+}

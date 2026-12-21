@@ -31,7 +31,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Folder Include="Monitoring\Service\Interfaces\" />
 		<Folder Include="wwwroot\" />
 	</ItemGroup>
 

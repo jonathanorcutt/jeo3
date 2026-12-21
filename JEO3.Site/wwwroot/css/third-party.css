@@ -20,7 +20,7 @@ svg.navigator {
     font-family: Roboto, Consolas, Monaco, Roboto;
     font-weight: 600 !important;
     font-size: 5.25pt !important;
-    letter-spacing: -.3px;
+    letter-spacing: -.4px;
 }
 
 .node-content-core {
@@ -33,8 +33,21 @@ svg.navigator {
     -webkit-text-stroke: .005px black;
 }
 
-.default-link-label{
-    font-size:5pt;
+.default-link-label {
+    font-weight: normal;
+    font-family: Roboto, Consolas, Monaco, Roboto;
+}
+
+.cbJarvis .default-link-label {
+    font-size: 8.25pt;
+}
+
+.cbJarvis .default-link-label {
+    font-size: 4pt;
+}
+
+.default-link-label::selection {
+    background-color: transparent;
 }
 
 /* future monaco host */

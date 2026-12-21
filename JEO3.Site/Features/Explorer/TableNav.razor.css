@@ -186,6 +186,6 @@
     box-sizing: border-box;
 }
 
-.jeo-tree-container {
+.dashboard-pane-body-container-scroll, .jeo-tree-container {
     background: var(--jeo-gradient-dark) !important;
 }

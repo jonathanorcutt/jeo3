@@ -1,4 +1,5 @@
 ﻿using System.Management;
+using JEO3.Extensions;
 using JEO3.Logging;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,18 +20,20 @@ namespace JEO3.Wmi
                     store.Update(new WmiMonitorSnapshot
                     {
                         SampledAtUtc = DateTime.UtcNow,
-                        //Exceptions = await QueryAsync("Win32_PerfFormattedData_NETFramework_NETCLRExceptions"),
-                        //Memory = await QueryAsync("Win32_PerfFormattedData_NETFramework_NETCLRMemory"),
-                        //Locks = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerLocks"),
                         Databases = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerDatabases"),
-                        //QueryStore = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerQueryStore"),
-                        //WebService = await QueryAsync("Win32_PerfFormattedData_W3SVC_WebService"),
                         Process = await QueryAsync("Win32_PerfRawData_PerfProc_Process"),
                         Processor = await QueryAsync("Win32_PerfFormattedData_PerfOS_Processor"),
-                        //SystemMemory = await QueryAsync("Win32_PerfFormattedData_PerfOS_Memory"),
-                        //PhysicalDisk = await QueryAsync("Win32_PerfFormattedData_PerfDisk_PhysicalDisk"),
-                        //NetworkInterface = await QueryAsync("Win32_PerfFormattedData_Tcpip_NetworkInterface"),
-                        //System = await QueryAsync("Win32_PerfFormattedData_PerfOS_System")
+
+                        // Unused
+                        SystemMemory = await QueryAsync("Win32_PerfFormattedData_PerfOS_Memory"),
+                        PhysicalDisk = await QueryAsync("Win32_PerfFormattedData_PerfDisk_PhysicalDisk"),
+                        NetworkInterface = await QueryAsync("Win32_PerfFormattedData_Tcpip_NetworkInterface"),
+                        Exceptions = await QueryAsync("Win32_PerfFormattedData_NETFramework_NETCLRExceptions"),
+                        System = await QueryAsync("Win32_PerfFormattedData_PerfOS_System"),
+                        Memory = await QueryAsync("Win32_PerfFormattedData_NETFramework_NETCLRMemory"),
+                        Locks = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerLocks"),
+                        QueryStore = await QueryAsync("Win32_PerfFormattedData_MSSQLSERVER_SQLServerQueryStore"),
+                        WebService = await QueryAsync("Win32_PerfFormattedData_W3SVC_WebService"),
                     });
                     //store.Update(new WmiMonitorSnapshot
                     //{
@@ -152,6 +155,8 @@ namespace JEO3.Wmi
                         }
                     }
                 }
+                
+                var tbl = columns.ToDataTable();
 
                 return columns;
             });

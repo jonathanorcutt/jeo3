@@ -237,19 +237,6 @@ namespace JEO3.Site.Dashboard
             // Define the theme payload in JS and force the switch
             await JS.InvokeVoidAsync("monacoInterop.defineAndSetTheme", "as400", as400Theme);
         }
-        private async Task OnThemeChange(SqlEditorTheme sqlEditorTheme)
-        {
-            if (!W.UI.Appearance.IsSchemaLoaded) { return; }
-
-            if (sqlEditorTheme == SqlEditorTheme.AS400)
-            {
-                await ApplyAs400Theme();
-            }
-            else if (sqlEditorTheme == SqlEditorTheme.Light)
-            {
-                await ApplySqlTheme();
-            }
-        }
         private async Task ChangeTextSize(int? newSize)
         {
             if (editor == null) return;

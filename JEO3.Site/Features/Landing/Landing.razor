@@ -62,7 +62,7 @@
 						<a class="btn btn-primary" @onclick="() => Navigate((NavType.Monitoring, NavViewType.SqlMonitor))">SQL Monitoring</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.GenerateCode, NavViewType.GenerateCSharpCode))">Generate C#</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.GenerateCode, NavViewType.GenerateSqlCode))">Generate SQL</a>
-						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.EntityRelationDiagram))">ER Diagrams</a>
+						<a class="btn btn-success" @onclick="() => Navigate((NavType.Diagrams, NavViewType.EntityRelationDiagram))">ER Diagrams</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.NodeDiagram))">Node Diagrams</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.ClrDiagram))">CLR Diagrams</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.EntityGrids, NavViewType.EntityGrids))">Db Entities</a>
@@ -217,11 +217,13 @@
 			case NavViewType.WMI:
 				return "wmi";
 			case NavViewType.BarChart3D:
+				return "bar_chart";
 			case NavViewType.Buildings3D:
 			case NavViewType.Countour:
 			case NavViewType.DashboardBuilder:
 			case NavViewType.HierarchyTree:
 			case NavViewType.FlowSankey:
+				return "sankey";
 			case NavViewType.JEO3Voxelized:
 			case NavViewType.LesMiserables:
 			case NavViewType.Pacman:
@@ -280,30 +282,42 @@
 			new(NavType.GenerateCode, NavViewType.GenerateCSharpCode, "C#", "C# Generation", ["1", "2"],
 				"Get strongly typed entities, repository helpers, and DTOs from your live schema, with no mapping files.",
 				"Generate C#"),
-			new(NavType.Diagrams, NavViewType.QueryGeneration, "SQL", "Query Generation", ["1"],
+			new(NavType.Diagrams, NavViewType.QueryGeneration, "SQL", "SQL Generation", ["1"],
 				"JEO3 resolves multi-hop join paths from your root table, so all you write is the filter.",
 				"Generate Queries"),
 		]),
 
 		new("monitoring", "Monitoring", "", //"Watch your servers while they work.",
 		[
-			new(NavType.Monitoring, NavViewType.SqlMonitor, "DMV", "Live SQL Monitoring", ["6", "7", "1", "2","5", ],
+			new(NavType.Monitoring, NavViewType.SqlMonitor, "DMV", "Live SQL Monitoring", ["1", "2", "3", "4","5", ],
 				"Follow active sessions, wait stats, and DMV telemetry in real time, next to your schema.",
 				"View Live Monitor"),
-			new(NavType.Monitoring, NavViewType.WMI, "WMI", "Live WMI", ["1", "2", "3"],
+			new(NavType.Monitoring, NavViewType.SqlMonitor, "WMI", "Live System Monitoring", ["6", "7", "8", "9", "10"],
 				"Track machine health with live WMI counters, including a real-time 3D bar chart.",
-				"Open WMI"),
+				"View Live Monitor"),
 		]),
 
 		// PLACEHOLDERS: swap in whichever one-offs you want to show (progress bar grids, Pacman, etc.).
 		new("more", "Beyond the Schema",  "", //"A few more ways to look at your data.",
 		[
-			new(NavType.Cube3D, NavViewType.Globe3D, "GEO", "3D Schema Globe", ["1", "2"],
+			new(NavType.EntityGrids, NavViewType.EntityGrids, "TYPES", "Entities", ["1", "2", "3"],
+				"See all entity types from a high level.",
+				"Browse Entities"),
+			new(NavType.Cube3D, NavViewType.Globe3D, "GEO", "3D Schema Globe", ["2"],
 				"Plot geographic columns and server locations on an interactive 3D globe.",
 				"Display 3D Globe"),
 			new(NavType.Maps, NavViewType.Treemaps, "TREE", "Treemaps", ["1"],
 				"Spot your biggest tables and indexes at a glance with sized, color-coded treemaps.",
-				"See Treemap"),
+				"See Treemaps"),
+			new(NavType.Charts, NavViewType.BarChart3D, "3D", "3D Bar Chart", ["1"],
+				"See schema complexity manifested in 3D.",
+				"View 3D Bar Chart"),
+			new(NavType.Maps, NavViewType.Heatmap, "TREE", "Heatmaps", ["1"],
+				"Spot your biggest tables and indexes at a glance with sized, color-coded heatmaps.",
+				"Explore Heatmaps"),
+			new(NavType.Charts, NavViewType.FlowSankey, "KEY", "Sankey", ["1"],
+				"Visualize traversal at a glance with color-coded charts.",
+				"See Sankey and Much More!"),
 		]),
 	];
 

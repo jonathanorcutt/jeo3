@@ -14,8 +14,8 @@
             Registry[(GraphLayoutShape.FruchtermanReingold, LayoutPresetType.HighDensityCompact)] = new FruchtermanReingoldParameters { AttractionMultiplier = 1.8, RepulsiveMultiplier = 2.0, IdealEdgeLength = 1, MaxIterations = 1000 };
 
             // --- BOUNDED FR PRESETS ---
-            Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.JEO)] = new FruchtermanReingoldParameters { AttractionMultiplier = 1.0, RepulsiveMultiplier = 5, MaxIterations = 200 };
-            Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.BalancedDefault)] = new FruchtermanReingoldParameters { AttractionMultiplier = 1.0, RepulsiveMultiplier = 1.2, MaxIterations = 100 };
+            Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.JEO)] = new FruchtermanReingoldParameters { AttractionMultiplier = 2.0, RepulsiveMultiplier = 5, MaxIterations = 200 };
+            Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.BalancedDefault)] = new FruchtermanReingoldParameters { AttractionMultiplier = 2.0, RepulsiveMultiplier = 1.2, MaxIterations = 100 };
             Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.StrongCouplingClustered)] = new FruchtermanReingoldParameters { AttractionMultiplier = 3.0, RepulsiveMultiplier = 0.5, MaxIterations = 120 };
             Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.LooseSprawlingExploration)] = new FruchtermanReingoldParameters { AttractionMultiplier = 0.5, RepulsiveMultiplier = 3.5, MaxIterations = 100 };
             Registry[(GraphLayoutShape.FruchtermanReingoldBounded, LayoutPresetType.HighDensityCompact)] = new FruchtermanReingoldParameters { AttractionMultiplier = 1.5, RepulsiveMultiplier = 2.5, MaxIterations = 180 };

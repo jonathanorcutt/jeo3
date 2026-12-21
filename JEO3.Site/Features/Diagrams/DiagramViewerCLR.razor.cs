@@ -26,7 +26,7 @@ namespace JEO3.Site.Dashboard
         [Parameter] public EventCallback OnDiagramSettingChanged { get; set; }
 
         // Diagram Singletons
-        public BlazorDiagram? ActiveDiagram3 { get; set; }
+        public BlazorDiagram? ActiveDiagram { get; set; }
         private ElementReference _diagramContainer; 
         private ElementReference queryResultsPaneDiv;
         private CancellationTokenSource? _layoutCancellationTokenSource;
@@ -49,9 +49,9 @@ namespace JEO3.Site.Dashboard
         protected override void OnInitialized()
         {
             W.OnDashboardStateChanged += HandleStateChanged;
-            if (ActiveDiagram3 != null)
+            if (ActiveDiagram != null)
             {
-                ActiveDiagram3.SelectionChanged += OnDiagramSelectionChanged;
+                ActiveDiagram.SelectionChanged += OnDiagramSelectionChanged;
             }
         }
         protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -70,15 +70,15 @@ namespace JEO3.Site.Dashboard
         }
         protected override void OnParametersSet()
         {
-            if (ActiveDiagram3 == null && isRendered && W.UI.Appearance.IsSchemaLoaded)
+            if (ActiveDiagram == null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                ActiveDiagram3 = new BlazorDiagram();
-                ActiveDiagram3?.RegisterComponent<GraphTypeNodeModel, ClrTableNode>();
-                DiagramBuilder.SetViewport(ActiveDiagram3, W.UI.ClrDiagram.DiagramZoom, 100, 180);
-                ActiveDiagram3?.Refresh();
+                ActiveDiagram = new BlazorDiagram();
+                ActiveDiagram?.RegisterComponent<GraphTypeNodeModel, ClrTableNode>();
+                DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ClrDiagram.DiagramZoom, 100, 180);
+                ActiveDiagram?.Refresh();
 
                 // Ensure event is attached upon creation
-                ActiveDiagram3.SelectionChanged += OnDiagramSelectionChanged;
+                ActiveDiagram.SelectionChanged += OnDiagramSelectionChanged;
             }
         }
         public void Dispose()
@@ -87,9 +87,9 @@ namespace JEO3.Site.Dashboard
             {
                 W.OnDashboardStateChanged -= HandleStateChanged;
             }
-            if (ActiveDiagram3 != null)
+            if (ActiveDiagram != null)
             {
-                ActiveDiagram3.SelectionChanged -= OnDiagramSelectionChanged;
+                ActiveDiagram.SelectionChanged -= OnDiagramSelectionChanged;
             }
 
             _layoutCancellationTokenSource?.Cancel();
@@ -162,11 +162,11 @@ namespace JEO3.Site.Dashboard
         private async Task ProcessJarvisDiagram(CancellationToken token)
         {
             var finalNodes = _tracker.Nodes; // GetFinalExecutionNodes(_tracker);
-            var diagram = DiagramBuilder.CreateDiagramFromCLRGraphTables(finalNodes, W.UI.Appearance.ClrDiagramTheme == SqlEditorTheme.Light);
+            var diagram = DiagramBuilder.CreateDiagramFromCLRGraphTables(finalNodes);
 
             var size = await JS.InvokeAsync<ElementSize>("getElementSize", _diagramContainer);
-            var width = ActiveDiagram3?.Container?.Width ?? size.Width;
-            var height = ActiveDiagram3?.Container?.Height ?? size.Height;
+            var width = ActiveDiagram?.Container?.Width ?? size.Width;
+            var height = ActiveDiagram?.Container?.Height ?? size.Height;
 
             if (W.UI.ClrDiagram.ActiveParameters == null)
             {
@@ -188,24 +188,24 @@ namespace JEO3.Site.Dashboard
 
             await InvokeAsync(() =>
             {
-                if (ActiveDiagram3 != null)
+                if (ActiveDiagram != null)
                 {
-                    ActiveDiagram3.Links.Clear();
-                    ActiveDiagram3.Nodes.Clear();
+                    ActiveDiagram.Links.Clear();
+                    ActiveDiagram.Nodes.Clear();
 
-                    foreach (var node in diagram.Nodes) ActiveDiagram3.Nodes.Add(node);
-                    foreach (var link in diagram.Links) ActiveDiagram3.Links.Add(link);
+                    foreach (var node in diagram.Nodes) ActiveDiagram.Nodes.Add(node);
+                    foreach (var link in diagram.Links) ActiveDiagram.Links.Add(link);
 
-                    DiagramBuilder.SetViewport(ActiveDiagram3, W.UI.ClrDiagram.DiagramZoom, 50, 180);
-                    ActiveDiagram3.Refresh();
+                    DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ClrDiagram.DiagramZoom, 50, 180);
+                    ActiveDiagram.Refresh();
                 }
                 else
                 {
-                    ActiveDiagram3 = diagram;
-                    ActiveDiagram3.RegisterComponent<GraphTypeNodeModel, ClrTableNode>();
-                    ActiveDiagram3.SelectionChanged += OnDiagramSelectionChanged;
-                    DiagramBuilder.SetViewport(ActiveDiagram3, W.UI.ClrDiagram.DiagramZoom, 50, 180);
-                    ActiveDiagram3.Refresh();
+                    ActiveDiagram = diagram;
+                    ActiveDiagram.RegisterComponent<GraphTypeNodeModel, ClrTableNode>();
+                    ActiveDiagram.SelectionChanged += OnDiagramSelectionChanged;
+                    DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ClrDiagram.DiagramZoom, 50, 180);
+                    ActiveDiagram.Refresh();
                 }
             });
         }
@@ -222,28 +222,6 @@ namespace JEO3.Site.Dashboard
             }
             await Task.CompletedTask;
         }
-        private async Task ApplyAs400Theme()
-        {
-            if (DiagramBackgroundColor != "black" || DiagramStyle != "")
-            {
-                DiagramBackgroundColor = "black";
-                DiagramStyle = "";
-                await InvokeAsync(StateHasChanged);
-            }
-            await Task.CompletedTask;
-        }
-        private async Task OnThemeChange(SqlEditorTheme sqlEditorTheme)
-        {
-            if (W.UI.Appearance.IsSchemaLoaded && sqlEditorTheme == SqlEditorTheme.AS400)
-            {
-                await ApplyAs400Theme();
-            }
-            else if (sqlEditorTheme == SqlEditorTheme.Light)
-            {
-                await ApplySqlTheme();
-            }
-            W.NotifyMainLayoutStateChanged();
-        }
         #endregion
 
         #region Events
@@ -255,7 +233,7 @@ namespace JEO3.Site.Dashboard
         {
             if (model is GraphTypeNodeModel clickedTable)
             {
-                DiagramBuilder.HandleClusterSelection(ActiveDiagram3, clickedTable);
+                DiagramBuilder.HandleClusterSelection(ActiveDiagram, clickedTable);
             }
         }
         private async Task OnPresetChanged(object selectedPreset)
@@ -268,8 +246,8 @@ namespace JEO3.Site.Dashboard
         }
         private async Task ExportDiagram()
         {
-            if (ActiveDiagram3 == null) { return; }
-            byte[] fileBytes = VisioDiagramExporter.Export(ActiveDiagram3);
+            if (ActiveDiagram == null) { return; }
+            byte[] fileBytes = VisioDiagramExporter.Export(ActiveDiagram);
 
             // 2. Convert to a Base64 string directly in C# to safely feed into JS 
             // (This protects against SignalR byte-array fragmentation)
@@ -279,8 +257,8 @@ namespace JEO3.Site.Dashboard
         }
         private async Task OnDiagramZoomChanged(double value)
         {
-            if (ActiveDiagram3 == null) { return; }
-            DiagramBuilder.SetViewport(ActiveDiagram3, Math.Abs(value));
+            if (ActiveDiagram == null) { return; }
+            DiagramBuilder.SetViewport(ActiveDiagram, Math.Abs(value));
             await InvokeAsync(StateHasChanged);
         }
         #endregion
@@ -318,8 +296,8 @@ namespace JEO3.Site.Dashboard
                     await ExportDiagram();
                     break;
                 case "svg":
-                    if (ActiveDiagram3 == null) { return; }
-                    var data = SvgDiagramExporter.Export(ActiveDiagram3);
+                    if (ActiveDiagram == null) { return; }
+                    var data = SvgDiagramExporter.Export(ActiveDiagram);
                     var base64Data = Convert.ToBase64String(data);
                     await JS.InvokeVoidAsync("downloadBase64File", "image/svg+xml", base64Data, "Diagram.svg");
                     break;

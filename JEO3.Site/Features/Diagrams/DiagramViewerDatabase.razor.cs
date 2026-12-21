@@ -1,4 +1,5 @@
 using Blazor.Diagrams;
+using Blazor.Diagrams.Core;
 using JEO3.Diagrams;
 using JEO3.Diagrams.Export;
 using JEO3.Generation.Models;
@@ -19,11 +20,10 @@ namespace JEO3.Site.Dashboard
         [Parameter] public EventCallback OnDiagramSettingChanged { get; set; }
 
         // Diagram Singletons
-        public BlazorDiagram? ActiveDiagram2 { get; set; }
+        public BlazorDiagram? ActiveDiagram { get; set; }
         private ElementReference queryResultsPaneDiv;
         private CancellationTokenSource? _layoutCancellationTokenSource;
         private bool isRendered;
-        private string DiagramStyle { get; set; } = "";
         private string DiagramBackgroundColor { get; set; } = "rgba(0,0,0,.9)";
         private readonly List<ToolRailItem> _railItems =
         [
@@ -60,13 +60,13 @@ namespace JEO3.Site.Dashboard
         }
         protected override void OnParametersSet()
         {
-            if (ActiveDiagram2 == null && W.Result.DiagramResultDatabase != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
+            if (ActiveDiagram == null && W.Result.DiagramResultDatabase != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                var dmg = DiagramBuilder.CreateDiagramFromQueryTablesFull(W.Result.DiagramResultDatabase.Tracker.Nodes, W.UI.Appearance.ERDiagramTheme == SqlEditorTheme.Light);
-                ActiveDiagram2 = dmg;
-                ActiveDiagram2?.RegisterComponent<TableNodeModel, ErTableNode>();
-                DiagramBuilder.SetViewport(ActiveDiagram2, W.UI.ERDiagram.DiagramZoom, 50, 100);
-                ActiveDiagram2?.Refresh();
+                var dmg = DiagramBuilder.CreateDiagramFromQueryTablesFull(W.Result.DiagramResultDatabase.Tracker.Nodes);
+                ActiveDiagram = dmg;
+                ActiveDiagram?.RegisterComponent<TableNodeModel, ErTableNode>();
+                DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ERDiagram.DiagramZoom, 50, 100);
+                ActiveDiagram?.Refresh();
             }
         }
         public void Dispose()
@@ -144,10 +144,10 @@ namespace JEO3.Site.Dashboard
         {
             // Extract the raw execution nodes
             var finalNodes = W.Result.DiagramResultDatabase.GetFinalExecutionNodes();
-            var diagram = DiagramBuilder.CreateDiagramFromQueryTablesFull(finalNodes, W.UI.Appearance.ERDiagramTheme == SqlEditorTheme.Light);
+            var diagram = DiagramBuilder.CreateDiagramFromQueryTablesFull(finalNodes);
 
-            var width = ActiveDiagram2?.Container?.Width ?? 1570;
-            var height = ActiveDiagram2?.Container?.Height ?? 870;
+            var width = ActiveDiagram?.Container?.Width ?? 1570;
+            var height = ActiveDiagram?.Container?.Height ?? 870;
 
             // 2. Build the structural graph model to access Depth and Lineage
             var activeGraph = DiagramBuilder.BuildActiveGraph(W.Result.DiagramResultDatabase.Tracker);
@@ -180,60 +180,25 @@ namespace JEO3.Site.Dashboard
 
             await InvokeAsync(() =>
             {
-                if (ActiveDiagram2 != null)
+                if (ActiveDiagram != null)
                 {
-                    ActiveDiagram2.Links.Clear();
-                    ActiveDiagram2.Nodes.Clear();
+                    ActiveDiagram.Links.Clear();
+                    ActiveDiagram.Nodes.Clear();
 
-                    foreach (var node in diagram.Nodes) ActiveDiagram2.Nodes.Add(node);
-                    foreach (var link in diagram.Links) ActiveDiagram2.Links.Add(link);
+                    foreach (var node in diagram.Nodes) ActiveDiagram.Nodes.Add(node);
+                    foreach (var link in diagram.Links) ActiveDiagram.Links.Add(link);
 
-                    DiagramBuilder.SetViewport(ActiveDiagram2, W.UI.ERDiagram.DiagramZoom, 50, 100);
-                    ActiveDiagram2.Refresh();
+                    DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ERDiagram.DiagramZoom, 50, 100);
+                    ActiveDiagram.Refresh();
                 }
                 else
                 {
-                    ActiveDiagram2 = diagram;
-                    ActiveDiagram2.RegisterComponent<TableNodeModel, ErTableNode>();
-                    DiagramBuilder.SetViewport(ActiveDiagram2, W.UI.ERDiagram.DiagramZoom, 50, 100);
-                    ActiveDiagram2.Refresh();
+                    ActiveDiagram = diagram;
+                    ActiveDiagram.RegisterComponent<TableNodeModel, ErTableNode>();
+                    DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ERDiagram.DiagramZoom, 50, 100);
+                    ActiveDiagram.Refresh();
                 }
             });
-        }
-        #endregion
-
-        #region Themes
-        public async Task ApplySqlTheme()
-        {
-            if (DiagramBackgroundColor != "#DFF2FC" || DiagramStyle != "")
-            {
-                DiagramBackgroundColor = "#DFF2FC";
-                DiagramStyle = "";
-                await InvokeAsync(StateHasChanged);
-            }
-            await Task.CompletedTask;
-        }
-        private async Task ApplyAs400Theme()
-        {
-            if (DiagramBackgroundColor != "black" || DiagramStyle != "")
-            {
-                DiagramBackgroundColor = "black";
-                DiagramStyle = "";
-                await InvokeAsync(StateHasChanged);
-            }
-            await Task.CompletedTask;
-        }
-        private async Task OnThemeChange(SqlEditorTheme sqlEditorTheme)
-        {
-            if (W.UI.Appearance.IsSchemaLoaded && sqlEditorTheme == SqlEditorTheme.AS400)
-            {
-                await ApplyAs400Theme();
-            }
-            else if (sqlEditorTheme == SqlEditorTheme.Light)
-            {
-                await ApplySqlTheme();
-            }
-            W.NotifyMainLayoutStateChanged();
         }
         #endregion
 
@@ -252,8 +217,8 @@ namespace JEO3.Site.Dashboard
         }
         private async Task ExportDiagram()
         {
-            if (ActiveDiagram2 == null) { return; }
-            byte[] fileBytes = VisioDiagramExporter.Export(ActiveDiagram2);
+            if (ActiveDiagram == null) { return; }
+            byte[] fileBytes = VisioDiagramExporter.Export(ActiveDiagram);
 
             // 2. Convert to a Base64 string directly in C# to safely feed into JS 
             // (This protects against SignalR byte-array fragmentation)
@@ -263,8 +228,8 @@ namespace JEO3.Site.Dashboard
         }
         private async Task OnDiagramZoomChanged(double value)
         {
-            if (ActiveDiagram2 == null) { return; }
-            DiagramBuilder.SetViewport(ActiveDiagram2, Math.Abs(value));
+            if (ActiveDiagram == null) { return; }
+            DiagramBuilder.SetViewport(ActiveDiagram, Math.Abs(value));
             await InvokeAsync(StateHasChanged);
         }
         #endregion
@@ -297,7 +262,6 @@ namespace JEO3.Site.Dashboard
         #endregion
 
         #region Settings
-
         private async Task HandleRailItemClick(ToolRailItem item)
         {
             switch (item.Key)
@@ -309,8 +273,8 @@ namespace JEO3.Site.Dashboard
                     await ExportDiagram();
                     break;
                 case "svg":
-                    if (ActiveDiagram2 == null) { return; }
-                    var data = SvgDiagramExporter.Export(ActiveDiagram2);
+                    if (ActiveDiagram == null) { return; }
+                    var data = SvgDiagramExporter.Export(ActiveDiagram);
                     var base64Data = Convert.ToBase64String(data);
                     await JS.InvokeVoidAsync("downloadBase64File", "image/svg+xml", base64Data, "Diagram.svg");
                     break;

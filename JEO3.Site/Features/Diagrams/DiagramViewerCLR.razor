@@ -18,16 +18,18 @@
 			</div>
 			<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
 				<span class="titlebar-text-bold">Scroll to zoom. Click and drag moves to move.</span>
-
-				@*ZOOM 
-				<RadzenSlider @bind-Value=@W.UI.ClrDiagram.DiagramZoom" Change="OnDiagramZoomChanged" TValue="double" Min="@((decimal)0.1)" Max="2" Step=".1" class="fa-mr10" />
-				 *@
-								
-@* 				<RadzenDropDown TValue="SqlEditorTheme"
-								Data="@Enum.GetValues(typeof(SqlEditorTheme))"
-								@bind-Value="@W.UI.Appearance.ClrDiagramTheme"
-								Change="@(args => OnThemeChange((SqlEditorTheme)args))"
-								class="theme-dropdown" /> *@
+@* 
+				<span class="titlebar-zoom-label fa-mr15">ZOOM</span>
+				<div class="titlebar-zoom-pill" style="height:20px">
+					<RadzenSlider @bind-Value="@W.UI.ClrDiagram.DiagramZoom"
+								  Change="OnDiagramZoomChanged"
+								  TValue="double"
+								  Min="@((decimal)0.1)"
+								  Max="6"
+								  Step=".1"
+								  Style="width:75px;"
+								  class="titlebar-zoom-slider" />
+				</div> *@
 
 				<button type="button" class="dashboard-pane-titlebar-right-expand-button toggle-fullscreen-btn"
 						@onclick="TogglePaneExpansionFullScreen">
@@ -109,10 +111,10 @@
 				}
 				<!-- Canvas 3: ActiveDiagram (Jarvis Mode) -->
 				<div class="canvas-inner" @ref="_diagramContainer">
-					@if (ActiveDiagram3 != null)
+					@if (ActiveDiagram != null)
 					{
 						<SilentErrorBoundary>
-							<CascadingValue Value="@ActiveDiagram3">
+							<CascadingValue Value="@ActiveDiagram">
 								<DiagramCanvas Class="cbJarvis">
 									<Widgets>
 										<GridWidget Size="10"

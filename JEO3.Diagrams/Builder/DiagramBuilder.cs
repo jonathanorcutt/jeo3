@@ -41,7 +41,6 @@ namespace JEO3.Diagrams
         #endregion
 
         #region Precursor - Get Execution Nodes
-
         public static List<IQueryTable> GetFinalExecutionNodes(this QueryGenerationResult result)
         {
             var allNodes = result.Tracker.Nodes;
@@ -72,7 +71,6 @@ namespace JEO3.Diagrams
 
             return allNodes.Where(node => activePathNodeIds.Contains(node.Id)).ToList();
         }
-
         /// <summary>
         /// Deconstructs the tracked traversal into a structural layout for the diagram,
         /// ensuring only the actual evaluated execution nodes and paths are materialized.
@@ -150,7 +148,6 @@ namespace JEO3.Diagrams
         #endregion
 
         #region Create Diagram
-
         public static BlazorDiagram CreateDiagramFromQueryTables(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
         {
             try
@@ -159,7 +156,7 @@ namespace JEO3.Diagrams
                 {
                     AllowMultiSelection = true,
                     Virtualization = { Enabled = false },
-                    Zoom = { Enabled = true },
+                    Zoom = { Enabled = true, Maximum = 4.0 },
                     AllowPanning = true,
                     GridSnapToCenter = true,
                     GridSize = 4
@@ -387,7 +384,7 @@ namespace JEO3.Diagrams
                     Zoom = { Enabled = true },
                     AllowPanning = true,
                     GridSnapToCenter = true,
-                    GridSize = 4
+                    GridSize = 4,
                 };
 
                 var diagram = new BlazorDiagram(options);
@@ -577,7 +574,6 @@ namespace JEO3.Diagrams
                 throw;
             }
         }
-
         public static BlazorDiagram CreateDiagramFromCLRGraphTables(IReadOnlyList<GraphQueryTable> queryTables, bool lightTheme = false)
         {
             try
@@ -586,7 +582,7 @@ namespace JEO3.Diagrams
                 {
                     AllowMultiSelection = true,
                     Virtualization = { Enabled = false },
-                    Zoom = { Enabled = true },
+                    Zoom = { Enabled = true, Maximum = 4.0 },
                     AllowPanning = true,
                     GridSnapToCenter = true,
                     GridSize = 4
@@ -798,12 +794,9 @@ namespace JEO3.Diagrams
                 throw;
             }
         }
-
-
         #endregion
 
         #region Apply Zoom / Pan
-
         public static void SetViewport(BlazorDiagram diagram, double? targetZoom = null, double? targetPanX = 200, double? targetPanY = 200)
         {
             // Resolve Zoom State (use target if provided, fallback to current diagram zoom)
@@ -843,11 +836,9 @@ namespace JEO3.Diagrams
                 diagram.SetZoom(finalZoom);
             }
         }
-
         #endregion
 
         #region Apply Layout Shape To Diagram
-
         public static async Task ApplyLayoutShape(BlazorDiagram diagram, BaseLayoutParameters parameters, GraphLayoutShape shape, double width, double height)
         {
 
@@ -897,11 +888,9 @@ namespace JEO3.Diagrams
                     break;
             }
         }
-
         #endregion
 
         #region Algorithms
-
         private static async Task ComputeNodeAlgorithm(ILayoutAlgorithm<NodeModel, Edge<NodeModel>, BidirectionalGraph<NodeModel, Edge<NodeModel>>> algorithm)
         {
             try
@@ -946,11 +935,9 @@ namespace JEO3.Diagrams
 
             await Task.WhenAll(task);
         }
-
         #endregion
 
         #region Apply Grouping
-
         public static void HandleClusterSelection(BlazorDiagram diagram, NodeModel draggedNode)
         {
             if (draggedNode == null || !diagram.Links.Any()) return;
@@ -971,7 +958,6 @@ namespace JEO3.Diagrams
                 }
             });
         }
-
         private static Dictionary<NodeModel, int> GetDescendantDepthsDirectly(NodeModel root, IEnumerable<BaseLinkModel> allLinks)
         {
             var visited = new Dictionary<NodeModel, int>();
@@ -1011,7 +997,6 @@ namespace JEO3.Diagrams
 
             return visited;
         }
-
         #endregion
     }
 }

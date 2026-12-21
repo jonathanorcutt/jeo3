@@ -166,17 +166,6 @@ namespace JEO3.Site.Dashboard
             await queryEditor.SetPosition(new Position() { LineNumber = 7, Column = 80 }, "");
             await queryEditor.Focus();
         }
-        private async Task OnThemeChange(SqlEditorTheme sqlEditorTheme)
-        {
-            if (W.UI.Appearance.IsSchemaLoaded && sqlEditorTheme == SqlEditorTheme.AS400)
-            {
-                await ApplyAs400Theme();
-            }
-            else if (sqlEditorTheme == SqlEditorTheme.Light)
-            {
-                await ApplySqlTheme();
-            }
-        }
 
         // Extra - Unused But Keep For Future Use
         private async Task ChangeTextSize(int? newSize)

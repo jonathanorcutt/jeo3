@@ -13,7 +13,7 @@ namespace JEO3.Charts.Monitoring
 
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.WaitRateChart_Options;
         private ChartIntervalType _interval = ChartIntervalType.Raw;
-        private ChartAggregationType _aggregation = ChartAggregationType.Median;
+        private ChartAggregationType _aggregation = ChartAggregationType.Average;
 
         // Raw Data Lists
         private readonly List<ChartSample> _ioRawData = new(MaxRetention);

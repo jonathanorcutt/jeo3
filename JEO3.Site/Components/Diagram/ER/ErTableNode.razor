@@ -109,8 +109,6 @@
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
 		if (!firstRender) return;
-		var size = await JS.InvokeAsync<ElementSize>("getElementSize", _container);
-		Node.Size = new Blazor.Diagrams.Core.Geometry.Size(Node.Size?.Width ?? (double)110, size.Height);
 	}
 
 	#endregion

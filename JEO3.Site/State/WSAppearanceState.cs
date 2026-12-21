@@ -13,11 +13,6 @@
         public bool IsMonacoThemeSet { get; set; } = false;
         public bool IsShowingPageLoadAsciiArt { get; set; } = true;
         public bool AutoShowExecutionPlan { get; set; } = false;
-        // Themes
-        public SqlEditorTheme ERDiagramTheme { get; set; } = SqlEditorTheme.AS400;
-        public SqlEditorTheme DiagramTheme { get; set; } = SqlEditorTheme.AS400;
-        public SqlEditorTheme ClrDiagramTheme { get; set; } = SqlEditorTheme.AS400;
-        public SqlEditorTheme EditorTheme { get; set; } = SqlEditorTheme.AS400;
         // Internal Sidebars
         public bool IsSidebarExpandedDiagram { get; set; } = true;
         public bool IsSidebarExpandedERDiagram { get; set; } = true;

@@ -115,16 +115,16 @@
 				<a class="monitor-doc-nav-item" href="#monitor-overview">Overview</a>
 				<a class="monitor-doc-nav-item" href="#monitor-top-queries">Top Expensive Queries</a>
 				<a class="monitor-doc-nav-item" href="#monitor-active-requests">Active Requests</a>
+				<a class="monitor-doc-nav-item" href="#monitor-waits">Wait Metrics</a>
+				<a class="monitor-doc-nav-item" href="#monitor-databases">Databases</a>
+				<a class="monitor-doc-nav-item" href="#system-overview">System</a>
+				<a class="monitor-doc-nav-item" href="#system-processes">Processes</a>
 				<a class="monitor-doc-nav-item" href="#monitor-blocking">Blocking</a>
 				<a class="monitor-doc-nav-item" href="#monitor-deadlocks">Deadlocks</a>
-				<a class="monitor-doc-nav-item" href="#monitor-databases">Databases</a>
-				<a class="monitor-doc-nav-item" href="#monitor-waits">Wait Metrics &amp; Samples</a>
 			</nav>
-			<div class="doc-sidebar-heading">SYSTEM</div>
+@* 			<div class="doc-sidebar-heading">SYSTEM</div>
 			<nav class="monitor-doc-nav">
-				<a class="monitor-doc-nav-item" href="#system-overview">Overview</a>
-				<a class="monitor-doc-nav-item" href="#system-processes">Processes</a>
-			</nav>
+			</nav> *@
 			<div class="doc-sidebar-footer">
 				<span class="doc-status-indicator"></span>
 				<span>Live SQL monitoring</span>
@@ -293,6 +293,144 @@
 									</div>
 								</div>
 
+								<!-- SECTION: WAIT METRICS & SAMPLE CHARTS -->
+								<div class="monitor-section-row" id="monitor-waits">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">WAIT &amp; CONTENTION</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">READING THE CHARTS</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Wait Activity Candles:</span> Shows min/max/open/close wait volatility per sample interval.</li>
+													<li><span class="doc-highlight">Contention Profile:</span> Correlates runnable waiting tasks against total wait time to expose thread starvation.</li>
+													<li><span class="doc-highlight">Deadlocks:</span> Tracks victim rollbacks captured from the system health session.</li>
+												</ul>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">QUICK WAIT KEY</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">PAGEIOLATCH:</span> Storage / buffer cache misses.</li>
+													<li><span class="doc-highlight">CXPACKET:</span> Parallel query skew.</li>
+													<li><span class="doc-highlight">LCK_M_*:</span> Row/page/table lock contention.</li>
+													<li><span class="doc-highlight">WRITELOG:</span> Transaction log flush latency.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Other Charts" FullScreen="@_waitMetricsFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledWaitMetrics">
+
+											<div class="monitor-grid-2x2">
+												<TaskRateChart Width="auto" Height="120px" LabelText="WAITING TASKS/SEC" />
+												<TopWaitsChart Width="auto" Height="120px" LabelText="TOP WAIT TYPES (latest sample)" />
+											</div>
+
+											<div class="monitor-grid-2x2">
+												<WaitDistributionChart Width="auto" Height="280px" LabelText="TOP WAITS DISTRIBUTION" />
+												<CorrelationChart Width="auto" Height="280px" LabelText="CONTENTION PROFILE (Tasks vs Wait)" />
+											</div>
+
+											<div class="monitor-grid">
+												<WaitRateStackedAreaChart Width="auto" Height="220px" LabelText="IO/MEM/CPU/WAIT BAR" />
+											</div>
+										</TitlebarContainer>
+									</div>
+								</div>
+
+								<!-- SECTION: DATABASES -->
+								<div class="monitor-section-row" id="monitor-databases">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">DATABASES</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">DATABASE METRICS</div>
+												<p class="doc-text">
+													Live per-database storage, transaction log, and throughput counters polled from SQL Server performance metrics.
+												</p>
+											</div>
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Data / Log Size (KB):</span> Compare allocated database and log file footprints to spot unexpected growth.</li>
+													<li><span class="doc-highlight">Log Used (%):</span> Monitor transaction log saturation to prevent full-log stalls or failed writes.</li>
+													<li><span class="doc-highlight">Transactions / Sec:</span> Track write activity and commit volume across individual databases in real time.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Databases" FullScreen="@_databasesFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledDatabases">
+											<div class="monitor-grid" style="margin-top: 0;">
+												<WmiGrid DisplayNameColumnWidth="175" WmiType="Wmi.WmiDataType.Databases" />
+											</div>
+
+										</TitlebarContainer>
+									</div>
+								</div>
+
+								<!-- SECTION: SYSTEM OVERVIEW -->
+								<div class="monitor-section-row" id="system-overview">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">SYSTEM OVERVIEW</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">RESOURCE UTILIZATION</div>
+												<p class="doc-text">
+													Host-level OS and hardware telemetry displaying current process resource footprints alongside historical CPU trends.
+												</p>
+											</div>
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">Windows Processes — Current:</span> Inspect the 3D distribution of memory, handles, and thread usage across active host processes.</li>
+													<li><span class="doc-highlight">Top 10 Processes — CPU History:</span> Track multi-process CPU spikes over time to isolate OS-level resource contention outside SQL Server.</li>
+													<li><span class="doc-highlight">Correlate Spikes:</span> Compare host CPU surges against SQL wait intervals to distinguish external bottlenecks from query load.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="Resource Consumption" FullScreen="@_systemOverviewFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledSystemOverview">
+											<div class="monitor-grid" style="margin-top: 0;">
+												<WmiCharts />
+											</div>
+										</TitlebarContainer>
+									</div>
+								</div>
+
+								<!-- SECTION: PROCESSES -->
+								<div class="monitor-section-row" id="system-processes">
+									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
+										<div class="monitor-side-card-title">PROCESSES</div>
+										<div class="monitor-side-card-body">
+											<div class="doc-block">
+												<div class="doc-heading">PROCESS UTILIZATION</div>
+												<p class="doc-text">
+													Granular WMI process table detailing memory allocation, thread counts, and handle consumption for active host processes.
+												</p>
+											</div>
+
+											<div class="doc-block">
+												<div class="doc-heading">HOW TO USE</div>
+												<ul class="doc-list">
+													<li><span class="doc-highlight">WorkingSet / PrivateBytes:</span> Identify memory-heavy services competing with the SQL Server buffer pool.</li>
+													<li><span class="doc-highlight">Handles / Threads:</span> Detect handle leaks or thread exhaustion in background services and client apps.</li>
+													<li><span class="doc-highlight">Inline Bars:</span> Scan visual progress indicators to quickly spot outliers consuming disproportionate host resources.</li>
+												</ul>
+											</div>
+										</div>
+									</RadzenCard>
+									<div class="monitor-section-content">
+										<TitlebarContainer Title="System Processes" FullScreen="@_processesFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledProcesses">
+											<div class="wmi-grid-wrapper" style="margin-top: 0;">
+												<WmiGrid DisplayNameColumnWidth="175" WmiType="Wmi.WmiDataType.Processes" />
+											</div>
+										</TitlebarContainer>
+									</div>
+								</div>
+
 								<!-- SECTION: BLOCKING -->
 								<div class="monitor-section-row" id="monitor-blocking">
 									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
@@ -387,143 +525,7 @@
 										</TitlebarContainer>
 									</div>
 								</div>
-								<!-- SECTION: DATABASES -->
-								<div class="monitor-section-row" id="monitor-databases">
-									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
-										<div class="monitor-side-card-title">DATABASES</div>
-										<div class="monitor-side-card-body">
-											<div class="doc-block">
-												<div class="doc-heading">DATABASE METRICS</div>
-												<p class="doc-text">
-													Live per-database storage, transaction log, and throughput counters polled from SQL Server performance metrics.
-												</p>
-											</div>
-											<div class="doc-block">
-												<div class="doc-heading">HOW TO USE</div>
-												<ul class="doc-list">
-													<li><span class="doc-highlight">Data / Log Size (KB):</span> Compare allocated database and log file footprints to spot unexpected growth.</li>
-													<li><span class="doc-highlight">Log Used (%):</span> Monitor transaction log saturation to prevent full-log stalls or failed writes.</li>
-													<li><span class="doc-highlight">Transactions / Sec:</span> Track write activity and commit volume across individual databases in real time.</li>
-												</ul>
-											</div>
-										</div>
-									</RadzenCard>
-									<div class="monitor-section-content">
-										<TitlebarContainer Title="Databases" FullScreen="@_databasesFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledDatabases">
-											<div class="monitor-grid" style="margin-top: 0;">
-												<WmiGrid DisplayNameColumnWidth="175" WmiType="Wmi.WmiDataType.Databases" />
-											</div>
 
-										</TitlebarContainer>
-									</div>
-								</div>
-
-								<!-- SECTION: WAIT METRICS & SAMPLE CHARTS -->
-								<div class="monitor-section-row" id="monitor-waits">
-									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
-										<div class="monitor-side-card-title">WAIT &amp; CONTENTION</div>
-										<div class="monitor-side-card-body">
-											<div class="doc-block">
-												<div class="doc-heading">READING THE CHARTS</div>
-												<ul class="doc-list">
-													<li><span class="doc-highlight">Wait Activity Candles:</span> Shows min/max/open/close wait volatility per sample interval.</li>
-													<li><span class="doc-highlight">Contention Profile:</span> Correlates runnable waiting tasks against total wait time to expose thread starvation.</li>
-													<li><span class="doc-highlight">Deadlocks:</span> Tracks victim rollbacks captured from the system health session.</li>
-												</ul>
-											</div>
-
-											<div class="doc-block">
-												<div class="doc-heading">QUICK WAIT KEY</div>
-												<ul class="doc-list">
-													<li><span class="doc-highlight">PAGEIOLATCH:</span> Storage / buffer cache misses.</li>
-													<li><span class="doc-highlight">CXPACKET:</span> Parallel query skew.</li>
-													<li><span class="doc-highlight">LCK_M_*:</span> Row/page/table lock contention.</li>
-													<li><span class="doc-highlight">WRITELOG:</span> Transaction log flush latency.</li>
-												</ul>
-											</div>
-										</div>
-									</RadzenCard>
-
-									<div class="monitor-section-content">
-										<TitlebarContainer Title="Other Charts" FullScreen="@_waitMetricsFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledWaitMetrics">
-
-											<div class="monitor-grid-2x2">
-												<TaskRateChart Width="auto" Height="120px" LabelText="WAITING TASKS/SEC" />
-												<TopWaitsChart Width="auto" Height="120px" LabelText="TOP WAIT TYPES (latest sample)" />
-											</div>
-
-											<div class="monitor-grid-2x2">
-												<WaitDistributionChart Width="auto" Height="280px" LabelText="TOP WAITS DISTRIBUTION" />
-												<CorrelationChart Width="auto" Height="280px" LabelText="CONTENTION PROFILE (Tasks vs Wait)" />
-											</div>
-
-											<div class="monitor-grid">
-												<WaitRateStackedAreaChart Width="auto" Height="220px" LabelText="IO/MEM/CPU/WAIT BAR" />
-											</div>
-										</TitlebarContainer>
-									</div>
-								</div>
-
-								<!-- SECTION: SYSTEM OVERVIEW -->
-								<div class="monitor-section-row" id="system-overview">
-									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
-										<div class="monitor-side-card-title">SYSTEM OVERVIEW</div>
-										<div class="monitor-side-card-body">
-											<div class="doc-block">
-												<div class="doc-heading">RESOURCE UTILIZATION</div>
-												<p class="doc-text">
-													Host-level OS and hardware telemetry displaying current process resource footprints alongside historical CPU trends.
-												</p>
-											</div>
-											<div class="doc-block">
-												<div class="doc-heading">HOW TO USE</div>
-												<ul class="doc-list">
-													<li><span class="doc-highlight">Windows Processes — Current:</span> Inspect the 3D distribution of memory, handles, and thread usage across active host processes.</li>
-													<li><span class="doc-highlight">Top 10 Processes — CPU History:</span> Track multi-process CPU spikes over time to isolate OS-level resource contention outside SQL Server.</li>
-													<li><span class="doc-highlight">Correlate Spikes:</span> Compare host CPU surges against SQL wait intervals to distinguish external bottlenecks from query load.</li>
-												</ul>
-											</div>
-										</div>
-									</RadzenCard>
-									<div class="monitor-section-content">
-										<TitlebarContainer Title="Resource Consumption" FullScreen="@_systemOverviewFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledSystemOverview">
-											<div class="monitor-grid" style="margin-top: 0;">
-												<WmiCharts />
-											</div>
-										</TitlebarContainer>
-									</div>
-								</div>
-
-								<!-- SECTION: PROCESSES -->
-								<div class="monitor-section-row" id="system-processes">
-									<RadzenCard Variant="Variant.Outlined" class="monitor-side-card">
-										<div class="monitor-side-card-title">PROCESSES</div>
-										<div class="monitor-side-card-body">
-											<div class="doc-block">
-												<div class="doc-heading">PROCESS UTILIZATION</div>
-												<p class="doc-text">
-													Granular WMI process table detailing memory allocation, thread counts, and handle consumption for active host processes.
-												</p>
-											</div>
-
-											<div class="doc-block">
-												<div class="doc-heading">HOW TO USE</div>
-												<ul class="doc-list">
-													<li><span class="doc-highlight">WorkingSet / PrivateBytes:</span> Identify memory-heavy services competing with the SQL Server buffer pool.</li>
-													<li><span class="doc-highlight">Handles / Threads:</span> Detect handle leaks or thread exhaustion in background services and client apps.</li>
-													<li><span class="doc-highlight">Inline Bars:</span> Scan visual progress indicators to quickly spot outliers consuming disproportionate host resources.</li>
-												</ul>
-											</div>
-										</div>
-									</RadzenCard>
-									<div class="monitor-section-content">
-										<TitlebarContainer Title="System Processes" FullScreen="@_processesFullScreen" Height="720px" OnToggleFullscreen="FullScreenToggledProcesses">
-											<div class="wmi-grid-wrapper" style="margin-top: 0;">
-												<WmiGrid DisplayNameColumnWidth="175" WmiType="Wmi.WmiDataType.Processes" />
-											</div>
-										</TitlebarContainer>
-									</div>
-								</div>
 							</CascadingValue>
 						</div>
 					</div>
@@ -537,13 +539,11 @@
 	private async Task ShowExecutionPlanDialog(ExecutionPlanRow row)
 	{
 		await DialogService.OpenAsync("Query Execution Plan Diagnostics", ds =>
-			@< div class="modal-plan-override">
+			@<div class="modal-plan-override">
 				<ExecutionPlanDisplay RawPlanXml="@row.FullBatchPlanXml" />
 
-			</ div >
-
+			</div>
 ,
-
 	new DialogOptions()
 	{
 		CloseDialogOnOverlayClick = true,

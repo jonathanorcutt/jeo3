@@ -73,7 +73,7 @@ namespace JEO3.Site.Dashboard
         {
             if (ActiveDiagram == null && W.Result.DiagramResultJarvis != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                var dmg = DiagramBuilder.CreateDiagramFromQueryTables(W.Result.DiagramResultJarvis.Tracker.Nodes, W.UI.Appearance.DiagramTheme == SqlEditorTheme.Light);
+                var dmg = DiagramBuilder.CreateDiagramFromQueryTables(W.Result.DiagramResultJarvis.Tracker.Nodes);
                 ActiveDiagram = dmg;
                 ActiveDiagram?.RegisterComponent<TableNodeModel, NodeTableNode>();
                 DiagramBuilder.SetViewport(ActiveDiagram, W.UI.Diagram.DiagramZoom, 100, 75);
@@ -158,7 +158,7 @@ namespace JEO3.Site.Dashboard
         private async Task ProcessJarvisDiagram(CancellationToken token)
         {
             var finalNodes = GetFinalExecutionNodes(W.Result.DiagramResultJarvis);
-            var diagram = DiagramBuilder.CreateDiagramFromQueryTables(finalNodes, W.UI.Appearance.DiagramTheme == SqlEditorTheme.Light);
+            var diagram = DiagramBuilder.CreateDiagramFromQueryTables(finalNodes);
 
             var size = await JS.InvokeAsync<ElementSize>("getElementSize", _diagramContainer);
             var width = ActiveDiagram?.Container?.Width ?? 800; // size.Width;
@@ -204,41 +204,6 @@ namespace JEO3.Site.Dashboard
                     ActiveDiagram.Refresh();
                 }
             });
-        }
-        #endregion
-
-        #region Themes
-        public async Task ApplySqlTheme()
-        {
-            if (DiagramBackgroundColor != "#DFF2FC" || DiagramStyle != "")
-            {
-                DiagramBackgroundColor = "#DFF2FC";
-                DiagramStyle = "";
-                await InvokeAsync(StateHasChanged);
-            }
-            await Task.CompletedTask;
-        }
-        private async Task ApplyAs400Theme()
-        {
-            if (DiagramBackgroundColor != "black" || DiagramStyle != "")
-            {
-                DiagramBackgroundColor = "black";
-                DiagramStyle = "";
-                await InvokeAsync(StateHasChanged);
-            }
-            await Task.CompletedTask;
-        }
-        private async Task OnThemeChange(SqlEditorTheme sqlEditorTheme)
-        {
-            if (W.UI.Appearance.IsSchemaLoaded && sqlEditorTheme == SqlEditorTheme.AS400)
-            {
-                await ApplyAs400Theme();
-            }
-            else if (sqlEditorTheme == SqlEditorTheme.Light)
-            {
-                await ApplySqlTheme();
-            }
-            W.NotifyMainLayoutStateChanged();
         }
         #endregion
 
