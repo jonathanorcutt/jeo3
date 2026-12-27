@@ -80,7 +80,6 @@ namespace JEO3.Logging
                 if (codeException != null)
                 {
                     // Revisit Later - When Free Time To Implement
-
                     Trace.WriteLine($"Exception: {codeException.ClassFullName} - {codeException.Method} - {codeException.AttemptedMethod}: {codeException.Message}");
 
                     await CodeException.InsertAsync(codeException, _connectionString);
@@ -91,7 +90,6 @@ namespace JEO3.Logging
                 Trace.WriteLine(Constants.GenericExceptionPrefix + exMisc);
             }
         }
-
         #endregion
 
         #region Load

@@ -36,7 +36,6 @@ namespace JEO3.Site
                     options.StreamBufferCapacity = 50;
                     options.MaximumReceiveMessageSize = 2140000000;
                     options.EnableDetailedErrors = true;
-                    //options.ClientTimeoutInterval = new TimeSpan(0, 1, 0);
                 })
                .AddCircuitOptions(options =>
                {
@@ -58,7 +57,7 @@ namespace JEO3.Site
             builder.Services.AddScoped<ISchemaCacheService, SchemaCacheService>();
             builder.Services.AddHybridCache(options =>
             {
-                options.MaximumPayloadBytes = 1024 * 1024 * 300; // 300MB headroom for complex metadata cross-references
+                options.MaximumPayloadBytes = 1024 * 1024 * 1000; // Headroom for complex metadata cross-references
                 options.DefaultEntryOptions = new HybridCacheEntryOptions
                 {
                     Expiration = TimeSpan.FromHours(4),
@@ -89,12 +88,14 @@ namespace JEO3.Site
             });
 
             // Register typed HttpClient pointing to JEO3.Api
+            const string apiKeyName = "JEO3_API_KEY";
+            const string apiHeaderName = "X-JEO3-Api-Key";
             var baseUrl = builder.Configuration.GetSection(MonitorSettings.MonitoringSectionName)[MonitorSettings.ApiBaseUrlName];
-            var apiKey = builder.Configuration["JEO3_API_KEY"];
+            var apiKey = builder.Configuration[apiKeyName];
 
             if (string.IsNullOrWhiteSpace(apiKey))
             {
-                throw new InvalidOperationException("JEO3_API_KEY must be configured.");
+                throw new InvalidOperationException($"{apiKeyName} must be configured.");
             }
 
             builder.Services.AddHttpClient<IMonitorApiClient, MonitorApiClient>(
@@ -105,7 +106,7 @@ namespace JEO3.Site
                         : EnvironmentResolver.ResolveEnvironment(builder.Configuration);
 
                     client.BaseAddress = new Uri(baseUrl);
-                    client.DefaultRequestHeaders.Add("X-JEO3-Api-Key", apiKey);
+                    client.DefaultRequestHeaders.Add(apiHeaderName, apiKey);
                 });
 
             try
@@ -125,7 +126,6 @@ namespace JEO3.Site
                 }
 
                 app.RegisterExceptionHandling(connStr);
-                app.RegisterPersonalStuff();
 
                 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
                 app.UseAntiforgery();
@@ -137,13 +137,11 @@ namespace JEO3.Site
                 // Kick off the monitor poller after a delay
                 _ = Task.Run(async () =>
                 {
-                    Trace.WriteLine($"PROGRAM.CS WAITING... {DateTime.Now.ToShortTimeString()}");
                     await Task.Delay(20000); // second warm-up
                     using var scope = app.Services.CreateScope();
                     var data = scope.ServiceProvider.GetRequiredService<IMonitorChartDataService>();
-                    Trace.WriteLine($"PROGRAM.CS - MonitorChartDataService.EnsureStartedAsync()... {DateTime.Now.ToShortTimeString()}");
                     await data.EnsureStartedAsync();
-                    Trace.WriteLine($"PROGRAM.CS - MonitorChartDataService.EnsureStartedAsync DONE!... {DateTime.Now.ToShortTimeString()}");
+                    Trace.WriteLine($"MonitorChartDataService Initialized...");
                 });
 
                 app.Run();

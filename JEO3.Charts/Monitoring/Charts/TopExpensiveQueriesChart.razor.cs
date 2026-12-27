@@ -19,7 +19,7 @@ namespace JEO3.Charts.Monitoring
 
             if (initial.TopExpensiveQueries != null)
             {
-                UpdateChartData(initial.TopExpensiveQueries);
+                await UpdateChartData(initial.TopExpensiveQueries);
                 await SafeUpdateChartAsync();
             }
         }
@@ -32,12 +32,12 @@ namespace JEO3.Charts.Monitoring
 
             if (delta.TopExpensiveQueries != null && delta.TopExpensiveQueries.Count > 0)
             {
-                UpdateChartData(delta.TopExpensiveQueries);
+                await UpdateChartData(delta.TopExpensiveQueries);
                 await SafeUpdateChartAsync();
             }
         }
 
-        private void UpdateChartData(IEnumerable<ITopExpensiveQueryRow> topExpensiveQueries)
+        private async Task UpdateChartData(IEnumerable<ITopExpensiveQueryRow> topExpensiveQueries)
         {
             try
             {
@@ -57,7 +57,7 @@ namespace JEO3.Charts.Monitoring
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
         #endregion

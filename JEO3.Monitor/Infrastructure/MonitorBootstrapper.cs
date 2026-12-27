@@ -1,4 +1,3 @@
-using JEO3.Monitor.Models;
 using JEO3.Monitor.Services.API;
 using Microsoft.Extensions.Options;
 

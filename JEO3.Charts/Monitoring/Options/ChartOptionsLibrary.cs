@@ -52,7 +52,7 @@ namespace JEO3.Charts.Monitoring
                 },
                 Legend = new Legend
                 {
-                    Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "Wait (ms/sec)" },
+                    Data = new List<string> { "I/O Load", "Memory (MB)", "CPU %", "Wait (ms/sec)", "Deadlocks" },
                     Orient = Orient.Horizontal,
                     Top = new NumberOrString("0%"),
                     ItemGap = 15,
@@ -103,6 +103,13 @@ namespace JEO3.Charts.Monitoring
                                 Margin = 4
                             },
                             SplitLine = new SplitLine { LineStyle = new LineStyle { Color = new Color(theme.GridLineColor) } }
+                        },
+                        new YAxis
+                        {
+                            Type = AxisType.Value,
+                            Min = 0,
+                            Max = 50,
+                            Show = false
                         }
                     },
 
@@ -140,17 +147,46 @@ namespace JEO3.Charts.Monitoring
                         new LineSeries
                         {
                             Name = "Wait (ms/sec)", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
-                            AreaStyle = new AreaStyle { Opacity = 0.3 },
+                            AreaStyle = new AreaStyle { Opacity = 0.15 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
-                            SymbolSize = new NumberArrayOrFunction(2.7),
+                            LineStyle = new LineStyle(){ Width = 1.75 },
+                            SymbolSize = new NumberArrayOrFunction(2),
                             MarkLine = new MarkLine
                             {
                                 Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                                 LineStyle = new LineStyle { Color = new Color(ColorHex.CherryRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
                                 Label = new Label { Show = true, Color = ColorHex.PureWhite, Offset = [0, 10], FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
                             }
+                        },
+                    new ScatterSeries
+                    {
+                        Name = "Deadlocks",
+                        YAxisIndex = 4,
+                        Z = 10,
+                        SymbolSize = new NumberArrayOrFunction(
+                            new JavascriptFunction(@"function (value, params) {
+                                var v = Array.isArray(value) ? value : (params && Array.isArray(params.value) ? params.value : []);
+                                var count = v.length > 2 ? v[2] : (v.length > 1 ? v[1] : 0);
+                                if (!count || count <= 0) return 0;
+                                return Math.max(18, Math.min(90, 20 + Math.sqrt(count) * 8));
+                            }")
+                        ),                        
+                        Label = new Label
+                        {
+                            Show = true,
+                            Color = ColorHex.PureWhite,
+                            FontSize = 12,
+                            FontWeight = FontWeight.Bold,
+                            Formatter = new JavascriptFunction("function (params) { return params.value[2]; }")
+                        },
+                        ItemStyle = new ItemStyle
+                        {
+                            Color = new Color(ColorHex.BurntOrange),
+                            Opacity = 0.7,
+                            BorderColor0 = new Color(ColorHex.NeonOrange),
                         }
                     }
+                }
             };
         }
         #endregion

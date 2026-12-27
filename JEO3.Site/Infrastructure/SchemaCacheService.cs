@@ -33,7 +33,7 @@ namespace JEO3.Site.Infrastructure
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
                 throw;
             }
         }

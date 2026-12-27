@@ -112,7 +112,7 @@ namespace JEO3.Wmi
                 }
                 catch (Exception ex)
                 {
-                    ExceptionUtility.LogException(ex);
+                    await ExceptionUtility.LogExceptionAsync(ex);
                     logger.LogError(ex, "WMI monitor polling failed.");
                 }
 

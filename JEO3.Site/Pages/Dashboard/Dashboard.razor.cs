@@ -81,7 +81,7 @@ namespace JEO3.Site.Dashboard
         private const string _defaultConnectionStringName = "adventureworks"; // enterprisetorture, adventureworks, sportsdb, graphtorture, graphintelligence, monitor, wwi
 
         // Context Menu
-        private string _codeGenSql = string.Empty;
+        private string _codeGenSql = "Click Run";
         private bool _codeGenUseAscii = true;
 
         #endregion

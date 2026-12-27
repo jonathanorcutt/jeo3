@@ -1,7 +1,7 @@
 @using JEO3.Charts
 @using JEO3.Charts.Monitoring
 @using JEO3.Charts.Wmi
-@using JEO3.Monitor.Models
+@using JEO3.Monitor
 @using JEO3.Site.Dashboard
 
 @namespace JEO3.Site.Components.ECharts
@@ -79,14 +79,6 @@
 								  class="button-blocking" />
 				</div>
 				<div class="monitor-header-options">
-					@if (W.Observation.Traffic.IsRunning)
-					{
-						<RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
-							<RadzenLabel Text="@W.Observation.Traffic.CurrentTable" />
-							<RadzenLabel Text="@W.Observation.Traffic.PercentCompleted" />
-						</RadzenStack>
-					}
-
 					<RadzenDropDown @bind-Value="@_selectedTheme"
 									Data="@Enum.GetValues(typeof(ChartThemeType))"
 									Change="@OnThemeChanged"

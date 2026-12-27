@@ -17,7 +17,7 @@ namespace JEO3.Charts.Monitoring
         {
             if (IsDisposed || initial == null || initial.History == null) return;
 
-            UpdatePieChart();
+            await UpdatePieChart();
             await SafeUpdateChartAsync();
         }
         #endregion
@@ -29,11 +29,11 @@ namespace JEO3.Charts.Monitoring
 
             if (delta.History != null && delta.History.Count > 0)
             {
-                UpdatePieChart();
+                await UpdatePieChart();
                 await SafeUpdateChartAsync();
             }
         }
-        private void UpdatePieChart()
+        private async Task UpdatePieChart()
         {
             try
             {
@@ -53,7 +53,7 @@ namespace JEO3.Charts.Monitoring
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
         #endregion

@@ -66,7 +66,7 @@ namespace JEO3.Charts.Monitoring
                         if (delta != null) ApplyCore(delta.ServerTimeUtc, delta.Status, delta.LastError, delta.History, delta.PerformanceHistory, delta.RecentDeadlocks, delta.ActiveRequests, delta.BlockingChain, delta.TopExpensiveQueries);
                     }
                     catch (OperationCanceledException) { throw; }
-                    catch (Exception ex) { ExceptionUtility.LogException(ex); }
+                    catch (Exception ex) { await ExceptionUtility.LogExceptionAsync(ex); }
                 }
             }
             catch (OperationCanceledException) { }

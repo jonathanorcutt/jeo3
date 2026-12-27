@@ -1,5 +1,3 @@
-using JEO3.Monitor.Models;
-
 namespace JEO3.Monitor
 {
     /// <summary>Owns the two rolling sample buffers and their capacity trimming. Not thread-safe; callers serialize access.</summary>

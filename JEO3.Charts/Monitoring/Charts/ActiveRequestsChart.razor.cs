@@ -19,7 +19,7 @@ namespace JEO3.Charts.Monitoring
 
             if (initial.ActiveRequests != null)
             {
-                UpdateChartData(initial.ActiveRequests);
+                await UpdateChartData(initial.ActiveRequests);
                 await SafeUpdateChartAsync();
             }
         }
@@ -32,11 +32,11 @@ namespace JEO3.Charts.Monitoring
 
             if (delta.ActiveRequests != null && delta.ActiveRequests.Count > 0)
             {
-                UpdateChartData(delta.ActiveRequests);
+                await UpdateChartData(delta.ActiveRequests);
                 await SafeUpdateChartAsync();
             }
         }
-        private void UpdateChartData(IEnumerable<IActiveRequestRow> activeRequests)
+        private async Task UpdateChartData(IEnumerable<IActiveRequestRow> activeRequests)
         {
             try
             {
@@ -56,7 +56,7 @@ namespace JEO3.Charts.Monitoring
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
         #endregion

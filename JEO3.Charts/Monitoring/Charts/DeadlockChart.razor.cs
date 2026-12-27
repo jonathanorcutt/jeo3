@@ -17,7 +17,7 @@ namespace JEO3.Charts.Monitoring
         {
             if (IsDisposed || initial == null || initial.RecentDeadlocks == null) return;
 
-            UpdateChartData();
+            await UpdateChartData();
             await base.SafeUpdateChartAsync();
         }
         #endregion
@@ -29,11 +29,11 @@ namespace JEO3.Charts.Monitoring
 
             if (delta.RecentDeadlocks != null && delta.RecentDeadlocks.Count > 0)
             {
-                UpdateChartData();
+                await UpdateChartData();
                 await base.SafeUpdateChartAsync();
             }
         }
-        private void UpdateChartData()
+        private async Task UpdateChartData()
         {
             try
             {
@@ -55,7 +55,7 @@ namespace JEO3.Charts.Monitoring
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
         #endregion

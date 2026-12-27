@@ -157,7 +157,27 @@
             if (Item is IDatabase) return "Time_Series_Data_Sets";
             if (Item is ISchema) return "Workflow";
             if (Item is ITable) return "Azure_Support_Center_Blue";
-            if (Item is IColumn) return "Business_Process_Tracking";
+            if (Item is IColumn) 
+            {
+                IColumn item = Item as IColumn;
+                if (item?.IsPrimaryKey == true)
+                {
+                    return "Subscriptions";
+                }
+                else if (item?.IsForeignKey == true)
+                {
+                    return "API_Connections";
+                }
+                else if (item?.IsComputed == true)
+                {
+                    return "Subnet";
+                }
+                else if (item?.IsIndexed == true)
+                {
+                    return "Search";
+                }
+                return "Business_Process_Tracking";
+            }
             if (Item is IStatistic) return "Azure_Workbooks";
             if (Item is IIndex) return "Identity_Secure_Score";
             if (Item is IExtendedProperty) return "Azure_Blockchain_Service";
@@ -167,7 +187,7 @@
             if (Item is IFunction) return "Service_Fabric_Clusters";
             if (Item is IProcedure) return "Defender_Programable_Board";
             if (Item is IUserDefinedType) return "Load_Test";
-            if (Item is IForeignKey) return "Subscriptions";
+            if (Item is IForeignKey) return "API_Connections";
             return "";
         }
     }

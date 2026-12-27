@@ -75,7 +75,7 @@ namespace JEO3.Site.Services
             {
                 try { await _loopTask.ConfigureAwait(false); }
                 catch (OperationCanceledException) { }
-                catch (Exception ex) { ExceptionUtility.LogException(ex); }
+                catch (Exception ex) { await ExceptionUtility.LogExceptionAsync(ex); }
             }
             _cts.Dispose();
             _cts = null;

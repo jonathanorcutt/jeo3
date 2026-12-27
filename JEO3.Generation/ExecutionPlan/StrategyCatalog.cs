@@ -51,6 +51,10 @@ namespace JEO3.Generation.ExecutionPlan
                                             current.Direction == TraversalDirection.Down
                                         );
                                         totalPathPenalty += evaluation.WeightPenalty;
+                                        if (!string.Equals(current.Table.SchemaName, current.Parent?.Table.SchemaName, StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            totalPathPenalty += 1; // Tie-breaker favoring paths that stay within the same schema
+                                        }
                                         current = current.Parent;
                                     }
                                     return (Node: node, Depth: node.Depth, PathPenalty: totalPathPenalty);

@@ -1,7 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 using JEO3.Contracts;
 
-namespace JEO3.Monitor.Models;
+namespace JEO3.Monitor;
 
 public sealed class PerformanceMetricRow : IPerformanceMetricRow
 {

@@ -241,10 +241,10 @@ namespace JEO3.Api.Endpoints
         internal static void RegisterExceptionHandling(this WebApplication app, string connString)
         {
             ExceptionUtility.Register(connString);
-            AppDomain.CurrentDomain.FirstChanceException += new EventHandler<FirstChanceExceptionEventArgs>((o, e) =>
-            {
-                ExceptionUtility.LogException(e.Exception);
-            });
+            //AppDomain.CurrentDomain.FirstChanceException += new EventHandler<FirstChanceExceptionEventArgs>((o, e) =>
+            //{
+            //    ExceptionUtility.LogException(e.Exception);
+            //});
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler((o, e) =>
             {
                 ExceptionUtility.LogException((Exception)e.ExceptionObject);

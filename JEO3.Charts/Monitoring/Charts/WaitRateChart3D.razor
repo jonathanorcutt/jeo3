@@ -80,7 +80,7 @@
 			}
 			catch (Exception ex)
 			{
-				ExceptionUtility.LogException(ex);
+				await ExceptionUtility.LogExceptionAsync(ex);
 				return;
 			}
 		}
@@ -214,7 +214,7 @@
 		catch (ObjectDisposedException) { }
 		catch (Exception ex)
 		{
-			ExceptionUtility.LogException(ex);
+			await ExceptionUtility.LogExceptionAsync(ex);
 		}
 	}
 
@@ -238,7 +238,7 @@
 		catch (ObjectDisposedException) { }
 		catch (Exception ex)
 		{
-			ExceptionUtility.LogException(ex);
+			await ExceptionUtility.LogExceptionAsync(ex);
 		}
 
 		_module = null;

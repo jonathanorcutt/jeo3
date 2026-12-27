@@ -25,32 +25,15 @@ namespace JEO3.Site.Extensions
             }
             return connectionSettingsList;
         }
-        internal static void RegisterPersonalStuff(this WebApplication app)
-        {
-            // TIMELAPSE PROJECT
-            app.MapGet("/videos/video.webm", (string filename) =>
-            {
-                var path = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "assets", filename);
-                return Results.File(path, "video/webm");
-            }).AllowAnonymous();
-
-            // TIMELAPSE PROJECT
-            app.MapGet("/videos/matrix.webm", (string filename) =>
-            {
-                var path = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "assets", filename);
-                return Results.File(path, "video/webm");
-            }).AllowAnonymous();
-        }
         internal static void RegisterExceptionHandling(this WebApplication app, string connString)
         {
             ExceptionUtility.Register(connString);
-            AppDomain.CurrentDomain.FirstChanceException += new EventHandler<FirstChanceExceptionEventArgs>((o, e) =>
-            {
-                ExceptionUtility.LogException(e.Exception);
-            });
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler((o, e) =>
             {
-                ExceptionUtility.LogException((Exception)e.ExceptionObject);
+                if (typeof(Exception).IsAssignableFrom(e?.ExceptionObject?.GetType()))
+                {
+                    ExceptionUtility.LogException((Exception)e.ExceptionObject);
+                }
             });
         }
     }

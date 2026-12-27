@@ -5,7 +5,6 @@ using JEO3.Generation;
 using JEO3.Generation.Models;
 using JEO3.Logging;
 using JEO3.Monitor;
-using JEO3.Monitor.Models;
 using JEO3.Providers;
 using JEO3.Providers.Extensions;
 using JEO3.Site.Dashboard;
@@ -104,7 +103,7 @@ namespace JEO3.Site.Components.ECharts
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
 
@@ -148,7 +147,7 @@ namespace JEO3.Site.Components.ECharts
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
         private Task StartProcedureAsync(string procedure)
@@ -220,7 +219,7 @@ namespace JEO3.Site.Components.ECharts
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
             finally
             {
@@ -332,7 +331,7 @@ namespace JEO3.Site.Components.ECharts
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
             finally
             {
@@ -409,7 +408,7 @@ namespace JEO3.Site.Components.ECharts
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
                 return null;
             }
         }

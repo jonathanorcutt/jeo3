@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Microsoft.VisualBasic;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-
-namespace JEO3.Monitor.Services
+﻿namespace JEO3.Monitor.Services
 {
     public class SqlScaffoldingTestQueries
     {

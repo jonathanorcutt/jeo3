@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using JEO3.Monitor.Models;
 
 namespace JEO3.Monitor
 {

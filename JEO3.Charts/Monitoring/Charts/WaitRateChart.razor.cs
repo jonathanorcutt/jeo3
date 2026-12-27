@@ -20,12 +20,14 @@ namespace JEO3.Charts.Monitoring
         private readonly List<ChartSample> _memoryRawData = new(MaxRetention);
         private readonly List<ChartSample> _cpuRawData = new(MaxRetention);
         private readonly List<ChartSample> _waitRawData = new(MaxRetention);
+        private readonly List<ChartSample> _deadlockRawData = new(MaxRetention);
 
         // Aggregated / Display Data Lists
         private readonly List<object> _ioData = new(MaxRetention);
         private readonly List<object> _memoryData = new(MaxRetention);
         private readonly List<object> _cpuData = new(MaxRetention);
         private readonly List<object> _waitData = new(MaxRetention);
+        private readonly List<object> _deadlockData = new(MaxRetention);
 
         #endregion
 
@@ -62,8 +64,14 @@ namespace JEO3.Charts.Monitoring
                 }
             }
 
+            // Process Deadlocks
+            if (initial.RecentDeadlocks != null && initial.RecentDeadlocks.Count > 0)
+            {
+                await AddDeadlocks(initial.RecentDeadlocks);
+            }
+
             RebuildDisplayData();
-            UpdateSeriesData();
+            await UpdateSeriesData();
             await SafeUpdateChartAsync();
         }
         #endregion
@@ -95,10 +103,16 @@ namespace JEO3.Charts.Monitoring
                 hasUpdates = true;
             }
 
+            // Process Deadlocks
+            if (delta.RecentDeadlocks != null && delta.RecentDeadlocks.Count > 0)
+            {
+                hasUpdates = await AddDeadlocks(delta.RecentDeadlocks);
+            }
+
             if (hasUpdates)
             {
                 RebuildDisplayData();
-                UpdateSeriesData();
+                await UpdateSeriesData();
                 await SafeUpdateChartAsync();
             }
         }
@@ -121,23 +135,53 @@ namespace JEO3.Charts.Monitoring
             if (_memoryRawData.Count > MaxRetention) _memoryRawData.RemoveAt(0);
             if (_cpuRawData.Count > MaxRetention) _cpuRawData.RemoveAt(0);
         }
-        private void UpdateSeriesData()
+        private Task<bool> AddDeadlocks(IReadOnlyList<IDeadlockEvent> recentDeadlocks)
+        {
+            if (recentDeadlocks == null || recentDeadlocks.Count == 0)
+                return Task.FromResult(false);
+
+            var grouped = recentDeadlocks
+                .OrderBy(h => h.Timestamp)
+                .GroupBy(v => new DateTime(v.Timestamp.Year, v.Timestamp.Month, v.Timestamp.Day, v.Timestamp.Hour, v.Timestamp.Minute, 0, v.Timestamp.Kind))
+                .Select(v => new { Timestamp = v.Key, Count = v.Count() });
+
+            foreach (var sample in grouped)
+            {
+                int existingIndex = _deadlockRawData.FindIndex(v => v.Timestamp == sample.Timestamp);
+                if (existingIndex >= 0)
+                {
+                    var existing = _deadlockRawData[existingIndex];
+                    _deadlockRawData[existingIndex] = new ChartSample(existing.Timestamp, existing.Value + sample.Count);
+                }
+                else
+                {
+                    _deadlockRawData.Add(new ChartSample(sample.Timestamp, sample.Count));
+                }
+
+                if (_deadlockRawData.Count > MaxRetention)
+                    _deadlockRawData.RemoveAt(0);
+            }
+
+            return Task.FromResult(true);
+        }
+        private async Task UpdateSeriesData()
         {
             if (IsDisposed) return;
 
             try
             {
-                if (Options.Series != null && Options.Series.Count >= 4)
+                if (Options.Series != null && Options.Series.Count >= 5)
                 {
                     ((LineSeries)Options.Series[0]).Data = _ioData.ToArray();
                     ((LineSeries)Options.Series[1]).Data = _memoryData.ToArray();
                     ((LineSeries)Options.Series[2]).Data = _cpuData.ToArray();
                     ((LineSeries)Options.Series[3]).Data = _waitData.ToArray();
+                    ((ScatterSeries)Options.Series[4]).Data = _deadlockData.ToArray();
                 }
             }
             catch (Exception ex)
             {
-                ExceptionUtility.LogException(ex);
+                await ExceptionUtility.LogExceptionAsync(ex);
             }
         }
         private void RebuildDisplayData()
@@ -146,6 +190,7 @@ namespace JEO3.Charts.Monitoring
             PopulateDisplayData(_memoryRawData, _memoryData, 1);
             PopulateDisplayData(_cpuRawData, _cpuData, 1);
             PopulateDisplayData(_waitRawData, _waitData, 0);
+            PopulateDisplayData(_deadlockRawData, _deadlockData, 0);
         }
         private void PopulateDisplayData(List<ChartSample> raw, List<object> display, int decimals)
         {
@@ -161,6 +206,27 @@ namespace JEO3.Charts.Monitoring
 
                 var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
                 display.Add(new object[] { timeStr, Math.Round(sample.Value, decimals) });
+            }
+        }
+
+        private void ResetData()
+        {
+            try
+            {
+                _ioRawData.Clear();
+                _memoryRawData.Clear();
+                _cpuRawData.Clear();
+                _waitRawData.Clear();
+                _deadlockRawData.Clear();
+                _ioData.Clear();
+                _memoryData.Clear();
+                _waitData.Clear();
+                _deadlockData.Clear();
+
+                RebuildDisplayData();
+            }
+            catch (Exception ex)
+            {
             }
         }
 
@@ -188,7 +254,7 @@ namespace JEO3.Charts.Monitoring
 
             _interval = interval;
             RebuildDisplayData();
-            UpdateSeriesData();
+            await UpdateSeriesData();
             await SafeUpdateChartAsync();
         }
         private async Task SetAggregationAsync(ChartAggregationType aggregation)
@@ -197,7 +263,7 @@ namespace JEO3.Charts.Monitoring
 
             _aggregation = aggregation;
             RebuildDisplayData();
-            UpdateSeriesData();
+            await UpdateSeriesData();
             await SafeUpdateChartAsync();
         }
         #endregion
