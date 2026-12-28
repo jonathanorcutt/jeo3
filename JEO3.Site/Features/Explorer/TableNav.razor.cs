@@ -15,9 +15,6 @@ namespace JEO3.Site.Dashboard
         [Inject] public DialogService DialogService { get; set; }
         [Inject] private IJSRuntime JS { get; set; }
         [Inject] private ContextMenuService ContextMenuService { get; set; } = default!;
-        [Parameter] public EventCallback<ITable> OnGenerateSQLProceduresToEditor { get; set; }
-        [Parameter] public EventCallback<ITable> OnGenerateAllDatabaseIndexesToEditor { get; set; }
-        [Parameter] public EventCallback<ITable> OnGenerateMissingDatabaseIndexesToEditor { get; set; }
         [Parameter] public EventCallback<GenerationMethod> OnArchiveGeneratorSelected { get; set; }
         [Parameter] public EventCallback<(JEO3.Schema.DatabaseObjectType, string)> OnTreeObjectSelectedToEditor { get; set; }
 
@@ -122,15 +119,25 @@ namespace JEO3.Site.Dashboard
         }
         private async Task GenerateAllDatabaseIndexes(MenuItemEventArgs args, ITable table, bool missingOnly)
         {
-            await OnGenerateAllDatabaseIndexesToEditor.InvokeAsync(table);
+            await GenerateDatabaseIndexesToEditor(false);
         }
         private async Task GenerateMissingDatabaseIndexes(MenuItemEventArgs args, ITable table, bool missingOnly)
         {
-            await OnGenerateMissingDatabaseIndexesToEditor.InvokeAsync(table);
+            await GenerateDatabaseIndexesToEditor(true);
         }
         private async Task GenerateSQLProcedures(MenuItemEventArgs args, ITable table)
         {
-            await OnGenerateSQLProceduresToEditor.InvokeAsync(table);
+            var sql = ProcedureCodeGenerator.GenerateProcedures(W.SelectedTable) + Environment.NewLine;
+            var idxGen = IndexCodeStringGenerator.GetDatabaseMissingIndexesSql(W.Context, W.Result.QueryEditorResult);
+            string content = "-- Generated Procedures:" + Environment.NewLine + sql + Environment.NewLine +
+                "-- Generated Query:" + Environment.NewLine + W.Result.QueryEditorResult.GeneratedQuery + Environment.NewLine +
+                "-- " + Environment.NewLine + idxGen + Environment.NewLine;
+            await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, content));
+        }
+        private async Task GenerateDatabaseIndexesToEditor(bool missingOnly)
+        {
+            var content = IndexCodeStringGenerator.GetDatabaseMissingIndexesSql(W.Context, W.Result.QueryEditorResult, missingOnly);
+            await OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, content));
         }
         private Task GenerateSelectTop1000(MenuItemEventArgs? args, ITable table) =>
             OnTreeObjectSelectedToEditor.InvokeAsync((DatabaseObjectType.Table, SqlDdlGenerator.ScriptSelectTop1000(table)));

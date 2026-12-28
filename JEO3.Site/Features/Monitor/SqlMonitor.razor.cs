@@ -65,10 +65,10 @@ namespace JEO3.Site.Components.ECharts
         #region Initialization
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
-            _selectedTheme = ChartThemeType.Default;
-
             if (firstRender)
             {
+                _selectedTheme = ChartThemeType.Default;
+
                 _scrollSpyModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/site/sql-monitor.js");
                 await _scrollSpyModule.InvokeVoidAsync("initialize");
 

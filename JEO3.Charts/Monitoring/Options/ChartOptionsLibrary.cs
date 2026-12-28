@@ -149,13 +149,13 @@ namespace JEO3.Charts.Monitoring
                             Name = "Wait (ms/sec)", YAxisIndex = 3, ShowSymbol = true, Smooth = true,
                             AreaStyle = new AreaStyle { Opacity = 0.15 },
                             ItemStyle = new ItemStyle { Color = new Color(theme.SeriesPrimary) },
-                            LineStyle = new LineStyle(){ Width = 1.75 },
-                            SymbolSize = new NumberArrayOrFunction(2),
+                            LineStyle = new LineStyle(){ Width = 1.65 },
+                            SymbolSize = new NumberArrayOrFunction(1.85),
                             MarkLine = new MarkLine
                             {
                                 Data = new List<object> { new { yAxis = MarklineValueSqlServerCritical, name = MarklineLabelSqlServerCritical } },
                                 LineStyle = new LineStyle { Color = new Color(ColorHex.CherryRed), Width = 2, Type = new LineType(LineTypeStyle.Dashed) },
-                                Label = new Label { Show = true, Color = ColorHex.PureWhite, Offset = [0, 10], FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
+                                Label = new Label { Show = true, Color = ColorHex.PureWhite, Offset = [-15, 15], FontFamily = theme.FontFamily, FontSize = 10, Formatter = "{b}", Align = HorizontalAlign.Right }
                             }
                         },
                     new ScatterSeries

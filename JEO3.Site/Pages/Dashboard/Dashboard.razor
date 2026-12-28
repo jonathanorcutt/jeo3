@@ -39,10 +39,7 @@
 								Collapsible="true"
 								Collapsed="@(!W.UI.Nav.ShowObjectExplorerPane)">
 				<div class="sidebar-pane-wrapper">
-					<TableNav OnGenerateSQLProceduresToEditor="@GenerateSQLProceduresToEditor"
-							  OnGenerateAllDatabaseIndexesToEditor="GenerateAllDatabaseIndexesToEditor"
-							  OnGenerateMissingDatabaseIndexesToEditor="GenerateMissingDatabaseIndexesToEditor"
-							  OnArchiveGeneratorSelected="@ArchiveGeneratorSelected"
+					<TableNav OnArchiveGeneratorSelected="@ArchiveGeneratorSelected"
 							  OnTreeObjectSelectedToEditor="@TreeObjectSelectedToEditor" />
 				</div>
 			</RadzenSplitterPane>

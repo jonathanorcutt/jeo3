@@ -26,12 +26,12 @@
 	@if (@W.UI.Appearance.IsSchemaLoaded)
 	{
 		<!-- LEFT SIDEBAR -->
-		<RadzenSidebar Position="SidebarPosition.Start" Visible="@W.UI.Appearance.IsSidebarExpandedLeft" class="sidebar-left-container">
-			<MainLeftNav></MainLeftNav>
+		<RadzenSidebar Position="SidebarPosition.Start" Responsive="false" @bind-Expanded="W.UI.Appearance.IsSidebarExpandedLeft" class="sidebar-left-container">
+			<MainLeftNav />
 		</RadzenSidebar>
 
 		<!-- RIGHT SIDEBAR -->
-		<RadzenSidebar Position="SidebarPosition.End" Visible="@W.UI.Appearance.IsSidebarExpandedRight" class="sidebar-right-container">
+		<RadzenSidebar Position="SidebarPosition.End" Responsive="false" @bind-Expanded="W.UI.Appearance.IsSidebarExpandedRight" class="sidebar-right-container">
 			<ExplainViewSidebar ViewKey="@W.UI.Nav.SelectedView" />
 		</RadzenSidebar>
 	}

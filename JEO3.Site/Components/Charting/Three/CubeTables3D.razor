@@ -242,6 +242,11 @@
 			direction = node.Node.Direction.ToString(),
 			requiresLeftJoin = node.Node.RequiresLeftJoin,
 			isRoot = node.Node.Id == Tracker.Root.Id,
+			selfFks = node.Node.Table.ForeignKeys
+				.Where(fk => fk.ParentObjectId == node.Node.Table.ObjectId
+					&& fk.ReferencedObjectId == node.Node.Table.ObjectId)
+				.Select(fk => fk.KeyName)
+				.ToList(),
 			// New
 			columns = node.Node.Table.Columns.Select(v => new { n = v.Name, t = v.DataType, pk = v.IsPrimaryKey, fk = v.IsForeignKey }).ToList(),
 			columnCount = node.Node.Table.Columns.Count,

@@ -315,6 +315,50 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
         nodeMeshes.set(n.id, { mesh, size });
         group.add(mesh);
 
+
+        const selfFks = n.selfFks ?? [];
+
+        selfFks.forEach((fk, i) => {
+            const color = n.up ? '#38bdf8' : '#00ff9c';
+            const radius = Math.max(0.25, size * 0.025);
+            const arrowLength = size * 0.18;
+            const z = (i - (selfFks.length - 1) / 2) * radius * 4;
+
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-size * 0.22, size * 0.5 + radius, z),
+                new THREE.Vector3(-size * 0.32, size * 0.65, z),
+                new THREE.Vector3(-size * 0.28, size * 0.78, z),
+                new THREE.Vector3(0, size * 0.82, z),
+                new THREE.Vector3(size * 0.28, size * 0.78, z),
+                new THREE.Vector3(size * 0.32, size * 0.65, z),
+                new THREE.Vector3(size * 0.22, size * 0.5 + radius, z)
+            ]);
+
+            const line = new THREE.Mesh(
+                new THREE.TubeGeometry(curve, 32, radius, 6, false),
+                new THREE.MeshBasicMaterial({ color })
+            );
+
+            group.add(line);
+
+            const tangent = curve.getTangentAt(1).normalize();
+
+            const arrow = new THREE.Mesh(
+                new THREE.ConeGeometry(radius * 2.2, arrowLength, 8),
+                new THREE.MeshBasicMaterial({ color })
+            );
+
+            arrow.position.copy(curve.getPointAt(1))
+                .addScaledVector(tangent, -arrowLength / 2);
+
+            arrow.quaternion.setFromUnitVectors(
+                new THREE.Vector3(0, 1, 0),
+                tangent
+            );
+
+            group.add(arrow);
+        });
+
         const label = new SpriteText(n.label, n.isRoot ? 3 : 2, '#d7ffe9');
 
         label.fontFace = 'Consolas, "Courier New", monospace';

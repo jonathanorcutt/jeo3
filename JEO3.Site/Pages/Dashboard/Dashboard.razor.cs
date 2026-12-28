@@ -359,28 +359,6 @@ namespace JEO3.Site.Dashboard
         #endregion
 
         #region Context Menu
-        private async Task GenerateMissingDatabaseIndexesToEditor()
-        {
-            await GenerateDatabaseIndexesToEditor(true);
-        }
-        private async Task GenerateAllDatabaseIndexesToEditor()
-        {
-            await GenerateDatabaseIndexesToEditor(false);
-        }
-        private async Task GenerateDatabaseIndexesToEditor(bool missingOnly)
-        {
-            var content = IndexCodeStringGenerator.GetDatabaseMissingIndexesSql(W.Context, W.Result.QueryEditorResult, missingOnly);
-            await queryEditor.UpdateEditorQuery(content);
-        }
-        private async Task GenerateSQLProceduresToEditor()
-        {
-            var sql = ProcedureCodeGenerator.GenerateProcedures(W.SelectedTable) + Environment.NewLine;
-            var idxGen = IndexCodeStringGenerator.GetDatabaseMissingIndexesSql(W.Context, W.Result.QueryEditorResult);
-            string content = "-- Generated Procedures:" + Environment.NewLine + sql + Environment.NewLine +
-                "-- Generated Query:" + Environment.NewLine + W.Result.QueryEditorResult.GeneratedQuery + Environment.NewLine +
-                "-- " + Environment.NewLine + idxGen + Environment.NewLine;
-            await queryEditor.UpdateEditorQuery(content);
-        }
         private async Task ArchiveGeneratorSelected(GenerationMethod method)
         {
             var selectedTable = W.SelectedTable;

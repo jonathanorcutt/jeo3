@@ -140,7 +140,10 @@ namespace JEO3.Charts.Monitoring
             if (recentDeadlocks == null || recentDeadlocks.Count == 0)
                 return Task.FromResult(false);
 
+            var minTimestamp = _waitRawData.Any() ? _waitRawData.Min(v => v.Timestamp) : DateTime.MinValue;
+
             var grouped = recentDeadlocks
+                .Where(v => v.Timestamp >= minTimestamp)
                 .OrderBy(h => h.Timestamp)
                 .GroupBy(v => new DateTime(v.Timestamp.Year, v.Timestamp.Month, v.Timestamp.Day, v.Timestamp.Hour, v.Timestamp.Minute, 0, v.Timestamp.Kind))
                 .Select(v => new { Timestamp = v.Key, Count = v.Count() });

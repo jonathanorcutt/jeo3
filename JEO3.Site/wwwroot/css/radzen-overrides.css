@@ -129,12 +129,13 @@
 .rz-sidebar-expanded.sidebar-left-container {
     width: 190px;
     /*resize: horizontal;*/
-    transition: ease 1.5s;
+    transition: ease .5s;
 }
+
 .rz-sidebar-expanded.sidebar-right-container {
     width: 400px;
     /*resize: horizontal;*/
-    transition: ease 1.5s;
+    transition: ease .5s;
 }
 
 .rz-sidebar-toggle-right {
@@ -324,6 +325,27 @@
         .rz-cell-data {
             color: var(--rz-white) !important;
         }
+    }
+
+    th .rz-numeric-button.rz-numeric-up {
+        margin-top: 5px;
+        padding-top: 0px;
+    }
+
+    th .rz-numeric-button.rz-numeric-down {
+        margin-bottom: 8px;
+    }
+
+    th .rz-numeric-input {
+        margin-top: 7px;
+    }
+
+    th .rz-chkbox {
+        margin-top: -4px;
+    }
+
+    th .rz-cell-filter-content {
+        height: 15px;
     }
 
     .rz-cell-filter,
