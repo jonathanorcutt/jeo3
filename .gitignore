@@ -89,3 +89,6 @@
 /JEO3.Compiler/bin/Release/net11.0
 /JEO3.Contracts/bin/Release/net11.0
 /JEO3.Wmi/bin/Release/net11.0
+/JEO3.Orm/bin/Release/net11.0
+/JEO3.Agent/bin/Debug/net11.0
+/JEO3.Agent/obj
