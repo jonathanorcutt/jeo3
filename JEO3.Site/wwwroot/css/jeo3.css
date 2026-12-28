@@ -162,6 +162,16 @@
     --jeo-gradient-rz: linear-gradient(0deg, var(--jeo-gradient-rz-stop-1) 0%, var(--jeo-gradient-rz-stop-2) 25%, var(--jeo-gradient-rz-stop-3) 45%, var(--jeo-gradient-rz-stop-4) 65%, var(--jeo-gradient-rz-stop-5) 85%, var(--jeo-gradient-rz-stop-6) 100%);
     --jeo-gradient-rz-light: linear-gradient(0deg, var(--jeo-gradient-rz-light-stop-1) 10%, var(--jeo-gradient-rz-light-stop-2) 25%, var(--jeo-gradient-rz-light-stop-3) 45%, var(--jeo-gradient-rz-light-stop-4) 65%, var(--jeo-gradient-rz-light-stop-5) 85%, var(--jeo-gradient-rz-light-stop-6) 90%);
     --jeo-gradient-rz-2: linear-gradient(0deg, var(--jeo-gradient-rz-2-stop-1) 0%, var(--jeo-gradient-rz-2-stop-2) 25%, var(--jeo-gradient-rz-2-stop-3) 45%, var(--jeo-gradient-rz-2-stop-4) 65%, var(--jeo-gradient-rz-2-stop-5) 85%, var(--jeo-gradient-rz-2-stop-6) 100%);
+    
+    --jeo-grad-alpha: 0.8;
+    --jeo-base-seagreen: rgba(46, 139, 87, var(--jeo-grad-alpha));
+    --jeo-base-slategray: rgba(119, 136, 153, var(--jeo-grad-alpha));
+    --jeo-base-teal: rgba(0, 128, 128, var(--jeo-grad-alpha));
+    --jeo-base-chartreuse: rgba(127, 255, 0, var(--jeo-grad-alpha));
+    --jeo-gradient-seagreen: linear-gradient(0deg, color-mix(in srgb, var(--jeo-base-seagreen) 65%, black) 0%, color-mix(in srgb, var(--jeo-base-seagreen) 80%, black) 35%, var(--jeo-base-seagreen) 70%, color-mix(in srgb, var(--jeo-base-seagreen) 85%, white) 100%);
+    --jeo-gradient-slategray: linear-gradient(0deg, color-mix(in srgb, var(--jeo-base-slategray) 65%, black) 0%, color-mix(in srgb, var(--jeo-base-slategray) 80%, black) 35%, var(--jeo-base-slategray) 70%, color-mix(in srgb, var(--jeo-base-slategray) 85%, white) 100%);
+    --jeo-gradient-teal: linear-gradient(0deg, color-mix(in srgb, var(--jeo-base-teal) 65%, black) 0%, color-mix(in srgb, var(--jeo-base-teal) 80%, black) 35%, var(--jeo-base-teal) 70%, color-mix(in srgb, var(--jeo-base-teal) 85%, white) 100%);
+    --jeo-gradient-chartreuse: linear-gradient(0deg, color-mix(in srgb, var(--jeo-base-chartreuse) 65%, black) 0%, color-mix(in srgb, var(--jeo-base-chartreuse) 80%, black) 35%, var(--jeo-base-chartreuse) 70%, color-mix(in srgb, var(--jeo-base-chartreuse) 85%, white) 100%);
 }
 
 *, *::before, *::after {
@@ -365,11 +375,6 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 }
 
 /*----------------------------------    DIAGRAM VIEWERS             ---------------------------*/
-/*
-.sidebar-inner-wrapper .sidebar-form-group .rz-dropdown {
-    margin-left: 8px;
-    margin-right: 8px;
-}*/
 
 .sidebar-inner-wrapper .dynamic-parameter-inline-wrapper {
     padding-left: 8px;

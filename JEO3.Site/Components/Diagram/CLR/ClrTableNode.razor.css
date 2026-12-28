@@ -1,48 +1,60 @@
 
 .node-content-core {
+    position: relative;
+    z-index: 1;
     box-shadow: 0 0 1px rgba(100,100,100,.8), 0 0 1px rgba(100,100,100,.8), 0 0 15px rgba(150,150,150,.22);
-    font-family: Monaco, monospace
-}
-.node-content-core:has(.jeo3-node-depth-0) {
-    background-color: gray !important;
+    font-family: Monaco, monospace;
 }
 
-.node-content-core:has(.jeo3-node-depth-1) {
-    background-color: deeppink !important;
-}
+    .node-content-core::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        opacity: 0.8;
+    }
 
-.node-content-core:has(.jeo3-node-depth-2) {
-    background-color: dodgerblue !important;
-}
+    .node-content-core:has(.jeo3-node-depth-0)::before {
+        background: var(--jeo-gradient-darkgray);
+    }
 
-.node-content-core:has(.jeo3-node-depth-3) {
-    background-color: seagreen !important;
-}
+    .node-content-core:has(.jeo3-node-depth-1)::before {
+        background: var(--jeo-gradient-pink);
+    }
 
-.node-content-core:has(.jeo3-node-depth-4) {
-    background-color: blueviolet !important;
-}
+    .node-content-core:has(.jeo3-node-depth-2)::before {
+        background: var(--jeo-gradient-cornflowerblue);
+    }
 
-.node-content-core:has(.jeo3-node-depth-5) {
-    background-color: red !important;
-}
+    .node-content-core:has(.jeo3-node-depth-3)::before {
+        background: var(--jeo-gradient-green);
+    }
 
-.node-content-core:has(.jeo3-node-depth-6) {
-    background-color: lightslategrey !important;
-}
+    .node-content-core:has(.jeo3-node-depth-4)::before {
+        background: var(--jeo-gradient-violet);
+    }
 
-.node-content-core:has(.jeo3-node-depth-7) {
-    background-color: green !important;
-}
+    .node-content-core:has(.jeo3-node-depth-5)::before {
+        background: var(--jeo-gradient-red);
+    }
 
-.node-content-core:has(.jeo3-node-depth-8) {
-    background-color: blueviolet !important;
-}
+    .node-content-core:has(.jeo3-node-depth-6)::before {
+        background: var(--jeo-gradient-silver);
+    }
 
-.node-content-core:has(.jeo3-node-depth-9) {
-    background-color: teal !important;
-}
+    .node-content-core:has(.jeo3-node-depth-7)::before {
+        background: var(--jeo-gradient-primary);
+    }
 
-.node-content-core:has(.jeo3-node-depth-10) {
-    background-color: chartreuse !important;
-}
+    .node-content-core:has(.jeo3-node-depth-8)::before {
+        background: var(--jeo-gradient-orange);
+    }
+
+    .node-content-core:has(.jeo3-node-depth-9)::before {
+        background: var(--jeo-gradient-blue);
+    }
+
+    .node-content-core:has(.jeo3-node-depth-10)::before {
+        background: var(--jeo-gradient-yellow);
+    }

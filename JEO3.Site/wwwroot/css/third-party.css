@@ -18,9 +18,9 @@ svg.navigator {
 /* DIAGRAMS */
 .diagram-node {
     font-family: Roboto, Consolas, Monaco, Roboto;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
     font-size: 5.25pt !important;
-    letter-spacing: -.4px;
+    letter-spacing: -.7px;
 }
 
 .node-content-core {

@@ -20,7 +20,7 @@
 			@onclick="@(async () => { if (IsRunning) { Swarm = new(); IsRunning = false; } else { await TriggerFlashMob(25, true); } })">
 		@if (!IsRunning)
 		{
-			<span style="font-size:13pt">🎲</span>
+			<div class="spinner">🎲</div>
 			@* <ImageIcon Width="22" Height="22" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_11.png" /> *@
 		}
 		else

@@ -54,11 +54,9 @@
 
 		<div class="query-editor-config-sidebar @(W.UI.Appearance.IsSidebarExpandedQueryEditor ? "query-editor-config-sidebar-open" : "query-editor-config-sidebar-closed")">
 			<div class="sidebar-header-row-inner">
-				<button type="button" @onclick="ToggleQueryEditorSidebar" title="Collapse Panel" class="sidebar-toggle-button-right expanded">
-					»
-				</button>
-				<VSIcon Type="VSIconType.VSCode" Name="file_type_bat" Extension="ImageType.svg" Width="22" Height="22" class="fa-ml10"></VSIcon>
-				<span class="sidebar-generation-options-label">
+				<ImageIcon Category=" ImageIcon.CategoryType.icons" FileName="arrow-right.webp" Click="@ToggleQueryEditorSidebar" Width="25" Height="25" />
+				@* <VSIcon Type="VSIconType.VSCode" Name="file_type_bat" Extension="ImageType.svg" Width="22" Height="22" class="fa-ml10"></VSIcon> *@
+				<span class="sidebar-generation-options-label fa-ml10">
 					GENERATION OPTIONS
 				</span>
 			</div>

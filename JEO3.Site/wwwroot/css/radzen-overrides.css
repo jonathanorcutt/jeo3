@@ -441,7 +441,7 @@
     }
     /* ----------  Query Result Tabs   ---------- */
     .rz-tabview-nav button[role="tab"] {
-        padding: 2px 5px 0px 5px;
+        padding: 2px 15px 0px 5px;
         font-size: 8pt;
         font-weight: 500;
         border: 1px solid white;
