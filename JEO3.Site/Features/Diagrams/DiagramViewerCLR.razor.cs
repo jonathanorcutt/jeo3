@@ -162,7 +162,7 @@ namespace JEO3.Site.Dashboard
         private async Task ProcessJarvisDiagram(CancellationToken token)
         {
             var finalNodes = _tracker.Nodes; // GetFinalExecutionNodes(_tracker);
-            var diagram = DiagramBuilder.CreateDiagramFromCLRGraphTables(finalNodes);
+            var diagram = DiagramBuilder.CreateDiagramClr(finalNodes);
 
             var size = await JS.InvokeAsync<ElementSize>("getElementSize", _diagramContainer);
             var width = ActiveDiagram?.Container?.Width ?? size.Width;

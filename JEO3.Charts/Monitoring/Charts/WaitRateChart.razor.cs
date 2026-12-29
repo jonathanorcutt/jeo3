@@ -215,7 +215,7 @@ namespace JEO3.Charts.Monitoring
             PopulateDisplayData(_ioRawData, _ioData, 0);
             PopulateDisplayData(_memoryRawData, _memoryData, 1);
             PopulateDisplayData(_cpuRawData, _cpuData, 1);
-            PopulateDisplayData(_waitRawData, _waitData, 0, 5);
+            PopulateDisplayData(_waitRawData, _waitData, 0, 10);
             PopulateDisplayData(_deadlockRawData, _deadlockData, 0);
         }
         private void PopulateDisplayData(List<ChartSample> raw, List<object> display, int decimals, int movingAverage = 0)

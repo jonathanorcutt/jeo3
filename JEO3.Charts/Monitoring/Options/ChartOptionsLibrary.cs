@@ -91,7 +91,7 @@ namespace JEO3.Charts.Monitoring
                             Type = AxisType.Value,
                             Scale = true,
                             Min = 0,
-                            //Max = 325000,
+                            Max = 310000,
 
                             AxisLine = new AxisLine { LineStyle = new LineStyle { Color = new Color(theme.AxisLineColor) }  },
                             AxisLabel = new AxisLabel

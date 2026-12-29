@@ -134,7 +134,7 @@
 
 /* CSS for NodeTableNode component */
 .node-content-core {
-    box-shadow: 0 0 1px rgba(100,100,100,.8), 0 0 1px rgba(100,100,100,.8), 0 0 15px rgba(150,150,150,.22);
+    box-shadow: 0 0 1px rgba(100,100,100,.2), 0 0 1px rgba(100,100,100,.2), 0 0 15px rgba(150,150,150, .1);
     font-family: Monaco, monospace
 }
 

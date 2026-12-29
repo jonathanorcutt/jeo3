@@ -73,7 +73,7 @@ namespace JEO3.Site.Dashboard
         {
             if (ActiveDiagram == null && W.Result.DiagramResultJarvis != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                var dmg = DiagramBuilder.CreateDiagramFromQueryTables(W.Result.DiagramResultJarvis.Tracker.Nodes);
+                var dmg = DiagramBuilder.CreateDiagramNode(W.Result.DiagramResultJarvis.Tracker.Nodes);
                 ActiveDiagram = dmg;
                 ActiveDiagram?.RegisterComponent<TableNodeModel, NodeTableNode>();
                 DiagramBuilder.SetViewport(ActiveDiagram, W.UI.Diagram.DiagramZoom, 100, 75);
@@ -158,7 +158,7 @@ namespace JEO3.Site.Dashboard
         private async Task ProcessJarvisDiagram(CancellationToken token)
         {
             var finalNodes = GetFinalExecutionNodes(W.Result.DiagramResultJarvis);
-            var diagram = DiagramBuilder.CreateDiagramFromQueryTables(finalNodes);
+            var diagram = DiagramBuilder.CreateDiagramNode(finalNodes);
 
             var size = await JS.InvokeAsync<ElementSize>("getElementSize", _diagramContainer);
             var width = ActiveDiagram?.Container?.Width ?? 800; // size.Width;

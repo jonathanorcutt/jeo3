@@ -18,10 +18,10 @@
 			</button>
 		}
 
-		@* <span class="control-divider"></span> *@
+		<span class="control-divider"></span>
 
-		@* <span>Aggregation</span> *@
-		@*
+		<span>Aggregation</span>
+
 		@foreach (var aggregation in Enum.GetValues<ChartAggregationType>())
 		{
 			<button class="@AggregationClass(aggregation)"
@@ -29,7 +29,7 @@
 				@aggregation
 			</button>
 		}
-		 *@
+		
 		<span class="control-divider"></span>
 
 		<button @onclick="() => ResetData()">

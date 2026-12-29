@@ -62,7 +62,7 @@ namespace JEO3.Site.Dashboard
         {
             if (ActiveDiagram == null && W.Result.DiagramResultDatabase != null && isRendered && W.UI.Appearance.IsSchemaLoaded)
             {
-                var dmg = DiagramBuilder.CreateDiagramFromQueryTablesFull(W.Result.DiagramResultDatabase.Tracker.Nodes);
+                var dmg = DiagramBuilder.CreateDiagramEr(W.Result.DiagramResultDatabase.Tracker.Nodes);
                 ActiveDiagram = dmg;
                 ActiveDiagram?.RegisterComponent<TableNodeModel, ErTableNode>();
                 DiagramBuilder.SetViewport(ActiveDiagram, W.UI.ERDiagram.DiagramZoom, 50, 100);
@@ -144,7 +144,7 @@ namespace JEO3.Site.Dashboard
         {
             // Extract the raw execution nodes
             var finalNodes = W.Result.DiagramResultDatabase.GetFinalExecutionNodes();
-            var diagram = DiagramBuilder.CreateDiagramFromQueryTablesFull(finalNodes);
+            var diagram = DiagramBuilder.CreateDiagramEr(finalNodes);
 
             var width = ActiveDiagram?.Container?.Width ?? 1570;
             var height = ActiveDiagram?.Container?.Height ?? 870;

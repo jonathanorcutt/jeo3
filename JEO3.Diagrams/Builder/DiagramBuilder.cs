@@ -148,232 +148,7 @@ namespace JEO3.Diagrams
         #endregion
 
         #region Create Diagram
-        public static BlazorDiagram CreateDiagramFromQueryTables(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
-        {
-            try
-            {
-                var options = new BlazorDiagramOptions
-                {
-                    AllowMultiSelection = true,
-                    Virtualization = { Enabled = false },
-                    Zoom = { Enabled = true, Maximum = 4.0 },
-                    AllowPanning = true,
-                    GridSnapToCenter = true,
-                    GridSize = 4
-                };
-
-                var diagram = new BlazorDiagram(options);
-
-                if (queryTables == null || !queryTables.Any())
-                    return diagram;
-
-                // --- NEW: ANCESTRAL LEAF TRIMMER ---
-                // Find all nodes that act as a parent (so we know who the terminal leaves are)
-                // Map all tables that act as children in the current query subset
-                var parentAliases = queryTables.Where(q => q.Parent != null).Select(q => q.Parent.Alias).ToHashSet();
-
-                // Track which table types we have already rendered as terminal leaves
-                var renderedLeafTypes = new HashSet<string>();
-                var nodesToSkip = new HashSet<string>();
-
-                foreach (var qTable in queryTables)
-                {
-                    // Only consider nodes that have no children (terminal leaves)
-                    if (parentAliases.Contains(qTable.Alias)) continue;
-
-                    // CHECK Is this a duplicate instance of an ancestor? (Existing logic)
-                    var currentAncestor = qTable.Parent;
-                    bool isDuplicateAncestor = false;
-                    while (currentAncestor != null)
-                    {
-                        if (currentAncestor.Table?.Name == qTable.Table?.Name)
-                        {
-                            isDuplicateAncestor = true;
-                            break;
-                        }
-                        currentAncestor = currentAncestor.Parent;
-                    }
-
-                    // Is this a duplicate of another leaf type we already rendered?
-                    // This collapses the "ProductVendor" instances across different branches
-                    bool isDuplicateLeafType = renderedLeafTypes.Contains(qTable.Table?.Name);
-
-                    if (isDuplicateAncestor || isDuplicateLeafType)
-                    {
-                        nodesToSkip.Add(qTable.Alias);
-                    }
-                    else
-                    {
-                        // Mark this type as "taken" so future ProductVendor instances get trimmed
-                        renderedLeafTypes.Add(qTable.Table?.Name);
-                    }
-                }
-                // ------------------------------------
-
-                var nodeMapping = new Dictionary<string, TableNodeModel>();
-                var depthCounters = new Dictionary<int, int>();
-                Random random = new Random();
-                var isRootNode = true;
-
-                // First Pass: Layout Nodes
-                foreach (var qTable in queryTables)
-                {
-                    // OMIT TRIMMED LEAVES
-                    if (nodesToSkip.Contains(qTable.Alias)) continue;
-                    if (nodeMapping.ContainsKey(qTable.Alias)) continue;
-
-                    if (!depthCounters.ContainsKey(qTable.Depth))
-                        depthCounters[qTable.Depth] = 0;
-
-                    double xPos = 50 + (depthCounters[qTable.Depth] * 50);
-                    double yPos = 50 + (qTable.Depth * 50);
-                    depthCounters[qTable.Depth]++;
-
-                    var node = new TableNodeModel(new Point(xPos, yPos), qTable.Table)
-                    {
-                        Title = qTable.Table.Name,
-                        IsRootNode = isRootNode
-                    };
-
-                    if (isRootNode) isRootNode = false;
-
-                    var lst = lightTheme == false ? _randomColors : _randomColors;
-                    string nodeBg = qTable.Depth < lst.Count ? lst[qTable.Depth] : "white";
-                    string textColor = lightTheme == false ? "rgba(215,215,215,1)" : "white";
-
-                    node.BackgroundColor = nodeBg;
-                    node.TextColor = textColor;
-                    node.Depth = qTable.Depth;
-                    node.Padding = 1;
-                    node.MinWidth = 50;
-                    node.FontSize = 6;
-
-                    node.AddPort(PortAlignment.Top);
-                    node.AddPort(PortAlignment.Bottom);
-
-                    diagram.Nodes.Add(node);
-                    nodeMapping[qTable.Alias] = node;
-                }
-
-                var processedEdges = new HashSet<string>();
-
-                foreach (var qTable in queryTables)
-                {
-                    if (qTable.Parent == null || nodesToSkip.Contains(qTable.Alias) || nodesToSkip.Contains(qTable.Parent.Alias))
-                        continue;
-
-                    if (!nodeMapping.ContainsKey(qTable.Alias))
-                        continue;
-
-                    string fkName = qTable.Relationship?.KeyName ?? $"{qTable.Parent.Alias}->{qTable.Alias}";
-
-                    if (processedEdges.Contains(fkName))
-                        continue;
-
-                    processedEdges.Add(fkName);
-
-                    string parentAlias = qTable.Parent.Alias;
-                    if (!nodeMapping.ContainsKey(parentAlias)) continue;
-
-                    var parentNode = nodeMapping[parentAlias];
-                    var childNode = nodeMapping[qTable.Alias];
-
-                    var link = new LinkModel(parentNode, childNode)
-                    {
-                        Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(0, 0, 0, .9)"
-                    };
-
-                    string labelText = string.Join(" & ", qTable.Relationship?.ColumnPairs.Select(c => c.ParentColumn?.Name) ?? new[] { "Join" });
-                    var label = new LinkLabelModel(link, labelText);
-                    link.Labels.Add(label);
-
-                    diagram.Links.Add(link);
-                }
-
-                foreach (var link in diagram.Links)
-                {
-                    if (link.Source?.Model is TableNodeModel sourceNode &&
-                        link.Target?.Model is TableNodeModel targetNode)
-                    {
-                        if (!sourceNode.ChildNodes.Contains(targetNode))
-                        {
-                            sourceNode.ChildNodes.Add(targetNode);
-                        }
-                    }
-                }
-
-                var connectionCounts = new Dictionary<NodeModel, int>();
-                foreach (var link in diagram.Links)
-                {
-                    if (link.Source.Model is NodeModel src)
-                        connectionCounts[src] = connectionCounts.GetValueOrDefault(src) + 1;
-                    if (link.Target.Model is NodeModel tgt)
-                        connectionCounts[tgt] = connectionCounts.GetValueOrDefault(tgt) + 1;
-                }
-
-                var visualOrphans = diagram.Nodes
-                    .Where(n => !connectionCounts.ContainsKey(n))
-                    .Cast<TableNodeModel>()
-                    .ToList();
-
-                var nodesToPurge = new List<NodeModel>();
-
-                foreach (var orphan in visualOrphans)
-                {
-                    var orphanData = queryTables.FirstOrDefault(q => q.Alias == orphan.Title || q.Table.Name == orphan.Title);
-
-                    if (orphanData?.Relationship == null)
-                    {
-                        nodesToPurge.Add(orphan);
-                        continue;
-                    }
-
-                    var candidateTargets = diagram.Nodes
-                        .Cast<TableNodeModel>()
-                        .Where(n => n != orphan &&
-                                   (n.Title == orphanData.Relationship.ParentTable.Name ||
-                                    n.Title == orphanData.Relationship.ReferencingTable.Name))
-                        .ToList();
-
-                    if (candidateTargets.Any())
-                    {
-                        var bestTarget = candidateTargets
-                            .OrderByDescending(target => connectionCounts.GetValueOrDefault(target, 0))
-                            .First();
-
-                        var stitchLink = new LinkModel(bestTarget, orphan)
-                        {
-                            Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(128, 128, 128, 0.9)"
-                        };
-
-                        string labelText = $"{orphanData.Relationship.ColumnPairs.FirstOrDefault()?.ParentColumn.Name ?? "ID"}";
-                        stitchLink.Labels.Add(new LinkLabelModel(stitchLink, labelText));
-
-                        diagram.Links.Add(stitchLink);
-
-                        connectionCounts[bestTarget] = connectionCounts.GetValueOrDefault(bestTarget, 0) + 1;
-                        connectionCounts[orphan] = 1;
-                    }
-                    else
-                    {
-                        nodesToPurge.Add(orphan);
-                    }
-                }
-
-                foreach (var deadNode in nodesToPurge)
-                {
-                    diagram.Nodes.Remove(deadNode);
-                }
-
-
-                return diagram;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-        public static BlazorDiagram CreateDiagramFromQueryTablesFull(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
+        public static BlazorDiagram CreateDiagramEr(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
         {
             try
             {
@@ -574,7 +349,236 @@ namespace JEO3.Diagrams
                 throw;
             }
         }
-        public static BlazorDiagram CreateDiagramFromCLRGraphTables(IReadOnlyList<GraphQueryTable> queryTables, bool lightTheme = false)
+        public static BlazorDiagram CreateDiagramNode(IReadOnlyList<IQueryTable> queryTables, bool lightTheme = false)
+        {
+            try
+            {
+                var options = new BlazorDiagramOptions
+                {
+                    AllowMultiSelection = true,
+                    Virtualization = { Enabled = false },
+                    Zoom = { Enabled = true, Maximum = 4.0 },
+                    AllowPanning = true,
+                    GridSnapToCenter = true,
+                    GridSize = 4
+                };
+
+                var diagram = new BlazorDiagram(options);
+
+                if (queryTables == null || !queryTables.Any())
+                    return diagram;
+
+                // --- NEW: ANCESTRAL LEAF TRIMMER ---
+                // Find all nodes that act as a parent (so we know who the terminal leaves are)
+                // Map all tables that act as children in the current query subset
+                var parentAliases = queryTables.Where(q => q.Parent != null).Select(q => q.Parent.Alias).ToHashSet();
+
+                // Track which table types we have already rendered as terminal leaves
+                var renderedLeafTypes = new HashSet<string>();
+                var nodesToSkip = new HashSet<string>();
+
+                foreach (var qTable in queryTables)
+                {
+                    // Only consider nodes that have no children (terminal leaves)
+                    if (parentAliases.Contains(qTable.Alias)) continue;
+
+                    // CHECK Is this a duplicate instance of an ancestor? (Existing logic)
+                    var currentAncestor = qTable.Parent;
+                    bool isDuplicateAncestor = false;
+                    while (currentAncestor != null)
+                    {
+                        if (currentAncestor.Table?.Name == qTable.Table?.Name)
+                        {
+                            isDuplicateAncestor = true;
+                            break;
+                        }
+                        currentAncestor = currentAncestor.Parent;
+                    }
+
+                    // Is this a duplicate of another leaf type we already rendered?
+                    // This collapses the "ProductVendor" instances across different branches
+                    bool isDuplicateLeafType = renderedLeafTypes.Contains(qTable.Table?.Name);
+
+                    if (isDuplicateAncestor || isDuplicateLeafType)
+                    {
+                        nodesToSkip.Add(qTable.Alias);
+                    }
+                    else
+                    {
+                        // Mark this type as "taken" so future ProductVendor instances get trimmed
+                        renderedLeafTypes.Add(qTable.Table?.Name);
+                    }
+                }
+                // ------------------------------------
+
+                var nodeMapping = new Dictionary<string, TableNodeModel>();
+                var depthCounters = new Dictionary<int, int>();
+                Random random = new Random();
+                var isRootNode = true;
+
+                // First Pass: Layout Nodes
+                foreach (var qTable in queryTables)
+                {
+                    // OMIT TRIMMED LEAVES
+                    if (nodesToSkip.Contains(qTable.Alias)) continue;
+                    if (nodeMapping.ContainsKey(qTable.Alias)) continue;
+
+                    if (!depthCounters.ContainsKey(qTable.Depth))
+                        depthCounters[qTable.Depth] = 0;
+
+                    double xPos = 50 + (depthCounters[qTable.Depth] * 50);
+                    double yPos = 50 + (qTable.Depth * 50);
+                    depthCounters[qTable.Depth]++;
+
+                    var node = new TableNodeModel(new Point(xPos, yPos), qTable.Table)
+                    {
+                        Title = qTable.Table.Name,
+                        IsRootNode = isRootNode
+                    };
+
+                    if (isRootNode) isRootNode = false;
+
+                    var lst = lightTheme == false ? _randomColors : _randomColors;
+                    string nodeBg = qTable.Depth < lst.Count ? lst[qTable.Depth] : "white";
+                    string textColor = lightTheme == false ? "rgba(215,215,215,1)" : "white";
+
+                    node.BackgroundColor = nodeBg;
+                    node.TextColor = textColor;
+                    node.Depth = qTable.Depth;
+                    node.Padding = 1;
+                    node.MinWidth = 50;
+                    node.FontSize = 6;
+
+                    node.AddPort(PortAlignment.Top);
+                    node.AddPort(PortAlignment.Bottom);
+
+                    diagram.Nodes.Add(node);
+                    nodeMapping[qTable.Alias] = node;
+                }
+
+                var processedEdges = new HashSet<string>();
+
+                foreach (var qTable in queryTables)
+                {
+                    if (qTable.Parent == null || nodesToSkip.Contains(qTable.Alias) || nodesToSkip.Contains(qTable.Parent.Alias))
+                        continue;
+
+                    if (!nodeMapping.ContainsKey(qTable.Alias))
+                        continue;
+
+                    string fkName = qTable.Relationship?.KeyName ?? $"{qTable.Parent.Alias}->{qTable.Alias}";
+
+                    if (processedEdges.Contains(fkName))
+                        continue;
+
+                    processedEdges.Add(fkName);
+
+                    string parentAlias = qTable.Parent.Alias;
+                    if (!nodeMapping.ContainsKey(parentAlias)) continue;
+
+                    var parentNode = nodeMapping[parentAlias];
+                    var childNode = nodeMapping[qTable.Alias];
+
+                    var link = new LinkModel(parentNode, childNode)
+                    {
+                        Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(0, 0, 0, .9)",
+                        SourceMarker = LinkMarker.NewCircle(1.5),
+                        TargetMarker = LinkMarker.NewCircle(1.5)
+                    };
+
+                    string labelText = string.Join(" & ", qTable.Relationship?.ColumnPairs.Select(c => c.ParentColumn?.Name) ?? new[] { "Join" });
+                    var label = new LinkLabelModel(link, labelText);
+                    link.Labels.Add(label);
+
+                    diagram.Links.Add(link);
+                }
+
+                foreach (var link in diagram.Links)
+                {
+                    if (link.Source?.Model is TableNodeModel sourceNode &&
+                        link.Target?.Model is TableNodeModel targetNode)
+                    {
+                        if (!sourceNode.ChildNodes.Contains(targetNode))
+                        {
+                            sourceNode.ChildNodes.Add(targetNode);
+                        }
+                    }
+                }
+
+                var connectionCounts = new Dictionary<NodeModel, int>();
+                foreach (var link in diagram.Links)
+                {
+                    if (link.Source.Model is NodeModel src)
+                        connectionCounts[src] = connectionCounts.GetValueOrDefault(src) + 1;
+                    if (link.Target.Model is NodeModel tgt)
+                        connectionCounts[tgt] = connectionCounts.GetValueOrDefault(tgt) + 1;
+                }
+
+                var visualOrphans = diagram.Nodes
+                    .Where(n => !connectionCounts.ContainsKey(n))
+                    .Cast<TableNodeModel>()
+                    .ToList();
+
+                var nodesToPurge = new List<NodeModel>();
+
+                foreach (var orphan in visualOrphans)
+                {
+                    var orphanData = queryTables.FirstOrDefault(q => q.Alias == orphan.Title || q.Table.Name == orphan.Title);
+
+                    if (orphanData?.Relationship == null)
+                    {
+                        nodesToPurge.Add(orphan);
+                        continue;
+                    }
+
+                    var candidateTargets = diagram.Nodes
+                        .Cast<TableNodeModel>()
+                        .Where(n => n != orphan &&
+                                   (n.Title == orphanData.Relationship.ParentTable.Name ||
+                                    n.Title == orphanData.Relationship.ReferencingTable.Name))
+                        .ToList();
+
+                    if (candidateTargets.Any())
+                    {
+                        var bestTarget = candidateTargets
+                            .OrderByDescending(target => connectionCounts.GetValueOrDefault(target, 0))
+                            .First();
+
+                        var stitchLink = new LinkModel(bestTarget, orphan)
+                        {
+                            Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(128, 128, 128, 0.9)",
+                            SourceMarker = LinkMarker.NewCircle(1.5),
+                            TargetMarker = LinkMarker.NewCircle(1.5)
+                        };
+
+                        string labelText = $"{orphanData.Relationship.ColumnPairs.FirstOrDefault()?.ParentColumn.Name ?? "ID"}";
+                        stitchLink.Labels.Add(new LinkLabelModel(stitchLink, labelText));
+
+                        diagram.Links.Add(stitchLink);
+
+                        connectionCounts[bestTarget] = connectionCounts.GetValueOrDefault(bestTarget, 0) + 1;
+                        connectionCounts[orphan] = 1;
+                    }
+                    else
+                    {
+                        nodesToPurge.Add(orphan);
+                    }
+                }
+
+                foreach (var deadNode in nodesToPurge)
+                {
+                    diagram.Nodes.Remove(deadNode);
+                }
+
+
+                return diagram;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+        public static BlazorDiagram CreateDiagramClr(IReadOnlyList<GraphQueryTable> queryTables, bool lightTheme = false)
         {
             try
             {
@@ -701,7 +705,9 @@ namespace JEO3.Diagrams
                     var childNode = nodeMapping[nodeKey];
                     var link = new LinkModel(parentNode, childNode)
                     {
-                        Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(0, 0, 0, .9)"
+                        Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(0, 0, 0, .9)",
+                        SourceMarker = LinkMarker.NewCircle(1.5),
+                        TargetMarker = LinkMarker.NewCircle(1.5)
                     };
 
                     string labelText = qTable.Relationship?.ParentProperty?.Name ?? qTable.Relationship?.Name ?? "Ref";
@@ -765,7 +771,9 @@ namespace JEO3.Diagrams
                         // RESTORED: Direct Node-to-Node Stitching
                         var stitchLink = new LinkModel(bestTarget, orphan)
                         {
-                            Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(128, 128, 128, 0.9)"
+                            Color = lightTheme == false ? "rgba(100,255,100,.9)" : "rgba(128, 128, 128, 0.9)",
+                            SourceMarker = LinkMarker.NewCircle(1.5),
+                            TargetMarker = LinkMarker.NewCircle(1.5)
                         };
 
                         string labelText = $"{orphanData.Relationship.ParentProperty?.Name ?? orphanData.Relationship.Name ?? "Ref"}";
