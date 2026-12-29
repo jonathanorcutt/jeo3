@@ -3,6 +3,7 @@ using System.Data;
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Radzen;
+using Radzen.Blazor;
 
 namespace JEO3.Charts
 {
@@ -25,26 +26,152 @@ namespace JEO3.Charts
         private Dictionary<string, (double min, double max)> _columnMinMaxCache = new(StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, IEnumerable<IDictionary<string, object>>> _mappedChildDataCache = new();
         private IDictionary<string, object>? _selectedRow;
+        private DataTable? _lastDataTable;
+
+        private RadzenDataGrid<IDictionary<string, object>>? _grid;
+        private List<IDictionary<string, object>>? _allGridData;
+        private string _searchText = string.Empty;
+        private DrillDownSearchTarget _searchTarget = DrillDownSearchTarget.Both;
+        private sealed record SearchTargetOption(string Label, DrillDownSearchTarget Value);
+        private readonly List<SearchTargetOption> _searchTargets = new()
+        {
+            new("All", DrillDownSearchTarget.Both),
+            new("Parent", DrillDownSearchTarget.ParentOnly),
+            new("Child", DrillDownSearchTarget.ChildOnly)
+        };
         #endregion
 
         #region Initialization
-        private DataTable? _lastDataTable;
-
         protected override void OnParametersSet()
         {
+            bool dataChanged = false;
+
             if (!ReferenceEquals(_lastDataTable, DataTable))
             {
                 _lastDataTable = DataTable;
-                _gridData = MapDataTable(DataTable);
+                _allGridData = MapDataTable(DataTable).ToList();
                 BuildColumnMinMaxCache();
                 _mappedChildDataCache.Clear();
+                dataChanged = true;
             }
 
             _childByKey = ChildDataTable != null && ChildDataTable.Columns.Contains(KeyCol)
                 ? ChildDataTable.AsEnumerable().ToLookup(r => Key(r[KeyCol]), StringComparer.OrdinalIgnoreCase)
                 : Enumerable.Empty<DataRow>().ToLookup(r => string.Empty, StringComparer.OrdinalIgnoreCase);
+
+            if (dataChanged)
+            {
+                ApplySearchFilter();
+            }
         }
         public void Dispose() { }
+        #endregion
+
+        #region Search
+        private async Task OnSearch(ChangeEventArgs args)
+        {
+            _searchText = args.Value?.ToString() ?? string.Empty;
+            await RefreshSearchAsync();
+        }
+        private async Task OnSearchTargetChanged(object? value)
+        {
+            await RefreshSearchAsync();
+        }
+        private async Task RefreshSearchAsync()
+        {
+            // Clear cached child slices so they re-filter against the new search term
+            _mappedChildDataCache.Clear();
+            ApplySearchFilter();
+
+            // Auto-expand parents when searching children so matches are immediately visible
+            if (_grid != null && !string.IsNullOrWhiteSpace(_searchText) && _searchTarget != DrillDownSearchTarget.ParentOnly)
+            {
+                var childCol = GetSearchColumnName(ChildDataTable);
+                if (!string.IsNullOrEmpty(childCol) && _gridData != null)
+                {
+                    foreach (var parentRow in _gridData)
+                    {
+                        if (ParentHasMatchingChild(parentRow, childCol))
+                        {
+                            await _grid.ExpandRow(parentRow);
+                        }
+                    }
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(_searchText))
+            {
+                // Collapse All If Search Text Cleared
+                await CollapseAllRows();
+            }
+        }
+        private void ApplySearchFilter()
+        {
+            if (_allGridData == null)
+            {
+                _gridData = null;
+                return;
+            }
+
+            var parentCol = GetSearchColumnName(DataTable);
+            var childCol = GetSearchColumnName(ChildDataTable);
+
+            if (string.IsNullOrWhiteSpace(_searchText))
+            {
+                _gridData = _allGridData;
+                return;
+            }
+
+            _gridData = _allGridData.Where(parentRow =>
+            {
+                bool parentMatch = _searchTarget != DrillDownSearchTarget.ChildOnly &&
+                                   !string.IsNullOrEmpty(parentCol) &&
+                                   parentRow.TryGetValue(parentCol, out var pVal) &&
+                                   pVal != null &&
+                                   pVal.ToString()!.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+
+                if (parentMatch) return true;
+
+                bool childMatch = _searchTarget != DrillDownSearchTarget.ParentOnly &&
+                                  !string.IsNullOrEmpty(childCol) &&
+                                  ParentHasMatchingChild(parentRow, childCol);
+
+                return childMatch;
+            }).ToList();
+        }
+        private bool ParentHasMatchingChild(IDictionary<string, object> parentRow, string childCol)
+        {
+            if (!parentRow.TryGetValue(KeyCol, out var keyVal)) return false;
+
+            foreach (var childRow in _childByKey[Key(keyVal)])
+            {
+                var cVal = childRow[childCol];
+                if (cVal != null && cVal != DBNull.Value &&
+                    cVal.ToString()!.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        private string? GetSearchColumnName(DataTable? table)
+        {
+            if (table == null || table.Columns.Count == 0) return null;
+
+            if (!string.IsNullOrEmpty(DisplayNameColumn) && table.Columns.Contains(DisplayNameColumn))
+            {
+                return DisplayNameColumn;
+            }
+
+            foreach (DataColumn col in table.Columns)
+            {
+                if (!col.ColumnName.Equals(KeyCol, StringComparison.OrdinalIgnoreCase))
+                {
+                    return col.ColumnName;
+                }
+            }
+
+            return null;
+        }
         #endregion
 
         #region Events
@@ -67,7 +194,6 @@ namespace JEO3.Charts
                 await OnRowClick.InvokeAsync((id, name));
             }
         }
-
         private void RenderParentRow(RowRenderEventArgs<IDictionary<string, object>> args)
         {
             args.Expandable = HasChildRows(args.Data);
@@ -133,6 +259,12 @@ namespace JEO3.Charts
                 await OnTableSelectionChanged.InvokeAsync(id);
             }
         }
+        private async Task CollapseAllRows()
+        {
+            if (_grid == null || _gridData == null) return;
+
+            await _grid.CollapseRows(_gridData);
+        }
         #endregion
 
         #region Mapping
@@ -147,7 +279,28 @@ namespace JEO3.Charts
             if (!_mappedChildDataCache.TryGetValue(keyStr, out var cachedData))
             {
                 var childTable = GetChildDataTable(parentRow);
-                cachedData = MapDataTable(childTable);
+                var mapped = MapDataTable(childTable).ToList();
+
+                var childCol = GetSearchColumnName(ChildDataTable);
+                if (!string.IsNullOrWhiteSpace(_searchText) &&
+                    _searchTarget != DrillDownSearchTarget.ParentOnly &&
+                    !string.IsNullOrEmpty(childCol))
+                {
+                    var filteredChildren = mapped.Where(c =>
+                        c.TryGetValue(childCol, out var cVal) &&
+                        cVal != null &&
+                        cVal.ToString()!.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                    ).ToList();
+
+                    // If children matched, show only matching children;
+                    // if only the parent name matched in "All" mode, show all its children.
+                    if (filteredChildren.Count > 0 || _searchTarget == DrillDownSearchTarget.ChildOnly)
+                    {
+                        mapped = filteredChildren;
+                    }
+                }
+
+                cachedData = mapped;
                 _mappedChildDataCache[keyStr] = cachedData;
             }
 

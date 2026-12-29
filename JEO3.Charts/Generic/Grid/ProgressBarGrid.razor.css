@@ -12,10 +12,18 @@
 .jeo-grid {
     width: 100% !important;
 }
+
     .jeo-grid .rz-grid-table th:first-child,
     .jeo-grid .rz-grid-table td:first-child {
         min-width: 200px !important;
         width: 200px !important;
+    }
+
+    .jeo-grid .rz-grid-table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
     }
 
 .link-bold-pointer {
@@ -37,8 +45,8 @@
     background-color: var(--jeo-primary) !important;
 }*/
 
-    /* Keep the row highlight consistent across all cells */
-    /*.jeo-grid .rz-data-row:hover > td .cell-text-standard,
+/* Keep the row highlight consistent across all cells */
+/*.jeo-grid .rz-data-row:hover > td .cell-text-standard,
     .jeo-grid .rz-data-row:hover > td .cell-text-numeric,
     .jeo-grid .rz-data-row:hover > td .link-bold-pointer {
         color: inherit;
@@ -50,9 +58,11 @@
 ::deep .jeo-grid td {
     padding: 0px 0px 0px 0px !important;
 }
-::deep .jeo-grid td span {
-    padding: 1px 1px 0px 3px !important;
-}
+
+    ::deep .jeo-grid td span {
+        padding: 1px 1px 0px 3px !important;
+    }
+
 ::deep .jeo-grid .jeo-grid-row-selected > td {
     background-color: var(--jeo-primary) !important;
     padding: 0px 0px 0px 0px !important;

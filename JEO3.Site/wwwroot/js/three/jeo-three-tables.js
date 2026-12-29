@@ -594,7 +594,7 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
     graph.graphData({ nodes, links });
 
     graph.cameraPosition(
-        { x: 0, y: 0, z: 360 },
+        { x: 0, y: 0, z: 350 },
         { x: 0, y: 0, z: 0 },
         0
     );

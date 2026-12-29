@@ -1086,12 +1086,12 @@
                 this.rock(-15, 150, 3);
                 this.meteorCrash(1300);
                 this.rotate(180, 200);
-                this.move(970, 0, 400);
+                this.move(975, 0, 400);
                 this.flipDirection(1);
-                this.teleportGlitch(-65, -212, 1200);
+                this.teleportGlitch(-60, -212, 1200);
                 this.rock(-15, 100, 4);
                 this.cliffFall();
-                this.move(95, 0, 500);
+                this.move(85, 0, 500);
                 this.move(0, 50, 3500);
                 this.move(0, -50, 7500);
                 // this.playJumpEscalation();

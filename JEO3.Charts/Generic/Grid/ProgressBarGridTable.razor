@@ -26,6 +26,12 @@
 					PageSize="@PageSize"
 					Style="@Style"
 					class="jeo-grid">
+		<HeaderTemplate>
+			<div style="display: flex; justify-content: flex-end; align-items: center; width: 100%;">
+				<RadzenTextBox Placeholder="Search..." @oninput="@OnSearch" Style="width: 240px;" />
+				<span class="jeo-search-count">@($"{(_gridData?.Count() ?? 0):N0} results")</span>
+			</div>
+		</HeaderTemplate>
 		<Columns>
 			@if (DataTable != null && DataTable.Columns.Count > 0)
 			{

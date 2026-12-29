@@ -12,7 +12,7 @@
 </style>
 
 <div class="dashboard-pane-body-container-scroll stupidgrid full-height-width">
-	<RadzenDataGrid TItem="IDictionary<string, object>"
+	<RadzenDataGrid @ref="_grid" TItem="IDictionary<string, object>"
 					Data="@_gridData"
 					RowSelect="@OnRowSelect"
 					RowRender="@OnRowRender"
@@ -25,9 +25,15 @@
 					AllowColumnReorder="@AllowColumnReorder"
 					AllowAlternatingRows="@AllowAlternatingRows"
 					AllowPaging="@AllowPaging"
+					
 					PageSize="@PageSize"
 					Style="@Style" 
 					class="jeo-grid">
+		<HeaderTemplate>
+			<div style="display: flex; justify-content: flex-end; align-items: center; width: 100%;">
+				<RadzenTextBox Placeholder="Search..." @oninput="@OnSearch" Style="width: 240px;" />
+			</div>
+		</HeaderTemplate>
 		<Columns>
 			@if (DataTable != null && DataTable.Columns.Count > 0)
 			{

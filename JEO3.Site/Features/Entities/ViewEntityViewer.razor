@@ -8,7 +8,7 @@
 
 <RadzenSplitter Style="height:100%; width:100%;" Orientation="Orientation.Vertical">
 	<RadzenSplitterPane Size="50%" Collapsible="true">
-		<ProgressBarGrid DisplayNameColumnWidth="400" DataTable="@W.Result.Databars?.Views" PrimaryKeyColumn="PrimaryKeyColumn"
+		<ProgressBarGridTable DisplayNameColumnWidth="400" DataTable="@W.Result.Databars?.Views" PrimaryKeyColumn="PrimaryKeyColumn"
 						 OnRowClick="@(async ((object? a, string? b) row) => { await updateViewsQuery((row.a, row.b)); })"
 						 AllowVirtualization="true" />
 	</RadzenSplitterPane>

@@ -12,7 +12,7 @@
 	}
 	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
 		<div class="dashboard-pane-body-container-scroll">
-			<ProgressBarGrid DataTable="@queriesTable"
+			<ProgressBarGridTable DataTable="@queriesTable"
 							 PrimaryKeyColumn="PrimaryKeyColumn"
 							 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
 							 AllowVirtualization="true"

@@ -10,18 +10,50 @@
 	}
 </style>
 <div class="dashboard-pane-body-container-scroll stupidgrid full-height-width">
-	<RadzenDataGrid TItem="IDictionary<string, object>"
+	<RadzenDataGrid @ref="_grid" TItem="IDictionary<string, object>"
 					Data="@_gridData"
 					AllowSorting="true"
 					AllowFiltering="false"
 					AllowColumnResize="true"
 					AllowVirtualization="@AllowVirtualization"
 					AllowColumnPicking="true"
+					AllowColumnReorder="true"
 					ShowMultiColumnSortingIndex="false"
 					ExpandMode="DataGridExpandMode.Multiple"
 					RowRender="@RenderParentRow"
 					RowExpand="@ParentRowExpanded"
 					class="jeo-grid">
+		<HeaderTemplate>
+			<div style="display: flex; justify-content: flex-end; align-items: center; gap: 6px; width: 100%;">
+@* 				<RadzenButton Icon="unfold_less"
+							  Size="ButtonSize.ExtraSmall"
+							  ButtonStyle="ButtonStyle.Light"
+							  title="Collapse all rows"
+							  Click="@CollapseAllRows" /> *@
+				<button type="button" title="Collapse all rows" style="background-color:transparent;outline:none;border:none;cursor:pointer" onclick="@CollapseAllRows">
+					<svg xmlns="http://w3.org" class="icon-small" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<polyline points="4 14 10 14 10 20" />
+						<polyline points="20 10 14 10 14 4" />
+						<line x1="14" y1="10" x2="21" y2="3" />
+						<line x1="3" y1="21" x2="10" y2="14" />
+					</svg>
+				</button>
+
+				<RadzenDropDown TValue="DrillDownSearchTarget"
+								Data="@_searchTargets"
+								TextProperty="Label"
+								ValueProperty="Value"
+								@bind-Value="@_searchTarget"
+								Change="@OnSearchTargetChanged"
+								Style="width: 115px;" />
+
+				<RadzenTextBox Placeholder="Search..."
+							   Value="@_searchText"
+							   @oninput="@OnSearch"
+							   Style="width: 220px;" />
+				<span class="jeo-search-count" style="margin-left: 4px;">@($"{(_gridData?.Count() ?? 0):N0} results")</span>
+			</div>
+		</HeaderTemplate>
 
 		<Columns>
 			@if (DataTable != null && DataTable.Columns.Count > 0)
@@ -102,6 +134,7 @@
 								AllowColumnResize="true"
 								AllowVirtualization="false"
 								AllowColumnPicking="true"
+								AllowColumnReorder="true"
 								ShowMultiColumnSortingIndex="false"
 								Sort="@(args => OnChildSort(args, parentRow))"
 								class="jeo-grid">

@@ -42,5 +42,18 @@
         IReadOnlyList<ISynonym> Synonyms { get; }
         IReadOnlyList<IExtendedProperty> ExtendedProperties { get; }
         IReadOnlyList<IStatistic> Statistics { get; }
+
+        // Aggregates for grid display, sorting and filtering
+        int ColumnCount => Columns.Count;
+        int NullableColumnCount => Columns.Count(c => c.IsNullable);
+        int ForeignKeyCount => ForeignKeys.Count;
+        int ReferencedByCount => ReferencedByForeignKeys.Count;
+        int IndexCount => Indexes.Count;
+        int MissingIndexCount => MissingIndexes.Count;
+        int UnindexedFkColumnCount => Columns.Count(c => c.IsForeignKey && !c.IsIndexedInDatabase);
+        int TriggerCount => Triggers.Count;
+        int CheckConstraintCount => CheckConstraints.Count;
+        double TotalSpaceMB => TotalSpaceKB / 1024d;
+        bool HasPrimaryKey => Columns.Any(c => c.IsPrimaryKey);
     }
 }

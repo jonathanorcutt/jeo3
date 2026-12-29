@@ -56,7 +56,7 @@
 				<div class="sidebar-inner-wrapper">
 					
 					<div class="sidebar-header-row">
-						<label class="fa-ml10">
+						<label class="sidebar-header-title fa-ml10">
 							DIAGRAM LAYOUT
 						</label>
 						<ImageIcon Category=" ImageIcon.CategoryType.icons" FileName="arrow-left.webp" Click="@ToggleDiagramSidebar" Width="25" Height="25" />
@@ -65,7 +65,7 @@
 					<div class="sidebar-content-wrapper">
 						<div class="sidebar-form-group">
 							<label class="sidebar-label">
-								<VSIcon Type="VSIconType.VSCodeGithub" Name="Collaborative_Service" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Diagram Type
+								<VSIcon Type="VSIconType.VSCodeGithub" Name="Collaborative_Service" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> DIAGRAM TYPE
 							</label>
 							<RadzenDropDown TValue="JEO3.Diagrams.GraphLayoutShape"
 											Data="@(Enum.GetValues(typeof(JEO3.Diagrams.GraphLayoutShape)))"
@@ -76,7 +76,7 @@
 
 						<div class="sidebar-form-group">
 							<label class="sidebar-label">
-								<VSIcon Type="VSIconType.VSCodeGithub" Name="Integration_Environments" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon>  Presets
+								<VSIcon Type="VSIconType.VSCodeGithub" Name="Change_Analysis" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> PRESETS
 							</label>
 							<RadzenDropDown TValue="LayoutPresetType?"
 											Data="@(Enum.GetValues(typeof(LayoutPresetType)).Cast<LayoutPresetType?>())"
@@ -87,7 +87,7 @@
 
 						<div class="sidebar-form-group">
 							<span class="sidebar-label-bottom">
-								<VSIcon Type="VSIconType.VSCodeGithub" Name="Microsoft_Discovery" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> Tuning
+								<VSIcon Type="VSIconType.VSCode" Name="file_type_ini" Extension="ImageType.svg" Width="20" Height="20" class="fa-ml5 fa-mr7"></VSIcon> TUNING
 							</span>
 							<ParameterEditor TargetParameters="@W.UI.ClrDiagram.ActiveParameters" OnParameterChanged="DebouncedReRunLayout" />
 						</div>

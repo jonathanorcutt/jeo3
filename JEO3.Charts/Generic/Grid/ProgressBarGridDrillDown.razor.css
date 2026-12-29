@@ -34,6 +34,21 @@
         box-shadow: inset 3px 0 0 rgba(0, 130, 255, 1);
     }
 
+.jeo-grid .rz-grid-table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.jeo-search-count {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rz-white);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
 .full-height-width {
     height: 100%;
     width: 100%;
@@ -66,6 +81,6 @@
 
 ::deep .drilldown-child-grid tr.rz-data-row > td:nth-child(1) > span:nth-child(1) {
     padding-left: 30px !important;
-    font-weight:bold;
-    color: var(--jeo-accent-fk);
+    font-weight: 500;
+    color: rgba(220, 220, 220, 1)
 }

@@ -42,4 +42,10 @@
         Middle
     }
 
+    public enum DrillDownSearchTarget
+    {
+        Both,
+        ParentOnly,
+        ChildOnly
+    }
 }

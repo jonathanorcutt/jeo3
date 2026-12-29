@@ -28,6 +28,7 @@
 
 .sidebar-generation-options-label {
     font-size: 12px;
+    padding-top:2px;
     padding-left: var(--fa-space-5);
     text-transform: uppercase;
     color: var(--rz-text-color);
@@ -158,11 +159,19 @@
     z-index: 10;
 }
 
+
 .query-editor-config-sidebar-open {
     width: var(--jeo-sidebar-width-sm);
     min-width: var(--jeo-sidebar-width-sm);
-    outline: 1px solid rgba(79, 209, 197, 0.75);
+    outline: 1px solid var(--jeo-border-teal);
     outline-offset: 0px;
+}
+
+/* Modifier classes bound to boolean */
+.query-editor-config-sidebar-open {
+    width: 225px;
+    min-width: 225px;
+    /*border-left: 1px solid var(--jeo-accent-fk, #ccc);*/ /* Border on left now */
 }
 
 .query-editor-config-sidebar-closed {
@@ -173,6 +182,10 @@
 
 /* --- Sidebar toggle buttons ----------------------------------------------- */
 
+.sidebar-generation-options-label {
+    font-size: 10.5pt;
+    font-weight: 400;
+}
 .sidebar-toggle-button-right.expanded,
 .sidebar-toggle-button-left.collapsed {
     width: 24px;
@@ -229,12 +242,6 @@
     overflow-y: auto;
     position: relative;
     z-index: 10;
-}
-/* Modifier classes bound to boolean */
-.query-editor-config-sidebar-open {
-    width: 225px;
-    min-width: 225px;
-    border-left: 1px solid var(--jeo-accent-fk, #ccc); /* Border on left now */
 }
 
 .query-editor-config-sidebar-closed {

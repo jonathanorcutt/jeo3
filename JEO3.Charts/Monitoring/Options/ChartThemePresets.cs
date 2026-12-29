@@ -10,7 +10,7 @@ namespace JEO3.Charts.Monitoring
             Name = "High Contrast",
             BackgroundColor = ColorHex.PureBlack,
             TextColor = ColorHex.PureWhite,
-            AxisLineColor = ColorHex.PureWhite,
+            AxisLineColor = "rgb(79, 209, 197)",
             GridLineColor = "rgba(255, 255, 255, 0.18)",
             TooltipBorder = ColorHex.PureWhite,
             SeriesPrimary = ColorHex.VividLime,

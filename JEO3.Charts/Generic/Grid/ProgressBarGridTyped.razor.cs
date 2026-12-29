@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using Radzen;
+using Radzen.Blazor;
 
 namespace JEO3.Charts
 {
@@ -35,7 +36,7 @@ namespace JEO3.Charts
         [Parameter] public bool AllowFiltering { get; set; } = false;
         [Parameter] public bool AllowColumnResize { get; set; } = true;
         [Parameter] public bool AllowColumnPicking { get; set; } = true;
-        [Parameter] public bool AllowColumnReorder { get; set; } = false;
+        [Parameter] public bool AllowColumnReorder { get; set; } = true;
         [Parameter] public bool AllowAlternatingRows { get; set; } = true;
         [Parameter] public bool AllowPaging { get; set; } = false;
         [Parameter] public int PageSize { get; set; } = 15;
@@ -59,6 +60,12 @@ namespace JEO3.Charts
         [Parameter] public int BarBorderRadius { get; set; } = 5;
         [Parameter] public string TrackBackgroundColor { get; set; } = "var(--rz-base-300)";
         [Parameter] public Func<string, int, int, string>? ColorSelector { get; set; }
+        #endregion
+
+        #region Search Parameters
+        private string searchText = "";
+        private RadzenDataGrid<TItem>? _grid;
+        private IReadOnlyList<TItem>? _allItems;
         #endregion
 
         #region State
@@ -87,17 +94,68 @@ namespace JEO3.Charts
 
             if (Data != null)
             {
-                _materializedData = Data as IReadOnlyList<TItem> ?? Data.ToList();
+                _allItems = Data as IReadOnlyList<TItem> ?? Data.ToList();
+                ApplySearchFilter();
                 BuildColumnMinMaxCache();
             }
             else
             {
+                _allItems = null;
                 _materializedData = null;
                 _columnMinMaxCache.Clear();
             }
         }
         #endregion
 
+        #region Search
+        private async Task OnSearch(ChangeEventArgs args)
+        {
+            searchText = args.Value?.ToString() ?? string.Empty;
+            ApplySearchFilter();
+
+            if (_grid != null && AllowPaging)
+            {
+                await _grid.FirstPage();
+            }
+        }
+        private void ApplySearchFilter()
+        {
+            if (_allItems == null)
+            {
+                _materializedData = null;
+                return;
+            }
+
+            var targetCol = GetSearchColumn();
+
+            if (string.IsNullOrWhiteSpace(searchText) || targetCol == null)
+            {
+                _materializedData = _allItems;
+                return;
+            }
+
+            _materializedData = _allItems.Where(item =>
+            {
+                var val = targetCol.Getter(item);
+                return val != null && val.ToString()!.Contains(searchText, StringComparison.OrdinalIgnoreCase);
+            }).ToList();
+        }
+        private ColumnMeta? GetSearchColumn()
+        {
+            if (_columns.Count == 0) return null;
+
+            // 1. Prefer DisplayNameColumn if it exists
+            if (!string.IsNullOrEmpty(DisplayNameColumn))
+            {
+                var displayCol = _columns.FirstOrDefault(c =>
+                    c.Name.Equals(DisplayNameColumn, StringComparison.OrdinalIgnoreCase));
+                if (displayCol != null) return displayCol;
+            }
+
+            // 2. Fallback to the first visible column (respects PrimaryKeyColumn & HiddenColumns)
+            return _columns.FirstOrDefault(c => IsColumnVisible(c.Name));
+        }
+        #endregion
 
         #region Functions
         private static IReadOnlyList<ColumnMeta> BuildColumnMetadata()
@@ -141,7 +199,7 @@ namespace JEO3.Charts
                 double max = double.MinValue;
                 bool found = false;
 
-                foreach (var item in _materializedData)
+                foreach (var item in _allItems!)
                 {
                     if (TryGetDouble(col.Getter(item), out double val))
                     {

@@ -60,5 +60,13 @@
         IUserDefinedType UDT { get; }
 
         bool IsIndexedInDatabase { get; }
+
+
+        // Aggregates for grid display, sorting and filtering
+        int IndexCount => Indexes.Count;
+        int MissingIndexCount => MissingIndexes.Count;
+        int CheckConstraintCount => CheckConstraints.Count;
+        int ForeignKeyCount => ForeignKeys.Count;
+        int ReferencedByCount => ReferencedByForeignKeys.Count;
     }
 }

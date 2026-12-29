@@ -5,7 +5,7 @@
 }
 
 .grid-query-editor {
-    height: 100%;
+    height: calc(100% - 20px);
     width: 100%;
 }
 

@@ -1,6 +1,6 @@
 .schema-nav {
     background: #101611;
-    border-right: 1px solid var(--jeo-accent-fk) !important;
+    border-right: 1px solid var(--jeo-border-teal) !important;
     display: flex;
     flex-direction: column;
     gap: 10px;

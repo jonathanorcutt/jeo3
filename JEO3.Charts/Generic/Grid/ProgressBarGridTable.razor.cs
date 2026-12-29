@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.AspNetCore.Components;
 using Radzen;
+using Radzen.Blazor;
 
 namespace JEO3.Charts
 {
@@ -23,7 +24,7 @@ namespace JEO3.Charts
         [Parameter] public bool AllowFiltering { get; set; } = false;
         [Parameter] public bool AllowColumnResize { get; set; } = true;
         [Parameter] public bool AllowColumnPicking { get; set; } = true;
-        [Parameter] public bool AllowColumnReorder { get; set; } = false;
+        [Parameter] public bool AllowColumnReorder { get; set; } = true;
         [Parameter] public bool AllowAlternatingRows { get; set; } = true;
         [Parameter] public bool AllowPaging { get; set; } = false;
         [Parameter] public int PageSize { get; set; } = 15;
@@ -49,6 +50,13 @@ namespace JEO3.Charts
         [Parameter] public Func<string, int, int, string>? ColorSelector { get; set; }
         #endregion
 
+        #region Search Parameters
+        private string searchText = "";
+        private RadzenDataGrid<IDictionary<string, object>>? _grid;
+        private List<IDictionary<string, object>>? _allGridData;
+        #endregion
+
+
         #region Properties
         private IEnumerable<IDictionary<string, object>>? _gridData;
         private readonly Dictionary<string, (double Min, double Max)> _columnMinMaxCache = new(StringComparer.OrdinalIgnoreCase);
@@ -64,24 +72,85 @@ namespace JEO3.Charts
 
             if (DataTable != null)
             {
-                var list = new List<IDictionary<string, object>>(DataTable.Rows.Count);
+                var list = new List<IDictionary<string, object>>();
                 foreach (DataRow dr in DataTable.Rows)
                 {
-                    var dict = new Dictionary<string, object>(DataTable.Columns.Count, StringComparer.OrdinalIgnoreCase);
+                    var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
                     foreach (DataColumn col in DataTable.Columns)
                     {
                         dict[col.ColumnName] = dr[col] == DBNull.Value ? null! : dr[col];
                     }
                     list.Add(dict);
                 }
-                _gridData = list;
+                _allGridData = list;
+                ApplySearchFilter();
+
                 BuildColumnMinMaxCache();
             }
             else
             {
+                _allGridData = null;
                 _gridData = null;
                 _columnMinMaxCache.Clear();
             }
+        }
+        #endregion
+
+        #region Search
+        private async Task OnSearch(ChangeEventArgs args)
+        {
+            searchText = args.Value?.ToString() ?? string.Empty;
+            ApplySearchFilter();
+
+            if (_grid != null && AllowPaging)
+            {
+                await _grid.FirstPage();
+            }
+        }
+        private void ApplySearchFilter()
+        {
+            if (_allGridData == null)
+            {
+                _gridData = null;
+                return;
+            }
+
+            var targetCol = GetSearchColumnName();
+
+            if (string.IsNullOrWhiteSpace(searchText) || string.IsNullOrEmpty(targetCol))
+            {
+                _gridData = _allGridData;
+                return;
+            }
+
+            _gridData = _allGridData.Where(row =>
+                row.TryGetValue(targetCol, out var val) &&
+                val != null &&
+                val.ToString()!.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+        private string? GetSearchColumnName()
+        {
+            if (DataTable == null || DataTable.Columns.Count == 0) return null;
+
+            // 1. Prefer DisplayNameColumn if it exists in the DataTable
+            if (!string.IsNullOrEmpty(DisplayNameColumn) && DataTable.Columns.Contains(DisplayNameColumn))
+            {
+                return DisplayNameColumn;
+            }
+
+            // 2. Fallback to the first visible (non-PrimaryKey) column
+            foreach (DataColumn col in DataTable.Columns)
+            {
+                bool isPrimaryKey = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+                                    col.ColumnName.Equals(PrimaryKeyColumn, StringComparison.OrdinalIgnoreCase);
+                if (!isPrimaryKey)
+                {
+                    return col.ColumnName;
+                }
+            }
+
+            return null;
         }
         #endregion
 

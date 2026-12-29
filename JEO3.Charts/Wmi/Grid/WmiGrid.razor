@@ -9,7 +9,7 @@
 
 <div class="dashboard-pane-container">
 	<div class="dashboard-pane-body-container-scroll">
-		<ProgressBarGrid DisplayNameColumnWidth="@DisplayNameColumnWidth" DataTable="@_table" PrimaryKeyColumn="PrimaryKeyColumn"
+		<ProgressBarGridTable DisplayNameColumnWidth="@DisplayNameColumnWidth" DataTable="@_table" PrimaryKeyColumn="PrimaryKeyColumn"
 							  OnRowClick="@(async ((object? a, string? b) row) => {  })"
 							  AllowVirtualization="false"
 							  ColumnsToForcePlainText="@_columnsToForcePlainText" Style="height:700px" />

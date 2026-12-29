@@ -1,6 +1,8 @@
 using System.Data;
 using Microsoft.AspNetCore.Components;
+using PanoramicData.ECharts;
 using Radzen;
+using Radzen.Blazor;
 
 namespace JEO3.Charts
 {
@@ -36,38 +38,39 @@ namespace JEO3.Charts
         private IDictionary<string, object>? _selectedRow;
         private bool _isDisposed;
 
+        //private IEnumerable<Order> filteredItems = new List<Order>();
+        private string searchText = "";
+        private RadzenDataGrid<IDictionary<string, object>>? _grid;
+        private List<IDictionary<string, object>>? _allGridData;
+
         #endregion
 
         #region Initialization
         protected override void OnParametersSet()
         {
-            // Skip the O(rows × cols) rebuild if the DataTable reference hasn't changed.
-            // Blazor calls OnParametersSet on every parent re-render regardless of whether
-            // parameters actually differ -- this guard prevents wasted allocations.
             if (ReferenceEquals(DataTable, _lastDataTable)) return;
             _lastDataTable = DataTable;
 
-            // Rebuild the dictionary list anytime the DataTable parameter changes
             if (DataTable != null)
             {
                 var list = new List<IDictionary<string, object>>();
                 foreach (DataRow dr in DataTable.Rows)
                 {
-                    var dict = new Dictionary<string, object>();
+                    var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
                     foreach (DataColumn col in DataTable.Columns)
                     {
-                        // DBNull check ensures Radzen sorting doesn't trip on DBNull.Value vs null
                         dict[col.ColumnName] = dr[col] == DBNull.Value ? null! : dr[col];
                     }
                     list.Add(dict);
                 }
-                _gridData = list;
+                _allGridData = list;
+                ApplySearchFilter();
 
-                // Pre-compute and cache column min/max values
                 BuildColumnMinMaxCache();
             }
             else
             {
+                _allGridData = null;
                 _gridData = null;
                 _columnMinMaxCache.Clear();
             }
@@ -76,6 +79,64 @@ namespace JEO3.Charts
         {
             if (_isDisposed) return;
             _isDisposed = true;
+        }
+        #endregion
+
+        #region Search
+        private async Task OnSearch(ChangeEventArgs args)
+        {
+            searchText = args.Value?.ToString() ?? string.Empty;
+            ApplySearchFilter();
+
+            if (_grid != null && AllowPaging)
+            {
+                await _grid.FirstPage();
+            }
+        }
+        private void ApplySearchFilter()
+        {
+            if (_allGridData == null)
+            {
+                _gridData = null;
+                return;
+            }
+
+            var targetCol = GetSearchColumnName();
+
+            if (string.IsNullOrWhiteSpace(searchText) || string.IsNullOrEmpty(targetCol))
+            {
+                _gridData = _allGridData;
+                return;
+            }
+
+            _gridData = _allGridData.Where(row =>
+                row.TryGetValue(targetCol, out var val) &&
+                val != null &&
+                val.ToString()!.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            ).ToList();
+        }
+        private string? GetSearchColumnName()
+        {
+            if (DataTable == null || DataTable.Columns.Count == 0) return null;
+
+            // 1. Prefer DisplayNameColumn if it exists in the DataTable
+            if (!string.IsNullOrEmpty(DisplayNameColumn) && DataTable.Columns.Contains(DisplayNameColumn))
+            {
+                return DisplayNameColumn;
+            }
+
+            // 2. Fallback to the first visible (non-PrimaryKey) column
+            foreach (DataColumn col in DataTable.Columns)
+            {
+                bool isPrimaryKey = !string.IsNullOrEmpty(PrimaryKeyColumn) &&
+                                    col.ColumnName.Equals(PrimaryKeyColumn, StringComparison.OrdinalIgnoreCase);
+                if (!isPrimaryKey)
+                {
+                    return col.ColumnName;
+                }
+            }
+
+            return null;
         }
         #endregion
 
