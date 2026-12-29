@@ -1,30 +1,24 @@
-using System.Data;
 using System.Diagnostics;
 using System.Reflection;
-using System.Text;
 using JEO3.Code;
 using JEO3.Compiler;
 using JEO3.Contracts;
-using JEO3.Core;
 using JEO3.Extensions;
 using JEO3.Generation;
-using JEO3.Generation.DDL;
 using JEO3.Generation.Models;
 using JEO3.Logging;
+using JEO3.Monitor;
 using JEO3.Providers;
-using JEO3.Providers.Extensions;
 using JEO3.Schema;
 using JEO3.Site.Components;
 using JEO3.Site.Components.Charting;
-using JEO3.Charts.Schema;
 using JEO3.Site.Extensions;
 using JEO3.Site.Infrastructure;
 using JEO3.Site.Models;
-using JEO3.Site.Pages.Dashboard.Models;
 using JEO3.Site.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
-using PanoramicData.ECharts;
 using Radzen;
 using Radzen.Blazor;
 
@@ -35,14 +29,16 @@ namespace JEO3.Site.Dashboard
         #region Properties
 
         [Inject] private WSWorkspace W { get; set; } = new();
+        [Inject] private IVisitorLogService VisitorLogService { get; set; } = default!;
         [Inject] private RuntimeInitialization Runtime { get; set; } = default!;
         [Inject] private IJSRuntime JS { get; set; }
         [Inject] private DialogService DialogService { get; set; }
         [Inject] private NavigationManager UriHelper { get; set; }
         [Inject] private ConnectionService ConnectionService { get; set; }
-        [Inject] private ISchemaCacheService SchemaService { get; set; }
+        [Inject] private ICacheService SchemaService { get; set; }
         [Inject] private IMonitorChartDataService DataService { get; set; } = default!;
         [Inject] private LoadProgress Progress { get; set; }
+        [Inject] private IOptions<MonitorSettings> MonitorOptions { get; set; }
 
         [Parameter]
         [SupplyParameterFromQuery]
@@ -61,12 +57,9 @@ namespace JEO3.Site.Dashboard
         private Landing _landing;
         private DashboardNav _nav;
 
-        private IQueryTable _root =>
-            W.Result.DiagramResultDatabase?.Tracker?.Root?.Table?.Columns?.Count > 0
-            && W.Result.DiagramResultDatabase.Tracker?.Nodes?.Count > 0 ? W.Result.DiagramResultDatabase.Tracker?.Root : null;
-        private IReadOnlyList<IQueryTable> _nodes =>
-            W.Result.DiagramResultDatabase?.Tracker?.Root?.Table?.Columns?.Count > 0
-            && W.Result.DiagramResultDatabase.Tracker?.Nodes?.Count > 0 ? W.Result.DiagramResultDatabase.Tracker?.Nodes : null;
+        private IQueryTracker _tracker => W.Result.DiagramResultDatabase?.Tracker;
+        private IQueryTable _root => _tracker?.Root?.Table?.Columns?.Count > 0 && _tracker?.Nodes?.Count > 0 ? _tracker?.Root : null;
+        private IReadOnlyList<IQueryTable> _nodes => _tracker?.Root?.Table?.Columns?.Count > 0 && _tracker?.Nodes?.Count > 0 ? _tracker?.Nodes : null;
 
         // Flags
         private bool _rendered { get; set; }
@@ -107,6 +100,7 @@ namespace JEO3.Site.Dashboard
             if (prov == null) { Progress.Complete(); UriHelper.NavigateTo("/not-found"); return; }
             Progress.Report("Checking Connections", 1, defaultConn!.Name);
             var key = defaultConn.Name;
+
             try
             {
                 await Progress.StageAsync("Loading Database Metadata", async () => { var context = await Runtime.GetOrCreateAsync($"schema:{key}", () => SchemaService.GetDatabaseSchemaAsync(prov)); W.LoadSchemaContext(context, prov); }, "Reading schema");
@@ -158,10 +152,16 @@ namespace JEO3.Site.Dashboard
                     Progress.Report("Hooking Up API", 0.5, "Starting data service");
                     await DataService.EnsureStartedAsync();
                     Progress.Complete();
+                    LogVisit();
                     _rendered = true;
                     await InvokeAsync(StateHasChanged);
                 }
             }
+        }
+        private async Task LogVisit()
+        {
+            var provider = DatabaseProvider.From(MonitorOptions.Value.ProviderName, MonitorOptions?.Value?.ConnectionString);
+            await VisitorLogService.LogVisitAsync(provider, UriHelper.ToBaseRelativePath(UriHelper.BaseUri));
         }
         private static Assembly CompileClr(DatabaseContext ctx, List<QueryGenerationResult> bars)
         {

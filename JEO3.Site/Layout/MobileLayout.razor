@@ -1,0 +1,31 @@
+﻿@inherits LayoutComponentBase
+
+@namespace JEO3.Site.Layout
+
+<div class="mobile-layout">
+    @Body
+</div>
+
+<style>
+    .mobile-layout {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-y: auto;
+        background: #10141d;
+    }
+
+    .mobile-layout *,
+    .mobile-layout *::before,
+    .mobile-layout *::after {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+    }
+</style>

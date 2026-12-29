@@ -4,6 +4,7 @@ using JEO3.Contracts;
 using JEO3.Core;
 using JEO3.Extensions;
 using JEO3.Logging;
+using JEO3.Monitor.JEO3.Monitor;
 using JEO3.Providers;
 using JEO3.Providers.Extensions;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -167,8 +168,7 @@ namespace JEO3.Monitor
             }
             catch (Exception ex) { await ExceptionUtility.LogExceptionAsync(ex); }
         }
-
-        private async Task PollInitialCore()
+        private async Task PollInitialCore(MonitorAggregationInterval interval = MonitorAggregationInterval.Seconds30)
         {
             var sw = Stopwatch.StartNew();
             var provider = DatabaseProvider.From(_options.ProviderName, _options.ConnectionString);
@@ -194,10 +194,29 @@ namespace JEO3.Monitor
             rawWaits = rawWaits.Where(v => v.Timestamp >= windowStartUtc).ToList();
             performanceMetrics = performanceMetrics.Where(p => p.Timestamp >= windowStartUtc).ToList();
 
+            // Aggregate raw rows before rate computation / history hydration (or pass interval from _options).
+            var aggregatedWaits = MonitorAggregator.Aggregate(rawWaits, interval);
+            performanceMetrics = MonitorAggregator.Aggregate(performanceMetrics, interval).ToList();
+            activeRequests = MonitorAggregator.Aggregate(activeRequests, interval).ToList();
+            topQueries = MonitorAggregator.Aggregate(topQueries, interval).ToList();
+
             _history.Clear();
             _waitRates.Reset();
-            foreach (var sample in _waitRates.BuildHistory(rawWaits)) { _history.AddWait(sample); }
-            foreach (var perf in performanceMetrics.OrderBy(p => p.Timestamp)) { _history.AddPerformance(new MonitorHistorySample { Timestamp = perf.Timestamp, Performance = perf, TopExpensiveQueries = topQueries }); }
+            var waitSamples = MonitorAggregator.Aggregate(_waitRates.BuildHistory(aggregatedWaits), interval);
+            foreach (var sample in waitSamples)
+            {
+                _history.AddWait(sample);
+            }
+
+            foreach (var perf in performanceMetrics.OrderBy(p => p.Timestamp))
+            {
+                _history.AddPerformance(new MonitorHistorySample
+                {
+                    Timestamp = perf.Timestamp,
+                    Performance = perf,
+                    TopExpensiveQueries = topQueries
+                });
+            }
             _history.Trim(_options.HistoryCapacity);
 
             _deadlocks.Add(low.Tables[0].ToList<DeadlockEvent>().Select(DeadlockHydrator.Hydrate).OrderBy(d => d.Timestamp), _options.DeadlockCapacity);
@@ -206,6 +225,50 @@ namespace JEO3.Monitor
             _store.Replace(BuildSnapshot(_history.Waits(), activeRequests, blocking, topQueries, performanceMetrics, _history.Performance()));
             Trace.WriteLine($"PollInitial - Elapsed {sw.Elapsed.TotalSeconds:F2}sec");
         }
+        //private async Task PollInitialCore()
+        //{
+        //    var sw = Stopwatch.StartNew();
+        //    var provider = DatabaseProvider.From(_options.ProviderName, _options.ConnectionString);
+        //    var windowStartUtc = DateTime.UtcNow.AddMinutes(-MonitorCadence.InitialWindowMinutes);
+
+        //    var highTask = provider.GetDataset(MonitorProcedures.High(_schemaName, true, windowStartUtc));
+        //    var mediumTask = provider.GetDataset(MonitorProcedures.Medium(_schemaName, true, windowStartUtc));
+        //    var lowTask = provider.GetDataset(MonitorProcedures.Low(_schemaName, true, windowStartUtc));
+        //    await Task.WhenAll(highTask, mediumTask, lowTask).ConfigureAwait(false);
+
+        //    var high = await highTask.ConfigureAwait(false);
+        //    var medium = await mediumTask.ConfigureAwait(false);
+        //    var low = await lowTask.ConfigureAwait(false);
+
+        //    var rawWaits = high.Tables[0].ToList<WaitStatRow>();
+        //    var performanceMetrics = high.Tables[1].ToList<PerformanceMetricRow>();
+        //    var activeRequests = medium.Tables[0].ToList<ActiveRequestRow>();
+        //    var blocking = medium.Tables[1].ToList<BlockingRow>();
+        //    var topQueries = medium.Tables[2].ToList<TopExpensiveQueryRow>();
+
+        //    MonitorNormalizer.WaitStats(rawWaits);
+        //    MonitorNormalizer.PerformanceMetrics(performanceMetrics);
+        //    rawWaits = rawWaits.Where(v => v.Timestamp >= windowStartUtc).ToList();
+        //    performanceMetrics = performanceMetrics.Where(p => p.Timestamp >= windowStartUtc).ToList();
+
+        //    _history.Clear();
+        //    _waitRates.Reset();
+        //    foreach (var sample in _waitRates.BuildHistory(rawWaits))
+        //    {
+        //        _history.AddWait(sample);
+        //    }
+        //    foreach (var perf in performanceMetrics.OrderBy(p => p.Timestamp))
+        //    { 
+        //        _history.AddPerformance(new MonitorHistorySample { Timestamp = perf.Timestamp, Performance = perf, TopExpensiveQueries = topQueries });
+        //    }
+        //    _history.Trim(_options.HistoryCapacity);
+
+        //    _deadlocks.Add(low.Tables[0].ToList<DeadlockEvent>().Select(DeadlockHydrator.Hydrate).OrderBy(d => d.Timestamp), _options.DeadlockCapacity);
+
+        //    // Note: the initial snapshot is oldest-first while PollOnce publishes newest-first; preserved from the original.
+        //    _store.Replace(BuildSnapshot(_history.Waits(), activeRequests, blocking, topQueries, performanceMetrics, _history.Performance()));
+        //    Trace.WriteLine($"PollInitial - Elapsed {sw.Elapsed.TotalSeconds:F2}sec");
+        //}
 
         #endregion
 

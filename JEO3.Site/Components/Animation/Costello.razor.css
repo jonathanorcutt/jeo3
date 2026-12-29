@@ -5,7 +5,7 @@
     .costello-trigger-container button {
         outline: none;
         border: none;
-        font-size: 14pt;
+        font-size: 18pt;
         cursor: pointer;
     }
 
@@ -21,14 +21,14 @@
 
 /* moved from jeo3.css */
 .costello-trigger-btn {
-    font-size: 13pt;
-    font-family: "JetBrains Mono", monospace, Consolas;
-    letter-spacing: 0px;
-    border-radius: 4px 4px;
+    cursor: pointer;
+    padding: 0px 0px 0px 0px;
     background: var(--rz-gradient-rz);
-    outline: none;
+    /*letter-spacing: 0px;*/
+    /*    border-radius: 4px 4px;*/
+    /*outline: none;*/
     /*border: .5px solid white;*/
-    color: var(--rz-white);
+    /*color: var(--rz-white);*/
     /*color: var(--rz-white);*/
     /*width:50px;*/
 }

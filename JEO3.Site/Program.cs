@@ -54,7 +54,7 @@ namespace JEO3.Site
             builder.Services.AddHttpClient();
 
             // Caching
-            builder.Services.AddScoped<ISchemaCacheService, SchemaCacheService>();
+            builder.Services.AddScoped<ICacheService, CacheService>();
             builder.Services.AddHybridCache(options =>
             {
                 options.MaximumPayloadBytes = 1024 * 1024 * 1000; // Headroom for complex metadata cross-references
@@ -72,6 +72,10 @@ namespace JEO3.Site
 
             // Loading Screen Progress Service
             builder.Services.AddScoped<LoadProgress>();
+
+            // Visit Logging
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IVisitorLogService, VisitorLogService>();
 
             // Rest
             builder.Services.AddScoped<DialogService>();

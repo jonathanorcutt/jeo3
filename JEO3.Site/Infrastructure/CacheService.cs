@@ -7,10 +7,10 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace JEO3.Site.Infrastructure
 {
-    public sealed class SchemaCacheService : ISchemaCacheService
+    public sealed class CacheService : ICacheService
     {
         private readonly HybridCache _cache;
-        public SchemaCacheService(HybridCache cache)
+        public CacheService(HybridCache cache)
         {
             _cache = cache ?? throw new ArgumentNullException(nameof(cache));
         }

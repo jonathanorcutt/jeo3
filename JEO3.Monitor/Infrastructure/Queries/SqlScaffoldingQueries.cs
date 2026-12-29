@@ -15,15 +15,15 @@ END";
         #endregion
 
         #region Schema
-        private const string ConfigurationSchemaName = "Configuration";
+        public const string AppSchemaName = "App";
         public const string CreateSchemaNameQuery = "IF NOT EXISTS (SELECT * FROM sys.schemas WHERE name = '{0}') BEGIN EXEC('CREATE SCHEMA {0}'); END";
         #endregion
 
         #region Tables
         public const string CreateTablesQuery = @"
-IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[" + ConfigurationSchemaName + @"].[MonitorInstance]') AND type in (N'U'))
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[" + AppSchemaName + @"].[MonitorInstance]') AND type in (N'U'))
 BEGIN
-    CREATE TABLE [" + ConfigurationSchemaName + @"].[MonitorInstance](
+    CREATE TABLE [" + AppSchemaName + @"].[MonitorInstance](
         [Id] [bigint] IDENTITY(1,1) NOT NULL,
         [UserName] [nvarchar](50) NOT NULL,
         [MachineName] [nvarchar](100) NOT NULL,
@@ -35,9 +35,20 @@ BEGIN
     );
 END;
 
-IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[" + ConfigurationSchemaName + @"].[ExceptionLog]') AND type in (N'U'))
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[" + AppSchemaName + @"].[VisitorLog]') AND type in (N'U'))
 BEGIN
-    CREATE TABLE [" + ConfigurationSchemaName + @"].[ExceptionLog](
+    CREATE TABLE [" + AppSchemaName + @"].[VisitorLog] (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        RequestPath NVARCHAR(500) NOT NULL,
+        IpAddress NVARCHAR(50) NOT NULL,
+        UserAgent NVARCHAR(MAX) NULL,
+        Timestamp DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+END;
+
+IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[" + AppSchemaName + @"].[ExceptionLog]') AND type in (N'U'))
+BEGIN
+    CREATE TABLE [" + AppSchemaName + @"].[ExceptionLog](
         [Id] [bigint] IDENTITY(1,1) NOT NULL,
         [TimeStamp] [datetime2](3) NULL,
         [UserName] [nvarchar](75) NULL,
@@ -255,14 +266,14 @@ END;
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'IX_ExceptionLog_ExceptionDate')
 BEGIN
     CREATE NONCLUSTERED INDEX IX_ExceptionLog_ExceptionDate
-    ON " + ConfigurationSchemaName + @".ExceptionLog (Timestamp DESC);
+    ON " + AppSchemaName + @".ExceptionLog (Timestamp DESC);
 END;
 
 IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = N'IX_ExceptionLog_Message_Date')
 BEGIN
     -- Find exceptions coming from a specific class/method
     CREATE NONCLUSTERED INDEX IX_ExceptionLog_Message_Date
-    ON " + ConfigurationSchemaName + @".ExceptionLog
+    ON " + AppSchemaName + @".ExceptionLog
     (
 	    Message,
         Timestamp DESC
@@ -362,7 +373,7 @@ BEGIN
     DECLARE @FallbackTime DATETIME = DATEADD(HOUR, -3, GETUTCDATE());
     DECLARE @QueryFilter DATETIME = COALESCE(@MinTimestamp, @FallbackTime);
     -- BUG - FIX - MonitorInstance table doesnt specify environment type
-    DECLARE @UseDemoWaitMode BIT = (SELECT TOP 1 [UseDemoWaitMode] FROM [" + ConfigurationSchemaName + @"].[MonitorInstance] ORDER BY [Id] DESC);
+    DECLARE @UseDemoWaitMode BIT = (SELECT TOP 1 [UseDemoWaitMode] FROM [" + AppSchemaName + @"].[MonitorInstance] ORDER BY [Id] DESC);
 
     IF OBJECT_ID('tempdb..#TempWaitStats') IS NOT NULL
     BEGIN
@@ -399,7 +410,7 @@ BEGIN
         IF @UseDemoWaitMode = 1
             BEGIN
                 INSERT INTO #TempWaitStats
-                SELECT
+                SELECT TOP (35)
                     @CurrentTime AS Timestamp, wait_type AS WaitType, waiting_tasks_count AS WaitingTasksCount,
                     wait_time_ms AS WaitTimeMs, max_wait_time_ms AS MaxWaitTimeMs, signal_wait_time_ms AS SignalWaitTimeMs
                 FROM sys.dm_os_wait_stats WITH (NOLOCK)
@@ -420,9 +431,8 @@ BEGIN
             END
         ELSE
             BEGIN
-
                 INSERT INTO #TempWaitStats
-                SELECT
+                SELECT TOP (35)
                     @CurrentTime AS Timestamp, wait_type AS WaitType, waiting_tasks_count AS WaitingTasksCount,
                     wait_time_ms AS WaitTimeMs, max_wait_time_ms AS MaxWaitTimeMs, signal_wait_time_ms AS SignalWaitTimeMs
                 FROM sys.dm_os_wait_stats WITH (NOLOCK)
@@ -917,7 +927,7 @@ BEGIN
 END;";
 
         // ── UPDATE Demo Flag PROCEDURE
-        public const string ProcedureUpdateDemoWaitFlagName = $"[{ConfigurationSchemaName}].[sp_MonitorInstance_UpdateDemoWaitFlag]";
+        public const string ProcedureUpdateDemoWaitFlagName = $"[{AppSchemaName}].[sp_MonitorInstance_UpdateDemoWaitFlag]";
         public const string CreateProcedureUpdateDemoWaitFlag = @"
 CREATE OR ALTER PROCEDURE " + ProcedureUpdateDemoWaitFlagName + @"
 (
@@ -933,13 +943,13 @@ BEGIN
     OUTPUT INSERTED.[UseDemoWaitMode]
     FROM (
         SELECT TOP 1 [Id], [UseDemoWaitMode]
-        FROM [" + ConfigurationSchemaName + @"].[MonitorInstance]
+        FROM [" + AppSchemaName + @"].[MonitorInstance]
         ORDER BY [Id] DESC
     ) AS target;
 END;";
 
         // Exceptions
-        public const string CreateExceptionLogProcedureName = $"[{ConfigurationSchemaName}].[sp_InsertExceptionLog]";
+        public const string CreateExceptionLogProcedureName = $"[{AppSchemaName}].[sp_InsertExceptionLog]";
         public const string CreateExceptionLogProcedure = @"
 CREATE OR ALTER PROCEDURE " + CreateExceptionLogProcedureName + @"
     @TimeStamp DATETIME2,
@@ -961,7 +971,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    INSERT INTO [" + ConfigurationSchemaName + @"].[ExceptionLog]
+    INSERT INTO [" + AppSchemaName + @"].[ExceptionLog]
     (
         TimeStamp,
         UserName,
@@ -1011,13 +1021,13 @@ END;
 
         #region Update
         public const string InsertUpdateMonitorInstanceQuery = @"
-                UPDATE [" + ConfigurationSchemaName + @"].[MonitorInstance] WITH (UPDLOCK, HOLDLOCK)
+                UPDATE [" + AppSchemaName + @"].[MonitorInstance] WITH (UPDLOCK, HOLDLOCK)
                 SET [TimestampLastActive] = '{4}'
                 WHERE [ApiBaseUrl] = '{2}';
 
                 IF @@ROWCOUNT = 0
                 BEGIN
-                    INSERT INTO [" + ConfigurationSchemaName + @"].[MonitorInstance] 
+                    INSERT INTO [" + AppSchemaName + @"].[MonitorInstance] 
                         ([UserName], [MachineName], [ApiBaseUrl], [TimestampLastRegistered], [TimestampLastActive], [UseDemoWaitMode])
                     VALUES 
                         ('{0}', '{1}', '{2}', '{3}', '{4}', {5});
@@ -1039,7 +1049,7 @@ END;
         #endregion
 
         #region Diagnostic Procedures
-        public const string CreateTableRowCountsProcedureName = $"[{ConfigurationSchemaName}].[sp_ViewTableRowCounts]";
+        public const string CreateTableRowCountsProcedureName = $"[{AppSchemaName}].[sp_ViewTableRowCounts]";
         public static string CreateTableRowCountsProcedure = @"
 
 CREATE OR ALTER PROCEDURE " + CreateTableRowCountsProcedureName + @"

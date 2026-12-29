@@ -1,0 +1,212 @@
+﻿
+@page "/mobile"
+
+@using JEO3.Site.Layout
+@namespace JEO3.Site
+
+@layout MobileLayout
+
+<PageTitle>Desktop Browser Required | JEO3</PageTitle>
+
+<div class="mobile-page">
+    <div class="mobile-content">
+
+        <div class="logo">
+            <span class="logo-mark">J</span>
+            <span>JEO3</span>
+        </div>
+
+        <div class="device-icon">
+            <svg viewBox="0 0 64 64" fill="none">
+                <rect x="17" y="5" width="30" height="54" rx="5"
+                      stroke="currentColor" stroke-width="2.5"/>
+                <path d="M25 12H39" stroke="currentColor"
+                      stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="32" cy="51" r="2" fill="currentColor"/>
+                <path d="M9 25L3 31L9 37M55 25L61 31L55 37"
+                      stroke="currentColor" stroke-width="2.5"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+
+        <div class="eyebrow">BROWSER COMPATIBILITY</div>
+
+        <h1>Best experienced<br />on a desktop.</h1>
+
+        <p class="description">
+            JEO3 is a database exploration and development environment
+            designed for desktop browsers.
+        </p>
+
+        <div class="notice">
+            <div class="notice-icon">ⓘ</div>
+            <div>
+                <strong>Desktop browser required</strong>
+                <p>
+                    The interface relies on extensive data grids,
+                    interactive diagrams, and development tools
+                    that aren't optimized for mobile devices.
+                </p>
+            </div>
+        </div>
+
+        <p class="instruction">
+            Please open <strong>jeo3.com</strong> in Chrome, Edge,
+            Firefox, or another desktop browser.
+        </p>
+
+        <a class="home-link" href="https://jeo3.com">
+            Return to JEO3 <span>→</span>
+        </a>
+
+        <div class="footer">
+            JEO3 <span>·</span> Database Exploration & Development
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .mobile-page {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 22px;
+        background: #10141d;
+        color: #e5eaf2;
+        font-family: Inter, system-ui, sans-serif;
+    }
+
+    .mobile-content {
+        width: 100%;
+        max-width: 440px;
+    }
+
+    .logo {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 65px;
+    }
+
+    .logo-mark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background: #3478df;
+        color: white;
+    }
+
+    .device-icon {
+        width: 64px;
+        height: 64px;
+        color: #65a5ff;
+        margin-bottom: 30px;
+    }
+
+    .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #65a5ff;
+        margin-bottom: 14px;
+    }
+
+    h1 {
+        font-size: clamp(34px, 9vw, 46px);
+        line-height: 1.12;
+        letter-spacing: -1.5px;
+        font-weight: 700;
+        margin: 0 0 20px;
+    }
+
+    .description {
+        font-size: 16px;
+        line-height: 1.7;
+        color: #a5afbf;
+        margin-bottom: 30px;
+    }
+
+    .notice {
+        display: flex;
+        gap: 14px;
+        padding: 19px;
+        border: 1px solid #303d52;
+        border-radius: 12px;
+        background: #171f2c;
+        margin-bottom: 25px;
+    }
+
+    .notice-icon {
+        color: #65a5ff;
+        font-size: 22px;
+    }
+
+    .notice strong {
+        font-size: 14px;
+    }
+
+    .notice p {
+        color: #a5afbf;
+        font-size: 13px;
+        line-height: 1.65;
+        margin: 8px 0 0;
+    }
+
+    .instruction {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #a5afbf;
+        margin-bottom: 25px;
+    }
+
+    .instruction strong {
+        color: #e5eaf2;
+    }
+
+    .home-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 19px;
+        border-radius: 9px;
+        background: #3478df;
+        color: white;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: background .2s;
+    }
+
+    .home-link:hover {
+        background: #4389f2;
+    }
+
+    .home-link span {
+        font-size: 20px;
+    }
+
+    .footer {
+        margin-top: 65px;
+        font-size: 11px;
+        color: #657187;
+        letter-spacing: .3px;
+    }
+
+    .footer span {
+        padding: 0 6px;
+    }
+
+    @@media (max-height: 700px) {
+        .logo { margin-bottom: 35px; }
+        .footer { margin-top: 35px; }
+    }
+</style>

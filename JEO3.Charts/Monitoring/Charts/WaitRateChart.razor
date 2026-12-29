@@ -18,10 +18,10 @@
 			</button>
 		}
 
-		<span class="control-divider"></span>
+		@* <span class="control-divider"></span> *@
 
-		<span>Aggregation</span>
-
+		@* <span>Aggregation</span> *@
+		@*
 		@foreach (var aggregation in Enum.GetValues<ChartAggregationType>())
 		{
 			<button class="@AggregationClass(aggregation)"
@@ -29,20 +29,17 @@
 				@aggregation
 			</button>
 		}
-		
+		 *@
 		<span class="control-divider"></span>
 
-		<button @onclick="() => ResetData()" hidden>
-			Reset
+		<button @onclick="() => ResetData()">
+			Clear
 		</button>
 	</div>
 
     <div class="echart-container-wrapper">
         <div class="echart-container">
-            <PanoramicData.ECharts.EChart @ref="Chart"
-                                          Options="@Options"
-                                          Width="@Width"
-                                          Height="@Height" />
+            <PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
         </div>
     </div>
 </div>

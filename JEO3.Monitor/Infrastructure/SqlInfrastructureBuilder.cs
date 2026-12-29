@@ -9,7 +9,7 @@ namespace JEO3.Monitor.Services.API
     internal class SqlInfrastructureBuilder
     {
         private const string MonitorDbName = "Monitor";
-        private static readonly string[] Schemas = ["Dev", "Prod", "Configuration"];
+        private static readonly string[] Schemas = ["Dev", "Prod", "App"];
         private static readonly string[] Environments = [EnvironmentResolver.DevelopmentPrefix, EnvironmentResolver.ProductionPrefix];
 
         private readonly MonitorSettings _settings;

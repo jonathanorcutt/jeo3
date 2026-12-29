@@ -50,7 +50,7 @@ namespace JEO3.Logging
                 using (SqlConnection connection = new SqlConnection(connectionString))
                 {
                     // Point directly to the stored procedure name
-                    string procedureName = "[Configuration].[sp_InsertExceptionLog]";
+                    string procedureName = "[App].[sp_InsertExceptionLog]";
 
                     using (SqlCommand cmd = new SqlCommand(procedureName, connection))
                     {
@@ -76,7 +76,7 @@ namespace JEO3.Logging
                 using (SqlConnection connection = new SqlConnection(connectionString))
                 {
                     // Point directly to the stored procedure name
-                    string procedureName = "[Configuration].[sp_InsertExceptionLog]";
+                    string procedureName = "[App].[sp_InsertExceptionLog]";
 
                     using (SqlCommand cmd = new SqlCommand(procedureName, connection))
                     {

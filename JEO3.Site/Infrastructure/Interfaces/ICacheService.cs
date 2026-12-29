@@ -3,7 +3,7 @@ using JEO3.Schema;
 
 namespace JEO3.Site.Infrastructure
 {
-    public interface ISchemaCacheService
+    public interface ICacheService
     {
         Task<DatabaseContext> GetDatabaseSchemaAsync(IDatabaseProvider provider);
     }

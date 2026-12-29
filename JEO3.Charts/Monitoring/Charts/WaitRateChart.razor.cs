@@ -173,6 +173,24 @@ namespace JEO3.Charts.Monitoring
 
             try
             {
+                //// Moving Average Calculation (Demo Mode)
+                //var tuples = new List<(double, double, double, double)>();
+                //for (var i = 0; i < _waitRawData.Count; i++)
+                //{
+                //    var current = _waitRawData[i].Value;
+                //    var previous = i > 0 ? _waitRawData[i - 1].Value : current;
+
+                //    var open = Math.Round(previous, 0);
+                //    var close = Math.Round(current, 0);
+
+                //    var movement = Math.Abs(close - open);
+                //    var low = Math.Round(Math.Max(0, Math.Min(open, close) - movement * 0.35), 0);
+                //    var high = Math.Round(Math.Max(open, close) + movement * 0.35, 0);
+
+                //    tuples.Add((open, close, low, high));
+                //}
+                //var waitData = CalculateMA(10, tuples);
+
                 if (Options.Series != null && Options.Series.Count >= 5)
                 {
                     ((LineSeries)Options.Series[0]).Data = _ioData.ToArray();
@@ -189,17 +207,38 @@ namespace JEO3.Charts.Monitoring
         }
         private void RebuildDisplayData()
         {
+            //PopulateDisplayData(_ioRawData, _ioData, 0);
+            //PopulateDisplayData(_memoryRawData, _memoryData, 1);
+            //PopulateDisplayData(_cpuRawData, _cpuData, 1);
+            //PopulateDisplayData(_waitRawData, _waitData, 0);
+            //PopulateDisplayData(_deadlockRawData, _deadlockData, 0);
             PopulateDisplayData(_ioRawData, _ioData, 0);
             PopulateDisplayData(_memoryRawData, _memoryData, 1);
             PopulateDisplayData(_cpuRawData, _cpuData, 1);
-            PopulateDisplayData(_waitRawData, _waitData, 0);
+            PopulateDisplayData(_waitRawData, _waitData, 0, 5);
             PopulateDisplayData(_deadlockRawData, _deadlockData, 0);
         }
-        private void PopulateDisplayData(List<ChartSample> raw, List<object> display, int decimals)
+        private void PopulateDisplayData(List<ChartSample> raw, List<object> display, int decimals, int movingAverage = 0)
         {
             display.Clear();
 
-            var samples = ChartDataAggregator.Aggregate(raw, _interval, _aggregation);
+            var source = raw;
+
+            if (movingAverage > 1)
+            {
+                source = new List<ChartSample>(raw.Count);
+
+                for (var i = 0; i < raw.Count; i++)
+                {
+                    var start = Math.Max(0, i - movingAverage + 1);
+                    var count = i - start + 1;
+                    var average = raw.Skip(start).Take(count).Average(v => v.Value);
+
+                    source.Add(new ChartSample(raw[i].Timestamp, average));
+                }
+            }
+
+            var samples = ChartDataAggregator.Aggregate(source, _interval, _aggregation);
 
             foreach (var sample in samples)
             {
@@ -211,6 +250,22 @@ namespace JEO3.Charts.Monitoring
                 display.Add(new object[] { timeStr, Math.Round(sample.Value, decimals) });
             }
         }
+        //private void PopulateDisplayData(List<ChartSample> raw, List<object> display, int decimals)
+        //{
+        //    display.Clear();
+
+        //    var samples = ChartDataAggregator.Aggregate(raw, _interval, _aggregation);
+
+        //    foreach (var sample in samples)
+        //    {
+        //        var localTime = sample.Timestamp.Kind == DateTimeKind.Unspecified
+        //            ? DateTime.SpecifyKind(sample.Timestamp, DateTimeKind.Utc).ToLocalTime()
+        //            : sample.Timestamp.ToLocalTime();
+
+        //        var timeStr = localTime.ToString("yyyy-MM-ddTHH:mm:sszzz");
+        //        display.Add(new object[] { timeStr, Math.Round(sample.Value, decimals) });
+        //    }
+        //}
 
         private void ResetData()
         {
