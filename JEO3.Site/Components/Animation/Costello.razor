@@ -14,18 +14,18 @@
 
 <div class="costello-trigger-container">
 
-	<button @ref="pacmanButton" class="costello-trigger-btn shadow"
+	<button @ref="pacmanButton" class="costello-trigger-btn shadow" style="cursor: pointer; margin-top:-3px"
 			@* @onmouseover="@(args => TooltipService.Open(pacmanButton, (IsRunning ? "Stop" : "Start") + " Pacman Animation!", new TooltipOptions { Position = TooltipPosition.Left }))" *@
 			title="@(IsRunning ? "Stop Pacman Animation" : "Start Pacman Animation")"
 			@onclick="@(async () => { if (IsRunning) { Swarm = new(); IsRunning = false; } else { await TriggerFlashMob(25, true); } })">
 		@if (!IsRunning)
 		{
-			<div>🕹️</div>
-			@* <ImageIcon Width="32" Height="26" Category=" ImageIcon.CategoryType.pacman" FileName="pacmanbob113.gif" Style="cursor: pointer" /> *@
+			@* <div>🕹️</div> *@
+			<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif.gif" />
 		}
 		else
 		{
-			<ImageIcon Width="23" Height="23" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" Class="fa-ml5 fa-mr5" />
+			<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" />
 		}
 	</button>
 </div>

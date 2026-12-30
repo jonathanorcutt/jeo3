@@ -3,43 +3,41 @@
 @using System.Globalization
 @using JEO3.Monitor
 @using JEO3.Site.Dashboard
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 
-<div class="plan-node-container">
-    <div class="plan-card @GetNodeClass(Node.PhysicalOp) @(Pct >= 20 ? "card-hot" : "")" title="@Tooltip">
-        <div class="node-header">
-            <span class="op-icon">@GetOperatorIcon(Node.PhysicalOp)</span>
-            <span class="op-title">@Node.PhysicalOp</span>
-            @if (Node.HasWarnings)
-            {
-                <span class="warn-badge" title="This operator has plan warnings">⚠</span>
-            }
-        </div>
+<div class="plan-zoom">
+    <button type="button" title="Zoom out" @onclick="() => Zoom(-10)">−</button>
+    <button type="button" title="Reset zoom" @onclick="() => _zoom = 100">@_zoom%</button>
+    <button type="button" title="Zoom in" @onclick="() => Zoom(10)">+</button>
+</div>
 
-        @if (!string.IsNullOrEmpty(Node.Target))
+<div @ref="_tree" class="plan-tree" style="width:@(_width)px; height:@(_height)px; zoom:@(_zoom)%;">
+    <svg class="plan-links" width="@_width" height="@_height">
+        @foreach (var link in _links)
         {
-            <div class="node-target">
-                @Node.Target
-                @if (!string.IsNullOrEmpty(Node.IndexName))
-                {
-                    <span class="idx-name">@Node.IndexName</span>
-                }
-            </div>
+            <path @key="link.Child" d="@link.Path" stroke-width="@link.Width" />
         }
+        @foreach (var cell in _cells.Where(c => c.Node.Children.Any()))
+        {
+            <polygon points="@Arrow(cell)" />
+        }
+    </svg>
 
-        <div class="node-metrics">
-            <div class="metric">Cost: <strong>@Pct.ToString("F1", CultureInfo.InvariantCulture)%</strong></div>
-            <div class="metric">Rows: <strong>@Node.EstimateRows.ToString("N0", CultureInfo.InvariantCulture)</strong></div>
-        </div>
-        <div class="cost-bar"><div class="cost-fill" style="width:@(Math.Min(Pct, 100).ToString("F1", CultureInfo.InvariantCulture))%"></div></div>
-    </div>
-
-    @if (Node.Children.Count > 0)
+    @foreach (var cell in _cells)
     {
-        <div class="plan-children">
-            @foreach (var child in Node.Children)
+        var node = cell.Node;
+        var pct = Pct(node);
+        <div @key="node" class="plan-card @GetNodeClass(node.PhysicalOp) @(pct >= 20 ? "card-hot" : "")" style="left:@(cell.Col * ColumnStep)px; top:@(cell.Row * RowStep)px; width:@(CardWidth)px; height:@(CardHeight)px;" title="@Tooltip(node)">
+            <div class="op-icon">@GetOperatorIcon(node.PhysicalOp)@(node.HasWarnings ? " ⚠" : "")</div>
+            <div class="op-title">@node.PhysicalOp</div>
+            @if (node.LogicalOp != node.PhysicalOp)
             {
-                <ExecutionPlanVisualizer Node="child" TotalCost="TotalCost" />
+                <div>(@node.LogicalOp)</div>
             }
+            <div class="node-target">@node.Target</div>
+            <div class="idx-name">@node.IndexName</div>
+            <div class="node-cost">Cost: <strong>@pct.ToString("F0", CultureInfo.InvariantCulture)%</strong> · @node.EstimateRows.ToString("N0", CultureInfo.InvariantCulture) rows</div>
         </div>
     }
 </div>
@@ -48,9 +46,84 @@
     [Parameter] public PlanNode Node { get; set; } = null!;
     [Parameter] public double TotalCost { get; set; }
 
-    private double Pct => TotalCost > 0 ? Node.OperatorCost / TotalCost * 100 : 0;
+    private const int CardWidth = 150, CardHeight = 90, ColumnGap = 16, RowGap = 12;
+    private const int ColumnStep = CardWidth + ColumnGap, RowStep = CardHeight + RowGap;
 
-    private string Tooltip => $"{Node.LogicalOp} | node {Node.NodeId} | subtree cost {Node.SubtreeCost.ToString("F4", CultureInfo.InvariantCulture)}";
+    private record Cell(PlanNode Node, int Col, int Row);
+    private record Link(PlanNode Child, string Path, int Width);
+
+    private PlanNode? _laidOut;
+    private List<Cell> _cells = new();
+    private readonly List<Link> _links = new();
+    private int _width, _height, _zoom = 100;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Node, _laidOut)) return;
+        _laidOut = Node;
+        _cells = new();
+        Place(Node, 0, 0, _cells);
+        _width = (_cells.Max(c => c.Col) + 1) * ColumnStep - ColumnGap;
+        _height = (_cells.Max(c => c.Row) + 1) * RowStep - RowGap;
+        BuildLinks();
+    }
+
+    private ElementReference _tree;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/site/plan-pan.js");
+        await module.InvokeVoidAsync("attach", _tree);
+    }
+
+    private void Zoom(int delta) => _zoom = Math.Clamp(_zoom + delta, 10, 150);
+
+    // Same placement rule as SSMS: the first input stays on the parent's row, each later input starts below the previous input's whole subtree.
+    // Returns the lowest row used by this node's subtree.
+    private static int Place(PlanNode node, int col, int row, List<Cell> cells)
+    {
+        cells.Add(new Cell(node, col, row));
+        var lowest = row;
+        var next = row;
+
+        foreach (var child in node.Children)
+        {
+            lowest = Place(child, col + 1, next, cells);
+            next = lowest + 1;
+        }
+
+        return lowest;
+    }
+
+    // Elbow connectors run through the gap between columns, so they never cross a card. Thicker line = more estimated rows.
+    private void BuildLinks()
+    {
+        _links.Clear();
+        var positions = _cells.ToDictionary(c => c.Node);
+
+        foreach (var parent in _cells)
+        {
+            foreach (var child in parent.Node.Children)
+            {
+                var to = positions[child];
+                int x1 = parent.Col * ColumnStep + CardWidth, y1 = parent.Row * RowStep + CardHeight / 2;
+                int x2 = to.Col * ColumnStep, y2 = to.Row * RowStep + CardHeight / 2;
+                var width = Math.Clamp((int)Math.Log10(Math.Max(child.EstimateRows, 1)) + 1, 1, 6);
+                _links.Add(new Link(child, $"M {x1} {y1} H {x1 + ColumnGap / 2} V {y2} H {x2}", width));
+            }
+        }
+    }
+
+    private static string Arrow(Cell cell)
+    {
+        int x = cell.Col * ColumnStep + CardWidth, y = cell.Row * RowStep + CardHeight / 2;
+        return $"{x},{y} {x + 9},{y - 6} {x + 9},{y + 6}";
+    }
+
+    private double Pct(PlanNode node) => TotalCost > 0 ? node.OperatorCost / TotalCost * 100 : 0;
+
+    private static string Tooltip(PlanNode node) => $"{node.PhysicalOp} ({node.LogicalOp}) | node {node.NodeId} | subtree cost {node.SubtreeCost.ToString("F4", CultureInfo.InvariantCulture)}\n{node.Target} {node.IndexName}";
 
     private string GetNodeClass(string op) => op.ToLowerInvariant() switch
     {

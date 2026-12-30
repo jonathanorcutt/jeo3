@@ -1541,7 +1541,7 @@ export function renderWmiBar3DChart(containerId, options) {
         title: {
             text: options.title ?? "",
             left: "center",
-            top: 30,
+            top: 25,
             bottom: 0,
             textStyle: {
                 color: "#e0e0e0",

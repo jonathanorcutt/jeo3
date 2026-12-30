@@ -10,6 +10,7 @@ namespace JEO3.Charts.Monitoring
         #region Properties
         [Parameter] public int TopN { get; set; } = 10;
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.ActiveRequestsChart_Options;
+        private int _rowCount = 0;
         #endregion
 
         #region Initialization
@@ -46,6 +47,7 @@ namespace JEO3.Charts.Monitoring
                     .OrderByDescending(r => r.WaitTimeSec)
                     .Take(TopN)
                     .ToList();
+                _rowCount = topActive.Count;
 
                 Options.XAxis!.Data = topActive.Select(r => (object)$"SPID {r.SessionId}").ToList();
 

@@ -71,7 +71,7 @@ function onNavClick(event) {
 
     scrollContainer.scrollTo({
         top: scrollContainer.scrollTop +
-            targetRect.top - containerRect.top - 18,
+            targetRect.top - containerRect.top - 8,
         behavior: 'smooth'
     });
 }

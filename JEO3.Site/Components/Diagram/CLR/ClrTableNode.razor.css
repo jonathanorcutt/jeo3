@@ -20,7 +20,7 @@
     }
 
     .node-content-core:has(.jeo3-node-depth-1)::before {
-        background: var(--jeo-gradient-pink);
+        background: var(--jeo-gradient-orange);
     }
 
     .node-content-core:has(.jeo3-node-depth-2)::before {
@@ -48,11 +48,11 @@
     }
 
     .node-content-core:has(.jeo3-node-depth-8)::before {
-        background: var(--jeo-gradient-orange);
+        background: var(--jeo-gradient-blue);
     }
 
     .node-content-core:has(.jeo3-node-depth-9)::before {
-        background: var(--jeo-gradient-blue);
+        background: var(--jeo-gradient-pink);
     }
 
     .node-content-core:has(.jeo3-node-depth-10)::before {

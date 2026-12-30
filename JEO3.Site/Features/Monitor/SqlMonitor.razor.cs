@@ -14,6 +14,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using Radzen;
+using Radzen.Blazor;
+using System.Globalization;
 
 namespace JEO3.Site.Components.ECharts
 {
@@ -28,6 +30,9 @@ namespace JEO3.Site.Components.ECharts
         [Inject] private IOptions<MonitorSettings> MonitorOptions { get; set; }
 
         // Components
+        private RadzenSplitter outerSplitter;
+        private RadzenSplitter innerSplitter;
+
         private TopExpensiveQueriesGrid _gridTopExpensiveQueries;
         private ActiveRequestsGrid _gridActiveRequests;
         private BlockingGrid _gridBlocking;
@@ -59,6 +64,13 @@ namespace JEO3.Site.Components.ECharts
         // System
         private bool _systemOverviewFullScreen = false;
         private bool _processesFullScreen = false;
+
+        private bool _executionPlanFullScreen = false;
+
+        private const string _executionPlanPaneDefaultSize = "170px";
+        private string _executionPlanPaneSize = _executionPlanPaneDefaultSize;
+        private const string _executionPlanPaneMinSize = "10px";
+        private bool _executionPlanCollapsed = true;
 
         #endregion
 
@@ -98,7 +110,7 @@ namespace JEO3.Site.Components.ECharts
                 var providerName = MonitorOptions.Value.ProviderName;
                 var provider = DatabaseProvider.From(providerName, connectionString);
                 var query = "EXEC " + SqlScaffoldingQueries.ProcedureUpdateDemoWaitFlagName + " @DemoWaitModeValue = " + (value ? 1 : 0);
-                
+
                 await provider.ExecuteNonQuery(query);
             }
             catch (Exception ex)
@@ -347,16 +359,7 @@ namespace JEO3.Site.Components.ECharts
             if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
             await _editorTopExpensiveQueries.UpdateEditorQuery(row?.QueryText ?? string.Empty);
 
-            if (_topExpensiveQueriesFullScreen)
-            {
-                await SelectedQueryPlanChanged(row);
-            }
-            else if (W.UI.Appearance.AutoShowExecutionPlan)
-            {
-                var x = await GetPlan(row.PlanHandleHex, row.StatementStartOffset, row.StatementEndOffset);
-
-                await ShowExecutionPlanDialog(x);
-            }
+            await SelectedQueryPlanChanged(row);
         }
         private async Task SelectedActiveRequestsChanged(IActiveRequestRow row)
         {
@@ -369,15 +372,11 @@ namespace JEO3.Site.Components.ECharts
 
             await _editorBlocking.UpdateEditorQuery(row?.QueryText ?? string.Empty);
 
-            if (W.UI.Appearance.AutoShowExecutionPlan && row != null && row.PlanHandle != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
-            {
-                var x = await GetPlan(row.PlanHandle, row.StatementStartOffset, row.StatementEndOffset);
+            ExecutionPlanRow? plan = null;
+            if (row != null && row.PlanHandle != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
+                plan = await GetPlan(row.PlanHandle, row.StatementStartOffset, row.StatementEndOffset);
 
-                if (x != null)
-                {
-                    await ShowExecutionPlanDialog(x);
-                }
-            }
+            SetExecutionPlanXml(plan?.FullBatchPlanXml);
         }
         private async Task SelectedDeadlockEventChanged(IDeadlockEvent item)
         {
@@ -386,6 +385,16 @@ namespace JEO3.Site.Components.ECharts
         #endregion
 
         #region Selection Plan Changed
+        private async Task SelectedQueryPlanChanged(ITopExpensiveQueryRow row)
+        {
+            if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
+
+            ExecutionPlanRow? plan = null;
+            if (row != null && row.PlanHandleHex != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
+                plan = await GetPlan(row.PlanHandleHex, row.StatementStartOffset, row.StatementEndOffset);
+
+            SetExecutionPlanXml(plan?.FullBatchPlanXml);
+        }
         private async Task<ExecutionPlanRow?> GetPlan(string handle, int? start, int? end)
         {
             try
@@ -412,24 +421,21 @@ namespace JEO3.Site.Components.ECharts
                 return null;
             }
         }
-        private async Task SelectedQueryPlanChanged(ITopExpensiveQueryRow row)
+        private void SetExecutionPlanXml(string? planXml)
         {
-            if (_isMonacoEditorReady == false || _editorTopExpensiveQueries == null) { return; }
+            _selectedPlanXml = planXml;
 
-
-            if (row != null && row.PlanHandleHex != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
+            if (string.IsNullOrWhiteSpace(_selectedPlanXml))
             {
-                var x = await GetPlan(row.PlanHandleHex, row.StatementStartOffset, row.StatementEndOffset);
-
-                if (x != null)
-                {
-                    _selectedPlanXml = x.FullBatchPlanXml;
-                }
-                if (!_topExpensiveQueriesFullScreen)
-                {
-                    // await ShowExecutionPlanDialog(x);
-                }
+                _executionPlanCollapsed = true;
             }
+            else if (_executionPlanCollapsed)
+            {
+                _executionPlanPaneSize = _executionPlanPaneDefaultSize;
+                _executionPlanCollapsed = false;
+            }
+
+            _ = InvokeAsync(StateHasChanged);
         }
         #endregion
 
@@ -445,6 +451,26 @@ namespace JEO3.Site.Components.ECharts
 
         #endregion
 
+        #region Splitters
+        // PaneIndex 1 is the Execution Plan pane. Radzen has no CollapsedChanged, so keep our flag in sync here.
+        private void OnSplitterExpand(RadzenSplitterEventArgs args)
+        {
+            if (args.PaneIndex == 1) { _executionPlanCollapsed = false; }
+        }
+        private void OnSplitterCollapse(RadzenSplitterEventArgs args)
+        {
+            if (args.PaneIndex == 1) { _executionPlanCollapsed = true; }
+        }
+        private void OnSplitterResize(RadzenSplitterResizeEventArgs args)
+        {
+            // A click on the bar without dragging reports the main pane's untouched 100% (and "200px" as 200%), so ignore it.
+            if (args.PaneIndex == 0 && args.NewSize >= 100) { args.Cancel = true; return; }
+
+            // Remember the dragged size, otherwise the next render puts the pane back to its old Size.
+            if (args.PaneIndex == 1) { _executionPlanPaneSize = args.NewSize.ToString("0.##", CultureInfo.InvariantCulture) + "%"; }
+        }
+        #endregion
+
         #region Toggle Fullscreen
         private enum SectionType
         {
@@ -458,7 +484,8 @@ namespace JEO3.Site.Components.ECharts
             Databases,
             // System
             SystemOverview,
-            Processes
+            Processes,
+            ExecutionPlan
         }
 
         // Sql Server
@@ -469,6 +496,7 @@ namespace JEO3.Site.Components.ECharts
         private async Task FullScreenToggledDeadlocks(bool isFullScreen) => FullScreenToggled(SectionType.Deadlocks, isFullScreen);
         private async Task FullScreenToggledWaitMetrics(bool isFullScreen) => FullScreenToggled(SectionType.WaitMetrics, isFullScreen);
         private async Task FullScreenToggledDatabases(bool isFullScreen) => FullScreenToggled(SectionType.Databases, isFullScreen);
+        private async Task FullScreenToggledExecutionPlan(bool isFullScreen) => FullScreenToggled(SectionType.ExecutionPlan, isFullScreen);
 
         // System
         private async Task FullScreenToggledSystemOverview(bool isFullScreen) => FullScreenToggled(SectionType.SystemOverview, isFullScreen);
@@ -503,6 +531,9 @@ namespace JEO3.Site.Components.ECharts
                     break;
                 case SectionType.Processes:
                     _processesFullScreen = isFullScreen;
+                    break;
+                case SectionType.ExecutionPlan:
+                    _executionPlanFullScreen = isFullScreen;
                     break;
             }
             //_normalModeClassName = isFullScreen ? "monitor-normal-mode" : string.Empty;

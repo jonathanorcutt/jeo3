@@ -8,131 +8,57 @@
 <div class="dashboard-top-bar-container">
 <RadzenCard Variant="Variant.Outlined" class="dashboard-config-container padding-left-0 dashboard-top-bar">
     <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Start" Wrap="FlexWrap.NoWrap" class="dashboard-top-bar-stack">
-                        <div class="dashboard-top-bar-content">
-
-                            @if (W.SelectedTable != null)
+        <div class="dashboard-top-bar-content">
+                                                        
+            @if (_Result != null && _Result.Metrics != null)
+            {
+                    <div class="dashboard-config-section-right dashboard-config-section-right-flex-2">
+                        <span class="dashboard-config-label fa-pr15">Maximum Reach: </span>
+                    <span class="metric-value-wrapper">
+                        <span class="metric-reach-label" style="color: @((_Result.Coverage.ReachablePercentage < 15) ? "var(--rz-warning)" : "cornflowerblue")">
+                            <span class="metric-reach-value">@_Result.Coverage.ReachableLabel</span>
+                        </span>
+                        @if (W.SelectedTable != null && _Result.Coverage != null && _Result.Coverage.ReachableTables != null)
                             {
-                                <div class="dashboard-config-section-right-start dashboard-config-section-right-flex-2">
-                                    <span class="dashboard-config-label">Columns</span>
-                                    <span class="metric-value-wrapper">
-                                        <span class="metric-reach-label" style="color: @((W.SelectedTable.Columns.Count < 1) ? "var(--rz-warning)" : "cornflowerblue")">
-                                            @* <span class="metric-reach-value">View</span> *@
-                                        </span>
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <RadzenProgressBarCircular Value="@(W.SelectedTable.Columns.Count)" ShowValue="true" ProgressBarStyle="ProgressBarStyle.Success" AriaLabel="Columns" Max="10">
-                                        <Template>
-                                            @(W.SelectedTable.Columns.Count)
-                                        </Template>
-                                    </RadzenProgressBarCircular>
-                                        </div>
+                                <VSIcon Width="14" Height="14" Name="Information" Type="VSIconType.VSCodeGithub" Click="@ShowTableCoverageMetricsDialog" Style="margin-top:-8px;margin-left:5px" />
+                        }
+                    </span>
+                </div>
+                <div class="dashboard-config-section-right">
+                        <span class="dashboard-config-label fa-pr15">Highest Confidence Fit:</span>
+                    <span class="metric-value-bold">
+                        @_Result?.MatrixEvaluationLabel
+                    </span>
+                </div>
+                <div class="dashboard-config-section-right dashboard-config-section-right-flex-2">
+                        <span class="dashboard-config-label fa-pr15">Duplicates: </span>
+                    <span class="metric-value-wrapper">
+                        <span style="color: @(_Result.Metrics?.DuplicateCount > 0 ? "var(--rz-warning)" : "var(--rz-text-color)")">
+                            @_Result.Metrics?.DuplicateCount
+                        </span>
+                        @if (_Result.Metrics?.DuplicateCount > 0)
+                            {
+                                <VSIcon Width="14" Height="14" Name="Information" Type="VSIconType.VSCodeGithub" Click="@ShowDuplicateTrailsDialog" Style="margin-top:-5px;margin-left:5px" />
+                        }
+                    </span>
+                </div>
+                    <div class="dashboard-config-section-right dashboard-config-section-right-flex-2">
+                    <div class="score-wrapper">
+                        <span class="dashboard-config-label fa-pr15">Score:</span>
+                        <span class="score-info-wrapper">
+                            <span class="metric-reach-label" style="color: @((_Result.Metrics.Score.ConfidenceScore < 100) ? "var(--rz-warning)" : "cornflowerblue")">
+                                <span class="metric-reach-value">@_Result.Metrics.Score.ConfidenceScore</span>
+                            </span>
+                            @if (_Result.Metrics?.Score?.Details?.Count > 0)
+                            {
+                                    <VSIcon Width="14" Height="14" Name="Information" Type="VSIconType.VSCodeGithub" Click="@ShowConfidenceScoreDialog" Style="margin-top:-5px;margin-left:8px" />
                             }
-
-                            @if (W.SelectedTable != null)
-                            {
-                                <div class="dashboard-config-section-right-start dashboard-config-section-right-start-flex config-section-margin-left-40">
-                                    <span class="dashboard-config-label">Indexes</span>
-                                    <span class="metric-value-wrapper">
-                                        <span class="metric-reach-label" style="color: @((W.SelectedTable.Indexes.Count < 1) ? "var(--rz-warning)" : "cornflowerblue")">
-                                        </span>
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <RadzenProgressBarCircular Value="@W.SelectedTable.Indexes.Count" ShowValue="true" ProgressBarStyle="ProgressBarStyle.Warning" AriaLabel="Indexes" Max="10">
-                                        <Template>
-                                            @W.SelectedTable.Indexes.Count
-                                        </Template>
-                                    </RadzenProgressBarCircular>
-                                </div>
-                            }
-                            @if (W.SelectedTable != null)
-                            {
-                                <div class="dashboard-config-section-right-start dashboard-config-section-right-flex-2">
-                                    <span class="dashboard-config-label">Triggers</span>
-                                    <span class="metric-value-wrapper">
-                                        <span class="metric-reach-label" style="color: @((W.SelectedTable.Triggers.Count < 1) ? "var(--rz-warning)" : "cornflowerblue")">
-                                            @* <span class="metric-reach-value">View</span> *@
-                                        </span>
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <RadzenProgressBarCircular Value="@(W.SelectedTable.Triggers.Count)" ShowValue="true" ProgressBarStyle="ProgressBarStyle.Primary" AriaLabel="Triggers" Max="10">
-                                        <Template>
-                                            @(W.SelectedTable.Triggers.Count)
-                                        </Template>
-                                    </RadzenProgressBarCircular>
-                                        </div>
-                            }
-
-                            @if (W.SelectedTable != null)
-                            {
-                                <div class="dashboard-config-section-right-start dashboard-config-section-right-flex-2">
-                                    <span class="dashboard-config-label">Constraints</span>
-                                    <span class="metric-value-wrapper">
-                                        <span class="metric-reach-label" style="color: @((W.SelectedTable.CheckConstraints.Count < 1) ? "var(--rz-warning)" : "cornflowerblue")">
-                                            @* <span class="metric-reach-value">View</span> *@
-                                        </span>
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <RadzenProgressBarCircular Value="@(W.SelectedTable.CheckConstraints.Count)" ShowValue="true" ProgressBarStyle="ProgressBarStyle.Info" AriaLabel="Check Constraints" Max="10" >
-                                        <Template>
-                                            @(W.SelectedTable.CheckConstraints.Count)
-                                        </Template>
-                                    </RadzenProgressBarCircular>
-                                </div>
-                            }      
-                            
-                            @if (_Result != null && _Result.Metrics != null)
-                            {
-                                <div class="dashboard-config-section-right-start dashboard-config-section-right-start-flex">
-                                    <span class="dashboard-config-label">Maximum Reach</span>
-                                    <span class="metric-value-wrapper">
-                                        <span class="metric-reach-label" style="color: @((_Result.Coverage.ReachablePercentage < 15) ? "var(--rz-warning)" : "cornflowerblue")">
-                                            <span class="metric-reach-value">@_Result.Coverage.ReachableLabel</span>
-                                        </span>
-                                        @if (W.SelectedTable != null && _Result.Coverage != null && _Result.Coverage.ReachableTables != null)
-                                        {
-                                            <VSIcon Width="12" Height="12" Name="Information" Type="VSIconType.VSCodeGithub" Click="@ShowTableCoverageMetricsDialog" Style="margin-top:-8px;margin-left:5px" />
-                                        }
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <RadzenProgressBarCircular Value="@_Result.Coverage.ReachablePercentage" AriaLabel="Reachable Score" />
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <span class="dashboard-config-label">Highest Confidence Fit</span>
-                                    <span class="metric-value-bold">
-                                        @_Result?.MatrixEvaluationLabel
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right dashboard-config-section-right-flex-2">
-                                    <span class="dashboard-config-label">Duplicates</span>
-                                    <span class="metric-value-wrapper">
-                                        <span style="color: @(_Result.Metrics?.DuplicateCount > 0 ? "var(--rz-warning)" : "var(--rz-text-color)")">
-                                            @_Result.Metrics?.DuplicateCount
-                                        </span>
-                                        @if (_Result.Metrics?.DuplicateCount > 0)
-                                        {
-                                <VSIcon Width="12" Height="12" Name="Information" Type="VSIconType.VSCodeGithub" Click="@ShowDuplicateTrailsDialog" />
-                                        }
-                                    </span>
-                                </div>
-                                <div class="dashboard-config-section-right">
-                                    <div class="score-wrapper">
-                                        <span class="dashboard-config-label">Score:</span>
-                                        <span class="score-info-wrapper">
-                                            @if (_Result.Metrics?.Score?.Details?.Count > 0)
-                                            {
-                                    <VSIcon Width="12" Height="12" Name="Information" Type="VSIconType.VSCodeGithub" Click="@ShowConfidenceScoreDialog" />
-                                            }
-                                        </span>
-                                        <RadzenProgressBarCircular Value="_Result.Metrics.Score.ConfidenceScore" AriaLabel="Confidence:" Style="margin-right:10px" />
-                                    </div>
-                                </div>
-                            }
-                        </div>
+                            </span>
+                        @*  <RadzenProgressBarCircular Value="_Result.Metrics.Score.ConfidenceScore" AriaLabel="Confidence:" Style="margin-right:10px" /> *@
+                    </div>
+                </div>
+            }
+        </div>
    </RadzenStack>
 </RadzenCard>
 </div>
@@ -220,110 +146,209 @@
                 Width = "auto"
             });
     }
-
     private async Task ShowConfidenceScoreDialog()
     {
-        var result = await DialogService.OpenAsync("CONFIDENCE SCORE EXPLAINED", ds =>
-            @<RadzenStack Gap="1rem" class="dialog-stack-wrapper-large">
-                <div><span class="dialog-label-bold">SCORE:</span> @(_Result.Metrics.Score?.ConfidenceScore) %</div>
-                <div><span class="dialog-label-bold">HIGHEST CONFIDENCE FIT:</span> @(_Result.MatrixEvaluationLabel)</div>
-                <div><span class="dialog-label-bold">RECOMMENDED STRATEGY:</span> JEOO NOTE: Lost To Refactor</div>
-                <div><span class="dialog-label-bold">NODES VISITED:</span> @(_Result.Metrics.NodesVisited)</div>
-                <div><span class="dialog-label-bold">MAX DEPTH: @(_Result.Metrics.MaxTraversalDepth)</span></div>
-                <div><span class="dialog-label-bold">AVERAGE DEPTH:</span> @(Math.Round(_Result.Metrics.AverageTraversalDepth, 4))</div>
-                <div><span class="dialog-label-bold">HIT DEPTH LIMIT:</span> @(_Result.Metrics.HitDepthLimit ? "YES" : "NO")</div>
-                <div><span class="dialog-label-bold">QUERY PENALTIES: @_Result.Metrics?.Score?.Details?.Count </span></div>
-                <div><span class="dialog-label-bold">PENALTY SUM: @_Result.Metrics?.Score?.Details?.Sum(v => v.Delta) </span></div>
-                <div><span class="dialog-label-bold">BIGGEST PENALTY: @_Result.Metrics?.Score?.Details?.OrderBy(v => v.Delta).FirstOrDefault()?.Message </span></div>
-                <div class="dialog-scroll-container">
-                    <RadzenStack Gap="6px">
+        var biggestPenalty = _Result.Metrics?.Score?.Details?.OrderBy(v => v.Delta).FirstOrDefault()?.Message;
+        var penaltyCount = _Result.Metrics?.Score?.Details?.Count ?? 0;
+        var penaltySum = _Result.Metrics?.Score?.Details?.Sum(v => v.Delta) ?? 0;
+
+        await DialogService.OpenAsync(" ", ds => @<RadzenStack Gap="0" Style="min-width: 480px; max-width: 680px;">
+
+            <div style="padding: 1.5rem 1.5rem 1rem; background: linear-gradient(135deg, #202938 0%, #151922 100%); border-bottom: 2px solid #e6b94a;">
+
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #e6b94a; box-shadow: 0 0 10px #e6b94a;"></span>
+                    <span style="font-size: 0.7rem; letter-spacing: 2px; color: #aab5c5; font-weight: 600;">DATABASE INTELLIGENCE</span>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px;">
+                    <div style="font-size: 1.8rem; font-weight: 700; color: #f4f6fa; letter-spacing: -0.5px;">
+                        Confidence <span style="color: #e6b94a;">Score</span>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: 700; color: #e6b94a; font-variant-numeric: tabular-nums;">
+                        @(_Result.Metrics.Score?.ConfidenceScore)%
+                    </div>
+                </div>
+
+                <div style="font-size: 0.85rem; color: #aab5c5; margin-top: 6px;">
+                    Highest Fit: <span style="color: #f4f6fa; font-weight: 600;">@(_Result.MatrixEvaluationLabel)</span>
+                </div>
+            </div>
+
+            <div style="padding: 1.5rem; background: #191e28;">
+
+                <div style="border: 1px solid #353e4d; border-radius: 8px; padding: 1.1rem; background: #202735; margin-bottom: 1.25rem;">
+                    <div style="font-size: 0.7rem; color: #e6b94a; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 10px;">
+                        TRAVERSAL TELEMETRY
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; font-size: 0.88rem; color: #e1e6ef;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #aab5c5;">Nodes Visited</span>
+                            <span style="font-weight: 700; font-variant-numeric: tabular-nums;">@(_Result.Metrics.NodesVisited)</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #aab5c5;">Max Depth</span>
+                            <span style="font-weight: 700; font-variant-numeric: tabular-nums;">@(_Result.Metrics.MaxTraversalDepth)</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #aab5c5;">Average Depth</span>
+                            <span style="font-weight: 700; font-variant-numeric: tabular-nums;">@(Math.Round(_Result.Metrics.AverageTraversalDepth, 4))</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #aab5c5;">Hit Depth Limit</span>
+                            <span style="font-weight: 700; color: @(_Result.Metrics.HitDepthLimit ? "#e6b94a" : "#e1e6ef");">@(_Result.Metrics.HitDepthLimit ? "YES" : "NO")</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 0.85rem; font-weight: 700; color: #f4f6fa; letter-spacing: 1px;">
+                        QUERY PENALTIES (@penaltyCount)
+                    </span>
+                    <span style="font-size: 0.78rem; color: #aab5c5; font-variant-numeric: tabular-nums;">
+                        Sum: <strong style="color: #e6b94a;">@penaltySum</strong>
+                    </span>
+                </div>
+
+                <div style="max-height: 200px; overflow-y: auto; border: 1px solid #353e4d; border-radius: 8px; padding: 0.85rem; background: #202735; margin-bottom: 1.25rem;">
+                    <RadzenStack Gap="8px">
                         @if (_Result.Metrics.Score != null && _Result.Metrics.Score.Details.Any())
                         {
                             @foreach (var dup in _Result.Metrics.Score.Details)
                             {
-                                <div class="dashboard-pane-titlebar-right-container2">
-                                    Penalty: <span class="penalty-value">@dup.Delta</span>
-                                    <span class="penalty-message">@dup.Message</span>
+                                <div style="display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; line-height: 1.5; border-bottom: 1px solid #2b3343; padding-bottom: 6px;">
+                                    <span style="color: #e6b94a; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;">@dup.Delta</span>
+                                    <span style="color: #e1e6ef;">@dup.Message</span>
                                 </div>
                             }
                         }
                         else
                         {
-                            <span class="dialog-empty-text">
+                            <span style="font-size: 0.85rem; color: #aab5c5;">
                                 No path intersections detected.
                             </span>
                         }
                     </RadzenStack>
                 </div>
 
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" class="dialog-footer-margin">
-                    <RadzenButton Text="Dismiss" Click="() => ds.Close(true)" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small" Style="width: 90px;" />
-                </RadzenStack>
-            </RadzenStack>
-    ,
-            new DialogOptions()
-            {
-                CloseDialogOnOverlayClick = true,
-                ShowClose = true,
-                Width = "auto"
-            });
-    }
+                @if (!string.IsNullOrWhiteSpace(biggestPenalty))
+                {
+                    <div style="display: flex; gap: 12px; align-items: flex-start; border-left: 3px solid #e6b94a; background: #28271f; border-radius: 0 6px 6px 0; padding: 12px 14px;">
+                        <span style="font-size: 1.1rem; color: #e6b94a;">⚠</span>
+                        <div style="font-size: 0.82rem; line-height: 1.6; color: #d6cba9;">
+                            <strong style="color: #f0d98e;">Biggest Penalty</strong><br />
+                            @biggestPenalty
+                        </div>
+                    </div>
+                }
 
+            </div>
+
+            <div style="padding: 12px 1.5rem; background: #141820; border-top: 1px solid #303744; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.68rem; letter-spacing: 1.2px; color: #78869a;">JEO3 / CONFIDENCE ANALYSIS</span>
+                <RadzenButton Text="Dismiss" Click="() => ds.Close(true)" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small" Style="width: 90px;" />
+            </div>
+
+        </RadzenStack>,
+        new DialogOptions()
+        {
+            CloseDialogOnOverlayClick = true,
+            ShowClose = true,
+            Width = "640px",
+            Style = "border-radius: 10px; overflow: hidden;"
+        });
+    }
     private async Task ShowTableCoverageMetricsDialog()
     {
-        var result = await DialogService.OpenAsync("TABLE COVERAGE METRICS", ds =>
-            @<RadzenStack Gap="1rem" class="dialog-stack-wrapper-extra-large">
+        await DialogService.OpenAsync(" ", ds => @<RadzenStack Gap="0" Style="min-width: 480px; max-width: 680px;">
 
-                <p class="dialog-starting-table">
-                    Starting Table: @(W.SelectedTable.TablePath)
-                </p>
+            <div style="padding: 1.5rem 1.5rem 1rem; background: linear-gradient(135deg, #202938 0%, #151922 100%); border-bottom: 2px solid #e6b94a;">
 
-                <div>Reachable Tables: @(_Result.Coverage.ReachableTableCount) ( @(_Result.Coverage.ReachablePercentage) ) %</div>
-                <div>Disconnected Tables: @(_Result.Coverage.DisconnectedTableCount) ( @(_Result.Coverage.DisconnectedPercentage) %)</div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #e6b94a; box-shadow: 0 0 10px #e6b94a;"></span>
+                    <span style="font-size: 0.7rem; letter-spacing: 2px; color: #aab5c5; font-weight: 600;">DATABASE INTELLIGENCE</span>
+                </div>
 
-                <p class="dialog-section-header">
-                    Reachable:
-                </p>
+                <div style="font-size: 1.8rem; font-weight: 700; color: #f4f6fa; letter-spacing: -0.5px;">
+                    Table <span style="color: #e6b94a;">Coverage</span>
+                </div>
 
-                <div class="dialog-scroll-container-small">
+                <div style="font-size: 0.85rem; color: #aab5c5; margin-top: 6px;">
+                    Starting Table: <span style="color: #f4f6fa; font-weight: 600;">@(W.SelectedTable.TablePath)</span>
+                </div>
+            </div>
+
+            <div style="padding: 1.5rem; background: #191e28;">
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem;">
+                    <div style="border: 1px solid #353e4d; border-radius: 8px; padding: 1rem; background: #202735;">
+                        <div style="font-size: 0.7rem; color: #e6b94a; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 6px;">
+                            REACHABLE TABLES
+                        </div>
+                        <div style="font-size: 1.35rem; font-weight: 700; color: #f4f6fa; font-variant-numeric: tabular-nums;">
+                            @(_Result.Coverage.ReachableTableCount)
+                            <span style="font-size: 0.85rem; color: #aab5c5; font-weight: 500;">(@(_Result.Coverage.ReachablePercentage)%)</span>
+                        </div>
+                    </div>
+
+                    <div style="border: 1px solid #353e4d; border-radius: 8px; padding: 1rem; background: #202735;">
+                        <div style="font-size: 0.7rem; color: #aab5c5; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 6px;">
+                            DISCONNECTED TABLES
+                        </div>
+                        <div style="font-size: 1.35rem; font-weight: 700; color: #f4f6fa; font-variant-numeric: tabular-nums;">
+                            @(_Result.Coverage.DisconnectedTableCount)
+                            <span style="font-size: 0.85rem; color: #aab5c5; font-weight: 500;">(@(_Result.Coverage.DisconnectedPercentage)%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="font-size: 0.85rem; font-weight: 700; color: #f4f6fa; letter-spacing: 1px; margin-bottom: 8px;">
+                    REACHABLE (@(_Result.Coverage.ReachableTableCount))
+                </div>
+
+                <div style="max-height: 165px; overflow-y: auto; border: 1px solid #353e4d; border-radius: 8px; padding: 0.85rem; background: #202735; margin-bottom: 1.25rem;">
                     <RadzenStack Gap="6px">
                         @foreach (var tbl in _Result.Coverage.ReachableTables)
                         {
-                            <div class="dashboard-pane-titlebar-right-container2">
-                                <span class="info-bullet">•</span>
-                                <span class="table-item-text">@tbl</span>
+                            <div style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #e1e6ef;">
+                                <span style="color: #e6b94a; font-weight: 700;">•</span>
+                                <span>@tbl</span>
                             </div>
                         }
                     </RadzenStack>
                 </div>
 
-                <p class="dialog-section-header">
-                    Disconnected:
-                </p>
+                <div style="font-size: 0.85rem; font-weight: 700; color: #f4f6fa; letter-spacing: 1px; margin-bottom: 8px;">
+                    DISCONNECTED (@(_Result.Coverage.DisconnectedTableCount))
+                </div>
 
-                <div class="dialog-scroll-container-small">
+                <div style="max-height: 165px; overflow-y: auto; border: 1px solid #353e4d; border-radius: 8px; padding: 0.85rem; background: #202735;">
                     <RadzenStack Gap="6px">
                         @foreach (var tbl in _Result.Coverage.DisconnectedTables)
                         {
-                            <div class="dashboard-pane-titlebar-right-container2">
-                                <span class="info-bullet">•</span>
-                                <span class="table-item-text">@tbl</span>
+                            <div style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #b8c2d2;">
+                                <span style="color: #78869a; font-weight: 700;">•</span>
+                                <span>@tbl</span>
                             </div>
                         }
                     </RadzenStack>
                 </div>
 
-                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" class="dialog-footer-margin">
-                    <RadzenButton Text="Dismiss" Click="() => ds.Close(true)" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small" Style="width: 90px;" />
-                </RadzenStack>
-            </RadzenStack>
-    ,
-            new DialogOptions()
-            {
-                CloseDialogOnOverlayClick = true,
-                ShowClose = true,
-                Width = "auto"
-            });
+            </div>
+
+            <div style="padding: 12px 1.5rem; background: #141820; border-top: 1px solid #303744; display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 0.68rem; letter-spacing: 1.2px; color: #78869a;">JEO3 / GRAPH COVERAGE</span>
+                <RadzenButton Text="Dismiss" Click="() => ds.Close(true)" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small" Style="width: 90px;" />
+            </div>
+
+        </RadzenStack>,
+        new DialogOptions()
+        {
+            CloseDialogOnOverlayClick = true,
+            ShowClose = true,
+            Width = "640px",
+            Style = "border-radius: 10px; overflow: hidden;"
+        });
     }
 
     private async Task ShowGenericDialog(string title, string body)

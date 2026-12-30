@@ -1,5 +1,7 @@
 .plan-viewer-wrapper {
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
     height: 100%;
     overflow: auto;
     padding: 2px;
@@ -31,6 +33,7 @@
     padding: 4px 0px 0px 10px;
     border-radius: 6px;
     border-left: 4px solid #38bdf8;
+    flex-shrink: 0;
     margin-bottom: 4px;
     max-height: 100px;
     overflow-y: auto;
@@ -39,16 +42,20 @@
 }
 
 .diagram-canvas {
-    height: 660px;
-    width: 100%;
-    overflow: scroll;
-    /*    display: flex;
-    justify-content: flex-start;
-    overflow-x: auto;*/
+    flex: 1 1 300px;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    cursor: grab;
+    user-select: none;
     padding: 4px;
     background: #020617;
     border-radius: 8px;
 }
+
+    .diagram-canvas.panning {
+        cursor: grabbing;
+    }
 
 .plan-error {
     color: #fca5a5;

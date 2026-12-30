@@ -10,6 +10,7 @@ namespace JEO3.Charts.Monitoring
         #region Properties
         [Parameter] public int TopN { get; set; } = 10;
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.TopExpensiveQueriesChart_Options;
+        private int _rowCount = 0;
         #endregion
 
         #region Initialization
@@ -47,6 +48,7 @@ namespace JEO3.Charts.Monitoring
                     .OrderByDescending(r => r.AvgElapsedMs)
                     .Take(TopN)
                     .ToList();
+                _rowCount = topActive.Count;
 
                 Options.XAxis!.Data = topActive.Select((r, i) => (object)$"Top Query {(i + 1)}").ToList();
 

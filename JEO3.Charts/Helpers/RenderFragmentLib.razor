@@ -1,12 +1,12 @@
 ﻿@namespace JEO3.Charts
 
 @code {		
-	internal static RenderFragment GetLabelFragment(string labelText, string iconPath = "", int iconWidth = 18, int iconHeight = 18)
+	internal static RenderFragment GetLabelFragment(string labelText, string iconPath = "", int iconWidth = 18, int iconHeight = 18, string cssClass = "")
 	{
 		return __builder =>
 		{
 			<div class="monitor-panel-title">
-				<label class="dashboard-monitor-label">
+				<label class="dashboard-monitor-label @(cssClass)">
 					@if (iconPath != string.Empty)
 					{
 						<img src="@iconPath" width="@(iconWidth)" height="@(iconHeight)" class="fa-mr7" />

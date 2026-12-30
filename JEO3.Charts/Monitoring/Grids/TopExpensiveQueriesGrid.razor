@@ -8,20 +8,21 @@
 <div class="monitor-panel">
 	@if (LabelText != string.Empty)
 	{
-		@RenderFragmentLib.GetLabelFragment(LabelText, string.Empty);
+		@RenderFragmentLib.GetLabelFragment(LabelText, string.Empty)
+		;
 	}
 	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
 		<div class="dashboard-pane-body-container-scroll">
 			<ProgressBarGridTable DataTable="@queriesTable"
-							 PrimaryKeyColumn="PrimaryKeyColumn"
-							 OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
-							 AllowVirtualization="true"
-							 DisplayNameColumnWidth="100" />
+								  PrimaryKeyColumn="PrimaryKeyColumn"
+								  OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
+								  AllowVirtualization="true"
+								  DisplayNameColumnWidth="450" HiddenColumns="@(new HashSet<string>(){ "LastExecution", "TotalLogWrites", "TotalLogReads", "QueryText" })" />
 		</div>
 	</div>
 </div>
 
-@code {	
+@code {
 	#region Properties
 	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnSelectionChanged { get; set; }
 	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnDataChanged { get; set; }
@@ -30,25 +31,28 @@
 	private IReadOnlyList<ITopExpensiveQueryRow> Queries { get; set; } = Array.Empty<ITopExpensiveQueryRow>();
 	private ITopExpensiveQueryRow selectedQueryRow { get; set; }
 	private DataTable queriesTable;
-	private bool hasSetDefault = false;
+	private bool hasSetDefault = false; 
+	private Dictionary<string, string> _aliases = new Dictionary<string, string>
+	{
+		{ "Name", "Query Text" }
+	};
+
 	#endregion
 
-	#region Intiialization
-
-
+	#region Intialization
 	private async Task PopulateTable()
 	{
-		const int substrLength = 50;
+		const int substrLength = 150;
 		queriesTable = Queries.Select((v, i) => new
 		{
 			PrimaryKeyColumn = i,
-			Name = "Top Query #" + (i + 1),
+			Name = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText, //"Top Query #" + (i + 1),
+			QueryText = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
 			LastExecution = v.LastExecutionTime.ToShortTimeString(),
 			Database = v.DatabaseName,
-			QueryText = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
-			AvgSec = Math.Round(v.AvgElapsedMs / 1000, 1),
-			MaxSec = Math.Round(v.MaxElapsedMs / 1000, 1),
-			TotalSec = Math.Round(v.TotalElapsedMs / 1000, 1),
+			AvgSec = Math.Round(v.AvgElapsedMs / 1000, 3),
+			MaxSec = Math.Round(v.MaxElapsedMs / 1000, 3),
+			TotalSec = Math.Round(v.TotalElapsedMs / 1000, 3),
 			Executions = v.ExecutionCount,
 			TotalCpuSec = Math.Round(v.TotalCpuMs / 1000, 0),
 			TotalLogWrites = Math.Round((decimal)v.TotalLogicalWrites, 0),
@@ -56,7 +60,6 @@
 			Impact = Math.Round(v.QueryImpact, 1),
 		}).OrderByDescending(v => v.AvgSec).ToDataTable();
 	}
-
 	#endregion
 
 	#region Updates
@@ -64,8 +67,8 @@
 	{
 		if (initial.TopExpensiveQueries != null)
 		{
-			Queries = initial.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
-
+			// Queries = initial.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
+            MergeQueries(initial.TopExpensiveQueries, true);
 			await PopulateTable();
 
 			if (hasSetDefault == false)
@@ -86,8 +89,8 @@
 	{
 		if (delta.TopExpensiveQueries != null && delta.TopExpensiveQueries.Count > 0)
 		{
-			Queries = delta.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
-
+			// Queries = delta.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
+            MergeQueries(delta.TopExpensiveQueries);
 			await PopulateTable();
 
 			if (hasSetDefault == false)
@@ -116,5 +119,157 @@
 			}
 		}
 	}
+	#endregion
+
+	#region Merge
+    private readonly Dictionary<QueryKey, QueryState> _queryAggregates = new();
+
+    private readonly record struct QueryKey(
+        string SqlHandleHex,
+        string PlanHandleHex,
+        int? StatementStartOffset,
+        int? StatementEndOffset,
+        string DatabaseName);
+
+    private sealed class QueryState(ITopExpensiveQueryRow row)
+    {
+        public QueryAggregate Aggregate { get; } = CopyQuery(row);
+        public QueryAggregate Baseline { get; set; } = CopyQuery(row);
+    }
+
+    private sealed class QueryAggregate : ITopExpensiveQueryRow
+    {
+        public DateTime Timestamp { get; set; }
+        public string SqlHandleHex { get; set; } = string.Empty;
+        public string PlanHandleHex { get; set; } = string.Empty;
+        public int? StatementStartOffset { get; set; }
+        public int? StatementEndOffset { get; set; }
+        public string DatabaseName { get; set; } = string.Empty;
+        public string QueryText { get; set; } = string.Empty;
+        public long ExecutionCount { get; set; }
+        public double TotalElapsedMs { get; set; }
+        public double AvgElapsedMs { get; set; }
+        public double MaxElapsedMs { get; set; }
+        public double TotalCpuMs { get; set; }
+        public double AvgCpuMs { get; set; }
+        public double MaxCpuMs { get; set; }
+        public long TotalLogicalReads { get; set; }
+        public double AvgLogicalReads { get; set; }
+        public long MaxLogicalReads { get; set; }
+        public long TotalLogicalWrites { get; set; }
+        public double AvgLogicalWrites { get; set; }
+        public long MaxLogicalWrites { get; set; }
+        public long TotalIo { get; set; }
+        public double AvgIo { get; set; }
+        public long MaxIo { get; set; }
+        public double QueryImpact { get; set; }
+        public DateTime LastExecutionTime { get; set; }
+    }
+
+    private static QueryAggregate CopyQuery(ITopExpensiveQueryRow row) => new()
+    {
+        Timestamp = row.Timestamp,
+        SqlHandleHex = row.SqlHandleHex,
+        PlanHandleHex = row.PlanHandleHex,
+        StatementStartOffset = row.StatementStartOffset,
+        StatementEndOffset = row.StatementEndOffset,
+        DatabaseName = row.DatabaseName,
+        QueryText = row.QueryText,
+        ExecutionCount = row.ExecutionCount,
+        TotalElapsedMs = row.TotalElapsedMs,
+        AvgElapsedMs = row.AvgElapsedMs,
+        MaxElapsedMs = row.MaxElapsedMs,
+        TotalCpuMs = row.TotalCpuMs,
+        AvgCpuMs = row.AvgCpuMs,
+        MaxCpuMs = row.MaxCpuMs,
+        TotalLogicalReads = row.TotalLogicalReads,
+        AvgLogicalReads = row.AvgLogicalReads,
+        MaxLogicalReads = row.MaxLogicalReads,
+        TotalLogicalWrites = row.TotalLogicalWrites,
+        AvgLogicalWrites = row.AvgLogicalWrites,
+        MaxLogicalWrites = row.MaxLogicalWrites,
+        TotalIo = row.TotalIo,
+        AvgIo = row.AvgIo,
+        MaxIo = row.MaxIo,
+        QueryImpact = row.QueryImpact,
+        LastExecutionTime = row.LastExecutionTime
+    };
+
+    private void MergeQueries(IEnumerable<ITopExpensiveQueryRow> rows, bool initial = false)
+    {
+        if (initial)
+            _queryAggregates.Clear();
+
+        foreach (var row in rows)
+        {
+            var key = new QueryKey(
+                row.SqlHandleHex,
+                row.PlanHandleHex,
+                row.StatementStartOffset,
+                row.StatementEndOffset,
+                row.DatabaseName);
+
+            if (!_queryAggregates.TryGetValue(key, out var state))
+            {
+                _queryAggregates[key] = new QueryState(row);
+                continue;
+            }
+
+            var baseline = state.Baseline;
+            var aggregate = state.Aggregate;
+
+            // Detect DMV counter resets.
+            var reset = row.ExecutionCount < baseline.ExecutionCount ||
+                        row.TotalElapsedMs < baseline.TotalElapsedMs ||
+                        row.TotalCpuMs < baseline.TotalCpuMs ||
+                        row.TotalLogicalReads < baseline.TotalLogicalReads ||
+                        row.TotalLogicalWrites < baseline.TotalLogicalWrites;
+
+            var executions = reset ? row.ExecutionCount : row.ExecutionCount - baseline.ExecutionCount;
+            var elapsed = reset ? row.TotalElapsedMs : row.TotalElapsedMs - baseline.TotalElapsedMs;
+            var cpu = reset ? row.TotalCpuMs : row.TotalCpuMs - baseline.TotalCpuMs;
+            var reads = reset ? row.TotalLogicalReads : row.TotalLogicalReads - baseline.TotalLogicalReads;
+            var writes = reset ? row.TotalLogicalWrites : row.TotalLogicalWrites - baseline.TotalLogicalWrites;
+
+            aggregate.ExecutionCount += executions;
+            aggregate.TotalElapsedMs += elapsed;
+            aggregate.TotalCpuMs += cpu;
+            aggregate.TotalLogicalReads += reads;
+            aggregate.TotalLogicalWrites += writes;
+            aggregate.TotalIo = aggregate.TotalLogicalReads + aggregate.TotalLogicalWrites;
+
+            aggregate.MaxElapsedMs = Math.Max(aggregate.MaxElapsedMs, row.MaxElapsedMs);
+            aggregate.MaxCpuMs = Math.Max(aggregate.MaxCpuMs, row.MaxCpuMs);
+            aggregate.MaxLogicalReads = Math.Max(aggregate.MaxLogicalReads, row.MaxLogicalReads);
+            aggregate.MaxLogicalWrites = Math.Max(aggregate.MaxLogicalWrites, row.MaxLogicalWrites);
+            aggregate.MaxIo = Math.Max(aggregate.MaxIo, row.MaxIo);
+
+            if (aggregate.ExecutionCount > 0)
+            {
+                aggregate.AvgElapsedMs = aggregate.TotalElapsedMs / aggregate.ExecutionCount;
+                aggregate.AvgCpuMs = aggregate.TotalCpuMs / aggregate.ExecutionCount;
+                aggregate.AvgLogicalReads = (double)aggregate.TotalLogicalReads / aggregate.ExecutionCount;
+                aggregate.AvgLogicalWrites = (double)aggregate.TotalLogicalWrites / aggregate.ExecutionCount;
+                aggregate.AvgIo = (double)aggregate.TotalIo / aggregate.ExecutionCount;
+            }
+
+            aggregate.QueryImpact = Math.Log10(Math.Max(1d,
+                aggregate.TotalCpuMs * 3000d +
+                aggregate.TotalLogicalReads +
+                aggregate.TotalLogicalWrites));
+
+            aggregate.Timestamp = row.Timestamp;
+            aggregate.LastExecutionTime = row.LastExecutionTime > aggregate.LastExecutionTime
+                ? row.LastExecutionTime
+                : aggregate.LastExecutionTime;
+
+            state.Baseline = CopyQuery(row);
+        }
+
+        Queries = _queryAggregates.Values
+            .Select(x => (ITopExpensiveQueryRow)x.Aggregate)
+            .OrderByDescending(x => x.AvgElapsedMs)
+            .ToList();
+    }
 	#endregion
 }

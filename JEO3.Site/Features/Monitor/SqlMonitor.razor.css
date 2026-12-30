@@ -29,7 +29,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 30px;
-    padding: 12px 12px 12px 22px;
+    padding: 0px 12px 0px 20px;
     border-bottom: 1px solid var(--doc-border);
     flex-shrink: 0;
 }
@@ -108,7 +108,7 @@
 
 .doc-layout {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-columns: 190px minmax(0, 1fr);
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -118,18 +118,18 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 3px;
     min-height: 0;
-    padding: 23px 14px 55px;
+    padding: 18px 0px 55px 0px;
     overflow-y: auto;
     border-right: 1px solid var(--doc-border);
     background: var(--doc-panel);
 }
 
 .doc-sidebar-heading {
-    padding: 0 11px 0px;
+    padding: 0 5px 0px 25px;
     color: var(--jeo-accent-fk);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 1.5px;
 }
@@ -205,7 +205,7 @@
     display: none; /* flex;*/
     align-items: center;
     gap: 8px;
-    width: 236px;
+    width: 180px;
     padding: 15px 20px;
     border-top: 1px solid var(--doc-border);
     border-right: 1px solid var(--doc-border);
@@ -506,7 +506,7 @@
     }
 
     .doc-layout {
-        grid-template-columns: 205px minmax(0, 1fr);
+        grid-template-columns: 200px minmax(0, 1fr);
     }
 
     .doc-content {
@@ -514,7 +514,7 @@
     }
 
     .doc-sidebar-footer {
-        width: 204px;
+        width: 200px;
     }
 }
 
@@ -564,13 +564,13 @@
 .monitor {
     /* Layout tokens: tweak here. --monitor-sticky-top should equal the height of anything
        fixed/sticky above the scrolling area (0-8px if the pane itself scrolls). */
-    --monitor-card-w: 245px;
+    --monitor-card-w: 225px;
     --monitor-sticky-top: 8px;
     width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 0px 0px 0px 6px;
+    padding: 0px 0px 0px 0px;
     box-sizing: border-box;
     /*background: #0f1620;*/
     /*border: 1px solid #1f2b38;*/
@@ -580,11 +580,20 @@
 .monitor-grid-container {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
     width: 100%;
     min-width: 0;
-    padding: 8px 16px 0px 8px;
+    padding: 8px 10px 0px 3px;
     box-sizing: border-box;
+}
+
+.monitor-pane-wrapper {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
 }
 
 .monitor-header {
@@ -593,7 +602,7 @@
     justify-content: space-between;
     gap: 24px;
     margin-bottom: 3px;
-    padding: 4px 16px 0px 8px !important;
+    padding: 4px 5px 0px 8px !important;
 }
 
 /*    .monitor-header > div {
@@ -664,7 +673,7 @@
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
@@ -680,8 +689,8 @@
     }
 
     .monitor-section-row + .monitor-section-row {
-        padding-top: 14px;
-        border-top: 1px solid #1f2b38;
+        padding-top: 0px;
+        /*border-top: 1px solid #1f2b38;*/
     }
 
     /* Single card rule (the duplicate .monitor-side-card block was removed). */
@@ -704,7 +713,7 @@
 
 .monitor-side-card-title {
     font-family: "Space Grotesk", sans-serif;
-    font-size: 13.5px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.12em;
     color: white;
@@ -894,7 +903,7 @@
 
 .monitor-doc-content {
     min-width: 0;
-    padding: 5px 5px;
+    padding: 0px 5px;
     scroll-behavior: smooth;
 }
 
@@ -909,7 +918,7 @@
     }
 
         .monitor-doc-content .monitor-section-row + .monitor-section-row {
-            margin-top: 12px;
+            margin-top: 0px;
         }
 
 @media (max-width: 850px) {
@@ -963,3 +972,15 @@
     border-left: 3px solid var(--jeo-accent-fk);
     font-weight: 600;
 }
+
+
+
+/* Both panes open: the main pane takes whatever is left, and the execution plan pane is exactly its Size. */
+.sql-monitor-root ::deep .monitor-main-pane.rz-splitter-pane-resizable {
+    flex: 1 1 0 !important;
+}
+
+    .sql-monitor-root ::deep .monitor-main-pane.rz-splitter-pane-resizable ~ .execution-plan-pane {
+        flex-grow: 0 !important;
+        flex-shrink: 0 !important;
+    }

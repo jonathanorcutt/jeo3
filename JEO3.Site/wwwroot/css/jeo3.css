@@ -3,6 +3,7 @@
 :root {
     /* JEO Preferred Styles */
     --jeo-primary: /*#344634*/ rgba(100, 124, 100, 1); /*var(--rz-primary);*/ /*rgba(100, 124, 100, 1);*/
+    --jeo-primary-dim: /*#344634*/ rgba(100, 124, 100, .5); /*var(--rz-primary);*/ /*rgba(100, 124, 100, 1);*/
     --jeo-dark: color-mix(in srgb, var(--jeo-primary) 99%, white);
     --jeo-bright: oklch(from var(--jeo-primary) calc(l + 0.25) c h);
     --jeo-border-teal: rgba(79, 209, 197, .6);
@@ -162,7 +163,6 @@
     --jeo-gradient-rz: linear-gradient(0deg, var(--jeo-gradient-rz-stop-1) 0%, var(--jeo-gradient-rz-stop-2) 25%, var(--jeo-gradient-rz-stop-3) 45%, var(--jeo-gradient-rz-stop-4) 65%, var(--jeo-gradient-rz-stop-5) 85%, var(--jeo-gradient-rz-stop-6) 100%);
     --jeo-gradient-rz-light: linear-gradient(0deg, var(--jeo-gradient-rz-light-stop-1) 10%, var(--jeo-gradient-rz-light-stop-2) 25%, var(--jeo-gradient-rz-light-stop-3) 45%, var(--jeo-gradient-rz-light-stop-4) 65%, var(--jeo-gradient-rz-light-stop-5) 85%, var(--jeo-gradient-rz-light-stop-6) 90%);
     --jeo-gradient-rz-2: linear-gradient(0deg, var(--jeo-gradient-rz-2-stop-1) 0%, var(--jeo-gradient-rz-2-stop-2) 25%, var(--jeo-gradient-rz-2-stop-3) 45%, var(--jeo-gradient-rz-2-stop-4) 65%, var(--jeo-gradient-rz-2-stop-5) 85%, var(--jeo-gradient-rz-2-stop-6) 100%);
-    
     --jeo-grad-alpha: 0.8;
     --jeo-base-seagreen: rgba(46, 139, 87, var(--jeo-grad-alpha));
     --jeo-base-slategray: rgba(119, 136, 153, var(--jeo-grad-alpha));
@@ -1074,4 +1074,24 @@ div.rz-header {
         width: 100%;
         border: none;
     }
+}
+
+
+.echart-container-wrapper {
+    border-bottom: 1px solid var(--rz-primary) !important;
+}
+
+.no-data-container {
+    display: flex;
+    justify-content: center; /* Centers horizontally */
+    align-items: center; /* Centers vertically */
+    text-align: center;
+    color: var(--rz-white); /* Optional muted slate color */
+    height: 100%; /* Fills parent container height */
+    min-height: 150px; /* Fallback height if parent has no explicit height */
+    width: 100%;
+    background: var(--jeo-gradient-black-darker );
+    font-size: 80px;
+    font-family: "NaziTypewriterRegular", consolas;
+    border-bottom: 1px solid var(--jeo-primary-dim) !important;
 }

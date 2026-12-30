@@ -46,7 +46,7 @@
     padding-top: 0;
     padding-left: 6px;
     background: var(--jeo-gradient-rz-light) !important;
-    border-bottom: 1px solid var(--jeo-accent-fk);
+    border-bottom: 1px solid var(--rz-primary);
 }
 
     .titlebar-container-header p {

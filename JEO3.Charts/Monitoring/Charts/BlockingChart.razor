@@ -3,13 +3,22 @@
 @namespace JEO3.Charts.Monitoring
 
 <div class="monitor-panel">
-	@if (LabelText != string.Empty)
+	@if (_rowCount == 0)
 	{
-		@LabelFragment
-	}
-	<div class="echart-container-wrapper">
-		<div class="echart-container">
-			<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
+		<div class="no-data-container" style="min-height: @Height;">
+			No data
 		</div>
-	</div>
+	}
+	else
+	{
+		@if (LabelText != string.Empty)
+		{
+			@LabelFragment
+		}
+		<div class="echart-container-wrapper">
+			<div class="echart-container">
+				<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
+			</div>
+		</div>
+	}
 </div>

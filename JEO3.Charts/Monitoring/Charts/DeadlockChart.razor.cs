@@ -10,6 +10,7 @@ namespace JEO3.Charts.Monitoring
         #region Properties
         [Parameter] public int RollingMinutes { get; set; } = 30;
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.DeadlockChart_Options;
+        private int _rowCount = 0;
         #endregion
 
         #region Initialization
@@ -45,6 +46,8 @@ namespace JEO3.Charts.Monitoring
                     .OrderBy(g => g.Key)
                     .TakeLast(RollingMinutes)
                     .ToList();
+
+                _rowCount = deadlocksByMinute.Count;
 
                 Options.XAxis!.Data = deadlocksByMinute.Select(g => (object)g.Key.ToString("HH:mm")).ToList();
 

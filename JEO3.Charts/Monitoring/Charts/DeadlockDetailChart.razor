@@ -6,8 +6,14 @@
 @inject IJSRuntime JSRuntime
 
 <div class="monitor-panel">
+	
+	@if (LabelText != string.Empty)
+	{
+		@LabelFragment
+	}
 	<div class="echart-container-wrapper">
 		<div class="echart-container">
+
 			@if (!string.IsNullOrWhiteSpace(DeadlockXml))
 			{
 				<PanoramicData.ECharts.EChart @ref="Chart" Options="@Options" Width="@Width" Height="@Height" />
@@ -19,7 +25,7 @@
 @code {
 	#region Properties
 
-	[Parameter] public string Title { get; set; } = "";
+	[Parameter] public string LabelText { get; set; } = "";
 	[Parameter] public string Width { get; set; } = "100%";
 	[Parameter] public string Height { get; set; } = "100%";
 	[Parameter] public string? DeadlockXml { get; set; }
@@ -29,6 +35,7 @@
 
 	protected EChart? Chart;
 	protected ChartOptions Options { get; set; }
+	protected virtual RenderFragment? LabelFragment => LabelText == string.Empty ? null : RenderFragmentLib.GetLabelFragment(LabelText, "./img/flat_color_icons/flat-color-icons--high-priority.svg" ?? string.Empty, 20, 20, "fa-ml10");
 
 	private bool _isDisposed;
 	public bool IsDisposed
