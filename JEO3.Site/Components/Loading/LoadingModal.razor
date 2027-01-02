@@ -63,8 +63,11 @@
 
 		<div class="jeo-load-text">
 			<div class="jeo-load-title">
-				<VSIcon Type="VSIconType.VSCodeGithub" Name="Consortium" Extension="ImageType.svg" Width="35" Height="35" class="spinner"></VSIcon>
+				@* <VSIcon Type="VSIconType.VSCodeGithub" Name="Consortium" Extension="ImageType.svg" Width="28" Height="28" class="spinner"></VSIcon> *@
 				@TitleText
+				<span class="jeo-load-title-percent">
+					@PercentText
+				</span>
 			</div>
 			<div class="jeo-load-subtitle">
 				<label>@SubtitleText</label>
@@ -91,7 +94,8 @@
 	private string lastStage = "";
 	// Stays determinate after Complete() so the bar holds at 100% until the parent removes the modal. A modal created while no progress is running stays indeterminate.
 	private bool Determinate => ShowProgress && sawProgress;
-	private string TitleText => Determinate ? $"Loading {(int)Progress.Percent}%" : "Loading";
+	private string TitleText => $"Loading";
+	private string PercentText => Determinate ? $"{(int)Progress.Percent}%" : "";
 	private string SubtitleText => Determinate && !string.IsNullOrEmpty(Progress.Stage) ? Progress.Stage : "Preparing your workspace";
 	private string BarWidth => Progress.Percent.ToString("F1", CultureInfo.InvariantCulture) + "%";
 

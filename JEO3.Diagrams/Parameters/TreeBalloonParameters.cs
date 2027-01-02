@@ -7,12 +7,12 @@
         private const float _minBorder = 1;
         private const float _maxBorder = 100;
 
-        [DiagramParameter("Min Radius", _minRadius, _maxRadius, 5)]
+        [DiagramParameter("Min Radius", _minRadius, _maxRadius, 1)]
         public int MinRadius
         {
             get;
             set => field = Math.Clamp(value, _minRadius, _maxRadius);
-        } = 2;
+        } = 400;
 
         [DiagramParameter("Border", _minBorder, _maxBorder, 1)]
         public float Border

@@ -1,99 +1,43 @@
-using JEO3.Contracts;
-using JEO3.Logging;
 using PanoramicData.ECharts;
+using JEO3.Contracts;
 
 namespace JEO3.Charts.Monitoring
 {
-    public partial class WaitCandleChart : MonitorChartBase
+    public partial class WaitCandleChart : TimeSeriesChartBase
     {
-        #region Properties
         protected override ChartOptions Options { get; set; } = ChartOptionsLibrary.WaitCandleChart_Options;
-        #endregion
 
-        #region Initialization
-        protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
+        protected override void ApplySeries()
         {
-            if (IsDisposed || initial == null || initial.History == null) return;
+            if (Options.Series == null || Options.Series.Count < 5) return;
 
-            await UpdateChartData();
-            await SafeUpdateChartAsync();
-        }
-        #endregion
+            var samples = WaitHistory.Where(h => h.Timestamp > ClearedAt).OrderBy(h => h.Timestamp).Select(h => new ChartSample(h.Timestamp, h.TotalWaitMsPerSec)).ToList();
+            var candles = Interval == ChartIntervalType.Raw ? RawCandles(samples) : ChartDataAggregator.Candles(samples, Interval);
+            var closes = candles.Select(c => Math.Round(c.Close, 0)).ToList();
 
-        #region Updates
-        protected override async Task AppendDeltasAsync(IMonitorDeltaResponse delta)
-        {
-            if (IsDisposed) return;
-
-            if (delta.History != null && delta.History.Count > 0)
-            {
-                await UpdateChartData();
-                await SafeUpdateChartAsync();
-            }
-        }
-        private async Task UpdateChartData()
-        {
-            try
-            {
-                if (IsDisposed) return;
-
-                var history = WaitHistory.OrderBy(h => h.Timestamp).ToList();
-
-                Options.XAxis!.Data = history
-                    .Select(h => (object)(h.Timestamp.Kind == DateTimeKind.Unspecified
-                        ? DateTime.SpecifyKind(h.Timestamp, DateTimeKind.Utc).ToLocalTime()
-                        : h.Timestamp.ToLocalTime()).ToString("hh:mm:ss tt"))
-                    .ToList();
-                var candles = new List<object>();
-                var candlesTuples = new List<(double, double, double, double)>();
-
-                for (var i = 0; i < history.Count; i++)
-                {
-                    var current = history[i].TotalWaitMsPerSec;
-                    var previous = i > 0 ? history[i - 1].TotalWaitMsPerSec : current;
-
-                    var open = Math.Round(previous, 0);
-                    var close = Math.Round(current, 0);
-
-                    var movement = Math.Abs(close - open);
-                    var low = Math.Round(Math.Max(0, Math.Min(open, close) - movement * 0.35), 0);
-                    var high = Math.Round(Math.Max(open, close) + movement * 0.35, 0);
-
-                    candles.Add(new object[] { open, close, low, high });
-                    candlesTuples.Add((open, close, low, high));
-                }
-
-                ((CandlestickSeries)Options.Series![0]).Data = candles;
-                ((LineSeries)Options.Series![1]).Data = CalculateMA(5, candlesTuples);
-                ((LineSeries)Options.Series![2]).Data = CalculateMA(10, candlesTuples);
-                ((LineSeries)Options.Series![3]).Data = CalculateMA(20, candlesTuples);
-                ((LineSeries)Options.Series![4]).Data = CalculateMA(30, candlesTuples);
-            }
-            catch (Exception ex)
-            {
-                await ExceptionUtility.LogExceptionAsync(ex);
-            }
+            Options.XAxis!.Data = candles.Select(c => (object)ToTimeLabel(c.Timestamp)).ToList();
+            ((CandlestickSeries)Options.Series[0]).Data = candles.Select(c => (object)new object[] { Math.Round(c.Open, 0), Math.Round(c.Close, 0), Math.Round(c.Low, 0), Math.Round(c.High, 0) }).ToList();
+            ((LineSeries)Options.Series[1]).Data = CalculateMA(5, closes);
+            ((LineSeries)Options.Series[2]).Data = CalculateMA(10, closes);
+            ((LineSeries)Options.Series[3]).Data = CalculateMA(20, closes);
+            ((LineSeries)Options.Series[4]).Data = CalculateMA(30, closes);
         }
 
-        private List<object> CalculateMA(int num, List<(double, double, double, double)> values)
+        // One sample per candle: open is the previous sample and the wicks are synthetic, as before.
+        private static List<Candle> RawCandles(List<ChartSample> samples) => samples.Select((s, i) =>
         {
-            var ret = new List<object>();
-            for (var i = 0; i < values.Count; i++)
-            {
-                if (i < num)
-                {
-                    ret.Add("-");
-                    continue;
-                }
-                double sum = 0;
-                for (var j = 0; j < num; j++)
-                {
-                    sum += values[i - j].Item2;
-                }
-                ret.Add(Math.Round(sum / num, 0));
-            }
-            return ret;
+            var close = Math.Round(s.Value, 0);
+            var open = i > 0 ? Math.Round(samples[i - 1].Value, 0) : close;
+            var wick = Math.Abs(close - open) * 0.35;
+            return new Candle(s.Timestamp, open, close, Math.Max(0, Math.Min(open, close) - wick), Math.Max(open, close) + wick);
+        }).ToList();
+
+        private static string ToTimeLabel(DateTime timestamp)
+        {
+            if (timestamp.Kind == DateTimeKind.Unspecified) timestamp = DateTime.SpecifyKind(timestamp, DateTimeKind.Utc);
+            return timestamp.ToLocalTime().ToString("hh:mm:ss tt");
         }
-        #endregion
+
+        private static List<object> CalculateMA(int window, List<double> values) => values.Select((_, i) => i < window ? (object)"-" : Math.Round(values.Skip(i - window + 1).Take(window).Average(), 0)).ToList();
     }
 }

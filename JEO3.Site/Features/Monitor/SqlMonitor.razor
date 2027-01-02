@@ -1,5 +1,6 @@
 @using JEO3.Charts
 @using JEO3.Charts.Monitoring
+@using JEO3.Charts.Schema
 @using JEO3.Charts.Wmi
 @using JEO3.Site.Dashboard
 
@@ -163,14 +164,20 @@
 															<TitlebarContainer Title="Overview" FullScreen="@_overviewFullScreen" Height="775px" OnToggleFullscreen="FullScreenToggledOverview">
 
 																<div class="monitor-section-content">
+																	
+																	<div class="monitor-grid">
+																		<ChartAggregationToolbar Interval="_interval" Aggregation="_aggregation" OnIntervalSelected="i => _interval = i" OnAggregationSelected="a => _aggregation = a" ShowClear="false" />
+																	</div>
+
 																	@if (_overviewFullScreen)
 																	{
 																		<div class="monitor-grid">
-																			<WaitRateChart Width="auto" Height="470px" LabelText="Database Resource Utilization & Wait Time Overview" />
+																			@* <WaitRateChart Width="auto" Height="470px" LabelText="Database Resource Utilization & Wait Time Overview" /> *@
+																			<WaitRateChart Width="auto" Height="470px" LabelText="Database Resource Utilization & Wait Time Overview" Interval="@_interval" Aggregation="@_aggregation" ClearVersion="@_clearVersion" />
 																		</div>
 
 																		<div class="monitor-grid">
-																			<WaitCandleChart Width="auto" Height="470px" LabelText="Wait Time Distribution (OHLC) & Rolling Averages (L5–L30)" />
+																			<WaitCandleChart Width="auto" Height="470px" LabelText="Wait Time Distribution (OHLC) & Rolling Averages (L5–L30)" Interval="_interval" />
 																		</div>
 																	}
 																	else
@@ -180,11 +187,11 @@
 																	</div> *@
 												
 																		<div class="monitor-grid">
-																			<WaitRateChart Width="auto" Height="330px" LabelText="Database Resource Utilization & Wait Time Overview" />
+																			<WaitRateChart Width="auto" Height="340px" LabelText="Database Resource Utilization & Wait Time Overview" Interval="@_interval" Aggregation="@_aggregation" ClearVersion="@_clearVersion" />
 																		</div>
 
 																		<div class="monitor-grid">
-																			<WaitCandleChart Width="auto" Height="342px" LabelText="Wait Time Distribution (OHLC) & Rolling Averages (L5–L30)" />
+																			<WaitCandleChart Width="auto" Height="342px" LabelText="Wait Time Distribution (OHLC) & Rolling Averages (L5–L30)" Interval="_interval" />
 																		</div>
 																	}
 																</div>
@@ -221,7 +228,7 @@
 																<div class="monitor-section-content">
 																	<div class="monitor-grid">
 																		<TopExpensiveQueriesChart Width="auto" Height="120px" />
-																		<TopExpensiveQueriesGrid @ref="_gridTopExpensiveQueries" Height="350px" Width="100%" OnSelectionChanged="SelectedQueryChanged" OnDataChanged="TopExpensiveQueriesDatasourceChanged"></TopExpensiveQueriesGrid>
+																		<TopExpensiveQueriesGrid @ref="_gridTopExpensiveQueries" Height="362px" Width="100%" Interval="_interval" OnSelectionChanged="SelectedQueryChanged" OnDataChanged="TopExpensiveQueriesDatasourceChanged"></TopExpensiveQueriesGrid>
 																	</div>
 
 																	<div class="monitor-grid">
@@ -451,7 +458,7 @@
 																	</div>
 
 																	<div class="monitor-grid">
-																		<BlockingGrid @ref="_gridBlocking" Height="360px" Width="100%" OnSelectionChanged="SelectedBlockingSessionChanged"></BlockingGrid>
+																		<BlockingGrid @ref="_gridBlocking" Height="362px" Width="100%" OnSelectionChanged="SelectedBlockingSessionChanged"></BlockingGrid>
 																	</div>
 
 																	<div class="monitor-grid">
@@ -525,7 +532,7 @@
 						</div>
 					</div>
 				</RadzenSplitterPane>
-				<RadzenSplitterPane Size="@_executionPlanPaneSize"
+				@* 	<RadzenSplitterPane Size="@_executionPlanPaneSize"
 									Min="@_executionPlanPaneMinSize"
 									Max="100%"
 									Collapsible="true"
@@ -534,6 +541,32 @@
 					<TitlebarContainer Title="Execution Plan" FullScreen="@_executionPlanFullScreen" Height="100%" Class="dashboard-pane-container" OnToggleFullscreen="FullScreenToggledExecutionPlan">
 						<ExecutionPlanDisplay RawPlanXml="@_selectedPlanXml" />
 					</TitlebarContainer>
+				</RadzenSplitterPane> *@
+				<RadzenSplitterPane Size="@_executionPlanPaneSize"
+									Min="@_executionPlanPaneMinSize"
+									Max="100%"
+									Collapsible="true"
+									Collapsed="@_executionPlanCollapsed"
+									class="execution-plan-pane">
+					<RadzenSplitter Orientation="Orientation.Vertical" class="splitter-full-hw">
+						<RadzenSplitterPane Size="50%" Min="100px" Collapsible="true">
+							<TitlebarContainer Title="Execution Plan"
+											   FullScreen="@_executionPlanFullScreen"
+											   Height="100%"
+											   Class="dashboard-pane-container"
+											   OnToggleFullscreen="FullScreenToggledExecutionPlan">
+								<ExecutionPlanDisplay Plan="@_plan" RawPlanXml="@_selectedPlanXml" />
+							</TitlebarContainer>
+						</RadzenSplitterPane>
+
+						<RadzenSplitterPane Size="50%" Min="100px" Collapsible="true">
+							<TitlebarContainer Title="Plan Query Tree"
+											   Height="100%"
+											   Class="dashboard-pane-container">
+								<JEO3Tree Root="@_planTracker?.Root" Nodes="@_planTracker?.Nodes" />
+							</TitlebarContainer>
+						</RadzenSplitterPane>
+					</RadzenSplitter>
 				</RadzenSplitterPane>
 			</RadzenSplitter>
 		</RadzenSplitterPane>

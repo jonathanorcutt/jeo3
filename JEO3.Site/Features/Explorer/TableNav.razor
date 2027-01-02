@@ -5,9 +5,9 @@
 @using JEO3.Site.Components.Icons
 @using JEO3.Site.Components.Treeview
 
-<!--------------------------------------------------- TABLES ------------------------------------------------------------>
-
 <RadzenSplitter Style="height:100%; width:100%;" Orientation="Orientation.Vertical">
+	<!--------------------------------------------------- TABLES ------------------------------------------------------------>
+
 	<RadzenSplitterPane @bind-Collapsed="@W.UI.Appearance.IsPaneCollapsedTables" Size="77%" Collapsible="true" Style="@(W.UI.Appearance.IsPaneFullScreenQueryEditor ? "display: none !important;" : "")">
 		<RadzenTabs RenderMode="TabRenderMode.Client"
 					@bind-SelectedIndex="@selectedTableTabIndex"
@@ -18,7 +18,7 @@
 				<RadzenTabsItem>
 					<Template>
 						<VSIcon Width="22" Height="22" Name="SQL_Database" Type="VSIconType.VSCodeGithub" Extension="ImageType.svg" Class="fa-mr10"></VSIcon>
-							Explorer
+						Explorer
 					</Template>
 					<ChildContent>
 
@@ -56,9 +56,9 @@
 										gap: 12px;
 										align-items: flex-start;">
 										<ObjectExplorerTreeView Items="@(new List<IObject>() { W.Context.Database })"
-													 OnClick="@OnTreeNodeClick"
-													 SelectedItem="W.SelectedTable"
-													 ContextMenuTemplate="ShowTreeContextMenu" />
+																OnClick="@OnTreeNodeClick"
+																SelectedItem="W.SelectedTable"
+																ContextMenuTemplate="ShowTreeContextMenu" />
 									</div>
 								}
 							</div>
@@ -206,34 +206,34 @@
 			<div class="dashboard-pane-body-container-scroll">
 				<RadzenDataGrid @ref="gridAllObjects" Data=@W.UI.Grids.Core.AllObjects @bind-Value="@W.UI.Grids.Selected.AllObjects" TItem="IColumn" SelectionMode="DataGridSelectionMode.Single" AllowFiltering="true" AllowColumnResize="true"
 								FilterMode="FilterMode.Simple" AllowPaging="false" AllowSorting="true" AllowVirtualization="true" FilterCaseSensitivity="@FilterCaseSensitivity">
-				<Columns>
-					<RadzenDataGridColumn Property="@nameof(IColumn.TablePath)" Title="Table" Width="130px" Resizable="true" Frozen="@frozen" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.Name)" Title="Column" FilterValue="@W.UI.Grids.SearchColumnName" Width="130px" Resizable="true" Frozen="@frozen2">
-						<FilterTemplate>
-							<input type="text" class="rz-textbox filter-input-full-width" @bind-value="@W.UI.Grids.SearchColumnName" @bind-value:event="oninput" @onchange="@(async (args) => await OnColumnSearchFilterChange(args.Value))" />
-						</FilterTemplate>
-					</RadzenDataGridColumn>
-					<RadzenDataGridColumn Property="@nameof(IColumn.OrdinalPosition)" Title="#" Width="50px" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.DataType)" Title="Type" Width="70px" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.MaximumLength)" Title="Len" Width="60px" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.Precision)" Title="Precision" Width="70px" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.Scale)" Title="Scale" Width="60px" />
-					@(BoolColumn<IColumn>(nameof(IColumn.IsNullable), "NULL?", x => x.IsNullable, "76px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsPrimaryKey), "PK", x => x.IsPrimaryKey, "76px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsForeignKey), "FK", x => x.IsForeignKey, "76px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsIdentity), "ID", x => x.IsIdentity, "76px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsIndexKey), "IK", x => x.IsIndexKey, "76px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsIndexed), "Indexed", x => x.IsIndexed, "85px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsUnique), "UQ", x => x.IsUnique, "76px"))
-					@(BoolColumn<IColumn>(nameof(IColumn.IsComputed), "Computed", x => x.IsComputed, "90px"))
-					<RadzenDataGridColumn Property="@nameof(IColumn.IndexCount)" Title="Indexes" Width="80px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.MissingIndexCount)" Title="Missing IX" Width="90px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.CheckConstraintCount)" Title="Checks" Width="80px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.ForeignKeyCount)" Title="FKs" Width="70px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.ReferencedByCount)" Title="Ref By" Width="80px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.ColumnDefault)" Title="ColumnDefault" Width="100px" />
-					<RadzenDataGridColumn Property="@nameof(IColumn.Description)" Title="Description" Width="175px" />
-				</Columns>
+					<Columns>
+						<RadzenDataGridColumn Property="@nameof(IColumn.TablePath)" Title="Table" Width="130px" Resizable="true" Frozen="@frozen" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.Name)" Title="Column" FilterValue="@W.UI.Grids.SearchColumnName" Width="130px" Resizable="true" Frozen="@frozen2">
+							<FilterTemplate>
+								<input type="text" class="rz-textbox filter-input-full-width" @bind-value="@W.UI.Grids.SearchColumnName" @bind-value:event="oninput" @onchange="@(async (args) => await OnColumnSearchFilterChange(args.Value))" />
+							</FilterTemplate>
+						</RadzenDataGridColumn>
+						<RadzenDataGridColumn Property="@nameof(IColumn.OrdinalPosition)" Title="#" Width="50px" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.DataType)" Title="Type" Width="70px" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.MaximumLength)" Title="Len" Width="60px" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.Precision)" Title="Precision" Width="70px" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.Scale)" Title="Scale" Width="60px" />
+						@(BoolColumn<IColumn>(nameof(IColumn.IsNullable), "NULL?", x => x.IsNullable, "76px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsPrimaryKey), "PK", x => x.IsPrimaryKey, "76px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsForeignKey), "FK", x => x.IsForeignKey, "76px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsIdentity), "ID", x => x.IsIdentity, "76px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsIndexKey), "IK", x => x.IsIndexKey, "76px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsIndexed), "Indexed", x => x.IsIndexed, "85px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsUnique), "UQ", x => x.IsUnique, "76px"))
+						@(BoolColumn<IColumn>(nameof(IColumn.IsComputed), "Computed", x => x.IsComputed, "90px"))
+						<RadzenDataGridColumn Property="@nameof(IColumn.IndexCount)" Title="Indexes" Width="80px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.MissingIndexCount)" Title="Missing IX" Width="90px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.CheckConstraintCount)" Title="Checks" Width="80px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.ForeignKeyCount)" Title="FKs" Width="70px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.ReferencedByCount)" Title="Ref By" Width="80px" FilterOperator="FilterOperator.GreaterThanOrEquals" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.ColumnDefault)" Title="ColumnDefault" Width="100px" />
+						<RadzenDataGridColumn Property="@nameof(IColumn.Description)" Title="Description" Width="175px" />
+					</Columns>
 				</RadzenDataGrid>
 			</div>
 		</div>
@@ -299,7 +299,7 @@
 				@item.Name
 			</div>
 			
-			@if (item is IDatabase)			
+			@if (item is IDatabase)
 			{
 				<button type="button" @onclick="() => GenerateCreateDatabaseTablesScript(null, database)">
 					<span class="menu-icon">🩷</span>
@@ -310,7 +310,7 @@
 					<span>Script Drop and Recreate Database Objects</span>
 				</button>
 			}
-			else if (item is ISchema)			
+			else if (item is ISchema)
 			{
 				<button type="button" @onclick="() => GenerateCreateSchemaTablesScript(null, schema)">
 					<span class="menu-icon">🩷</span>
@@ -322,7 +322,7 @@
 				</button>
 			}
 			else if (item is ITable table)
-			{			
+			{
 				<button type="button" @onclick="() => GenerateCreateTableScript(null, table)">
 					<span class="menu-icon">🩷</span>
 					<span>Script Create Table</span>

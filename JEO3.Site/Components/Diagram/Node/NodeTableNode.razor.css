@@ -24,11 +24,11 @@
     }
 
     .node-content-core:has(.jeo3-node-depth-2)::before {
-        background: var(--jeo-gradient-cornflowerblue);
+        background: var(--jeo-gradient-red);
     }
 
     .node-content-core:has(.jeo3-node-depth-3)::before {
-        background: var(--jeo-gradient-green);
+        background: var(--jeo-gradient-blue);
     }
 
     .node-content-core:has(.jeo3-node-depth-4)::before {
@@ -44,7 +44,7 @@
     }
 
     .node-content-core:has(.jeo3-node-depth-7)::before {
-        background: var(--jeo-gradient-primary);
+        background: var(--jeo-gradient-yellow);
     }
 
     .node-content-core:has(.jeo3-node-depth-8)::before {
@@ -56,5 +56,5 @@
     }
 
     .node-content-core:has(.jeo3-node-depth-10)::before {
-        background: var(--jeo-gradient-yellow);
+        background: var(--jeo-gradient-green);
     }

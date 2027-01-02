@@ -1,0 +1,87 @@
+﻿@using System.Globalization
+@using JEO3.Generation.Models
+@using JEO3.Schema
+@using JEO3.Site.Components
+@using JEO3.Site.Components.Charting
+
+@inject WSWorkspace W
+@namespace JEO3.Site.Dashboard
+
+<RadzenSplitter Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
+	<RadzenSplitterPane>
+		<RadzenSplitter class="splitter-full-hw" Collapse="@OnGraphSplitterCollapse" Expand="@OnGraphSplitterExpand" Resize="@OnGraphSplitterResize">
+			<RadzenSplitterPane Size="100%" class="monitor-main-pane">
+				<CubeDatabase3D @ref="_cubesDatabase" Tables="@W.Context.Tables" TrackerA="@_resultA?.Tracker" TrackerB="@_resultB?.Tracker"
+								OnTableAClicked="GraphTableChanged" OnTableBClicked="GraphTableChanged" Height="100%" Width="100%" />
+			</RadzenSplitterPane>
+			<RadzenSplitterPane Size="@_graphDatabasePaneSize"
+								Min="@_graphDatabasePaneMinSize"
+								Max="100%"
+								Resizable="true"
+								Collapsible="true"
+								Collapsed="@_graphDatabaseCollapsed"
+								class="database-graph-pane">
+				<RadzenSplitter Orientation="Orientation.Vertical" class="splitter-full-hw">
+					<RadzenSplitterPane Size="50%" Min="100px" Collapsible="true">
+						<GenericEditor Title="@TableATitle" DefaultText="@(_resultA?.GeneratedQuery ?? "No Table Selected")" Height="100%" DefaultLanguage="MonacoLanguageType.SQL" DefaultTextAscii="false"></GenericEditor>
+					</RadzenSplitterPane>
+					<RadzenSplitterPane Size="50%" Min="100px" Collapsible="true">
+						<GenericEditor Title="@TableBTitle" DefaultText="@(_resultB?.GeneratedQuery ?? "No Table Selected")" Height="100%" DefaultLanguage="MonacoLanguageType.SQL" DefaultTextAscii="false"></GenericEditor>
+					</RadzenSplitterPane>
+				</RadzenSplitter>
+			</RadzenSplitterPane>
+		</RadzenSplitter>
+	</RadzenSplitterPane>
+</RadzenSplitter>
+
+@code {
+
+	#region Database 3D Graph
+	private CubeDatabase3D _cubesDatabase;
+	private QueryGenerationResult _resultA;
+	private QueryGenerationResult _resultB;
+	private bool _graphDatabaseFullScreen = false;
+	private const string _graphDatabasePaneDefaultSize = "300px";
+	private string _graphDatabasePaneSize = _graphDatabasePaneDefaultSize;
+	private const string _graphDatabasePaneMinSize = "15px";
+	private bool _graphDatabaseCollapsed = true;
+	private string TableATitle => (_resultA?.Tracker?.Root?.Table?.Name ?? "Table A") + " Query";
+	private string TableBTitle => (_resultB?.Tracker?.Root?.Table?.Name ?? "Table B") + " Query";
+
+	public async Task GraphTableChanged(ITable table)
+	{
+		if (table == null) return;
+
+		var result = W.Result.Databars.Results.FirstOrDefault(v =>
+			v.Tracker.Root.Table.ObjectId == table.ObjectId);
+
+		if (result == null) return;
+
+		if (_cubesDatabase?.SelectType == CubeDatabase3D.TableSelectType.A)
+			_resultA = result;
+		else if (_cubesDatabase?.SelectType == CubeDatabase3D.TableSelectType.B)
+			_resultB = result;
+
+		_graphDatabaseCollapsed = false;
+		_graphDatabasePaneSize = _graphDatabasePaneDefaultSize;
+		await InvokeAsync(StateHasChanged);
+	}
+	private void OnGraphSplitterExpand(RadzenSplitterEventArgs args)
+	{
+		if (args.PaneIndex == 1) { _graphDatabaseCollapsed = false; }
+	}
+	private void OnGraphSplitterCollapse(RadzenSplitterEventArgs args)
+	{
+		if (args.PaneIndex == 1) { _graphDatabaseCollapsed = true; }
+	}
+	private void OnGraphSplitterResize(RadzenSplitterResizeEventArgs args)
+	{
+		// A click on the bar without dragging reports the main pane's untouched 100% (and "200px" as 200%), so ignore it.
+		if (args.PaneIndex == 0 && args.NewSize >= 100) { args.Cancel = true; return; }
+
+		// Remember the dragged size, otherwise the next render puts the pane back to its old Size.
+		if (args.PaneIndex == 1) { _graphDatabasePaneSize = args.NewSize.ToString("0.##", CultureInfo.InvariantCulture) + "%"; }
+	}
+	#endregion
+
+}

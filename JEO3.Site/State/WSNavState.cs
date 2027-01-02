@@ -21,7 +21,8 @@ namespace JEO3.Site.Pages.Dashboard.Models
             NavViewType.SimplexNoise or
             NavViewType.LesMiserables or
             NavViewType.TableInternetGraph or
-            NavViewType.Cube3DTables or
+            NavViewType.CubeDatabase3D or
+            NavViewType.CubeTables3D or
             NavViewType.RadzenCharts => true,
 
             // NO (SqlMonitor, ClrDiagram, DashboardBuilder, Globe3D, EntityGrids, BarChart3D, Countour, Panoramic2D, Heatmap, Treemaps, AboutSite, JEO3Voxelized)

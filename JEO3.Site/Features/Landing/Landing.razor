@@ -1,27 +1,13 @@
 @using System.Diagnostics
+@using JEO3.Charts
 @using JEO3.Charts.Monitoring
+@using JEO3.Generation.Models
+@using JEO3.Schema
 @using JEO3.Site.Components.Charting
 @using JEO3.Site.Components.Media
 @inject WSWorkspace W
 
 @namespace JEO3.Site.Dashboard
-
-
-@* 
-	<h1>Welcome to JEO3!</h1>
-	<h2>See your entire SQL Server architecture in a new dimension.</h2>
-	<p>
-		Navigate multi-schema dependencies in 3D, trace circular references effortlessly, and monitor live database health from a single unified workspace.
-	</p>
-	<h2>Stop wrestling with flat, unreadable ER diagrams.</h2>
-	<p>
-		JEO3 renders massive SQL Server schemas and live telemetry in interactive 3D space, turning tangled enterprise databases into clear, explorable visual maps.
-	</p>
-	<h2>Explore, untangle, and monitor SQL Server databases in interactive 3D.</h2>
-	<p>
-		JEO3 transforms dense schemas, circular foreign-key webs, and live performance metrics into spatial graphs, diagrams, and diagnostic dashboards—giving you instant clarity into complex data architectures.
-	</p>
-*@
 
 <div class="dashboard-pane-container">
 	<div class="dashboard-pane-body-container-scroll">
@@ -53,7 +39,9 @@
 							<span class="tok-arrow">&rarr;</span>
 							<span class="tok-type">SalesOrderHeader.g.cs</span> *@
 							<span class="tok-muted">
-								<WaitRateChart Width="auto" Height="235px" />
+								<ChartAggregationToolbar Interval="_interval" Aggregation="_aggregation" OnIntervalSelected="i => _interval = i" OnAggregationSelected="a => _aggregation = a" ShowClear="false" />
+																	
+								<WaitRateChart Width="auto" Height="235px" Interval="_interval" Aggregation="_aggregation" ClearVersion="@_clearVersion" />
 							</span>
 						</div>
 					</div>
@@ -66,33 +54,34 @@
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.NodeDiagram))">Node Diagrams</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.Diagrams, NavViewType.ClrDiagram))">CLR Diagrams</a>
 						<a class="btn btn-secondary" @onclick="() => Navigate((NavType.EntityGrids, NavViewType.EntityGrids))">Db Entities</a>
-						<a class="btn btn-primary" @onclick="() => Navigate((NavType.Cube3D, NavViewType.Cube3DTables))">See Example&rarr;</a>
+						<a class="btn btn-primary" @onclick="() => Navigate((NavType.Cube3D, NavViewType.CubeTables3D))">See Example&rarr;</a>
 					</div>
 				</div>
 
 				<div class="hero-right">
 					<div class="viewport-frame">
 						<div class="viewport-hud">
-							<span class="hud-status"><span class="pulse-dot"></span> INTERACTIVE 3D STAGE</span>
-							<span class="hud-meta">CLICK NODE TO CHANGE DIAGRAM &bull; RIGHT CLICK NODE TO CHANGE CAMERA &bull; DRAG TO ORBIT &bull; SCROLL TO ZOOM</span>
+							<span class="hud-status"><span class="pulse-dot"></span> INTERACTIVE 3D TRAVERSAL</span>
+							<span class="hud-meta"></span>
 						</div>
 						<div class="viewport-canvas">
 							<CubeTables3D @ref="CubesTables" Tracker="@W.Result.DiagramResultDatabase?.Tracker"
 										  ShowTitleBar="false"
 										  TitlebarText="@W.Result.DiagramResultDatabase?.Tracker?.Root?.Table?.TablePath"
 										  OnTableClicked="@TableClicked"
-										  Height="500px"
-										  Width="100%" />
+										  Height="530px"
+										  Width="100%"/>
+										  
 						</div>
 					</div>
 				</div>
 			</section>
 
 			<section class="features-section">
-				<div class="section-header">
+				@* <div class="section-header">
 					<h2>Engine Modules</h2>
 					<span class="section-count">@_sections.Sum(s => s.Cards.Length) VIEWS</span>
-				</div>
+				</div> *@
 
 				@foreach (FeatureSection section in _sections)
 				{
@@ -159,6 +148,7 @@
 </div>
 
 @code {
+	#region Properties
 	[Parameter]
 	public EventCallback<JEO3.Schema.ITable> OnTableClicked { get; set; }
 	[Parameter]
@@ -166,8 +156,32 @@
 	[Parameter]
 	public EventCallback<(NavType, NavViewType)> OnNavigate { get; set; }
 
-	public CubeTables3D CubesTables;
+	private readonly string[] _tabs = ["Traversal", "Diagrams", "Query", "Gauge"];
+	private string _activeTab = "Traversal";
 
+	public CubeTables3D CubesTables;
+	
+	private ChartIntervalType _interval = ChartIntervalType.Raw;
+	private ChartAggregationType _aggregation = ChartAggregationType.Average;
+	private int _clearVersion;
+	#endregion
+
+	#region Initialization	
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+		}
+	}
+	public async Task DestroyGraph()
+	{
+		Trace.WriteLine("Pausing animation for 3d graph ");
+		CubesTables?.DestroyGraph();
+	}
+	#endregion
+
+	#region Events
 	private async Task Navigate((NavType, NavViewType) type)
 	{
 		if (OnNavigate.HasDelegate)
@@ -175,16 +189,25 @@
 			await OnNavigate.InvokeAsync(type);
 		}
 	}
+	private async Task TableClicked(JEO3.Schema.ITable table)
+	{
+		if (OnTableClicked.HasDelegate)
+		{
+			await OnTableClicked.InvokeAsync(table);
+		}
+	}
+	#endregion
 
+	#region Gallery	
 	private static string GetGalleryFolder(NavViewType type)
 	{
 		switch (type)
 		{
 			case NavViewType.ClrDiagram:
 				return "clr_diagram";
-			case NavViewType.Cube3DSchema:
+			case NavViewType.CubeDatabase3D:
 				return "graph";
-			case NavViewType.Cube3DTables:
+			case NavViewType.CubeTables3D:
 				return "graph";
 			case NavViewType.Documentation:
 				return "";
@@ -234,36 +257,21 @@
 			default:
 				return "";
 		}
-	}
+	}	
+	private List<string> GetImgPaths(NavViewType type, string[] names, string extension = ".webp") =>
+		names.Select(name => $"{RelativeFolderPath}{GetGalleryFolder(type)}/{name}{extension}").ToList();
+	#endregion
 
-	public async Task DestroyGraph()
-	{
-		Trace.WriteLine("Pausing animation for 3d graph ");
-		CubesTables?.DestroyGraph();
-	}
-
-	private async Task TableClicked(JEO3.Schema.ITable table)
-	{
-		if (OnTableClicked.HasDelegate)
-		{
-			await OnTableClicked.InvokeAsync(table);
-		}
-	}
-
+	#region Classes	
 	private sealed record FeatureCardItem(NavType ViewCategory, NavViewType Type, string Badge, string Title, string[] ImageNames, string Description, string ButtonText);
-
 	// Key drives the section's accent color in Landing.razor.css (.sec-diagrams, .sec-generation, .sec-monitoring, .sec-more).
 	private sealed record FeatureSection(string Key, string Title, string Blurb, FeatureCardItem[] Cards);
-
-	private readonly string[] _tabs = ["Traversal", "Diagrams", "Query", "Gauge"];
-	private string _activeTab = "Traversal";
-
 	// Every section is exactly two cards wide, so the grid never leaves an orphan.
 	private readonly FeatureSection[] _sections =
 	[
 		new("diagrams", "Diagrams", "", // "See the same schema four different ways.",
 		[
-			new(NavType.Cube3D, NavViewType.Cube3DTables, "3D", "3D Table Cube Graphs", ["1", "2", "3", "4"],
+			new(NavType.Cube3D, NavViewType.CubeTables3D, "3D", "3D Table Cube Graphs", ["1", "2", "3", "4", "5"],
 				"Fly through your foreign-key graph in 3D. Circular and self-referencing tables never trap the traversal.",
 				"Explore Traversal"),
 			new(NavType.Diagrams, NavViewType.EntityRelationDiagram, "ER", "Entity Relation Diagrams", ["1", "2"],
@@ -306,12 +314,12 @@
 			new(NavType.Cube3D, NavViewType.Globe3D, "GEO", "3D Schema Globe", ["2"],
 				"Plot geographic columns and server locations on an interactive 3D globe.",
 				"Display 3D Globe"),
-			new(NavType.Maps, NavViewType.Treemaps, "TREE", "Treemaps", ["1"],
-				"Spot your biggest tables and indexes at a glance with sized, color-coded treemaps.",
-				"See Treemaps"),
 			new(NavType.Charts, NavViewType.BarChart3D, "3D", "3D Bar Chart", ["1"],
 				"See schema complexity manifested in 3D.",
 				"View 3D Bar Chart"),
+			new(NavType.Maps, NavViewType.Treemaps, "TREE", "Treemaps", ["1"],
+				"Spot your biggest tables and indexes at a glance with sized, color-coded treemaps.",
+				"See Treemaps"),
 			new(NavType.Maps, NavViewType.Heatmap, "TREE", "Heatmaps", ["1"],
 				"Spot your biggest tables and indexes at a glance with sized, color-coded heatmaps.",
 				"Explore Heatmaps"),
@@ -320,7 +328,5 @@
 				"See Sankey and Much More!"),
 		]),
 	];
-
-	private List<string> GetImgPaths(NavViewType type, string[] names, string extension = ".webp") =>
-		names.Select(name => $"{RelativeFolderPath}{GetGalleryFolder(type)}/{name}{extension}").ToList();
+	#endregion
 }

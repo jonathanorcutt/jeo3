@@ -21,7 +21,7 @@
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Documentation ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Overview, NavViewType.Documentation); })">
 						<VSIcon Width="20" Height="20" Name="Workbooks" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Docs</span>
+						<span class="dashboard-nav-menu-sub-item">Docs</span>
 					</a>
 				</li>
 			</ul>
@@ -38,22 +38,22 @@
 				<span class="dashboard-nav-menu-item">3D Graphs</span>
 			</a>
 			<ul>
-				@* 							<li class="@(W.UI.Nav.SelectedView == NavViewType.Cube3DSchema ? "active" : string.Empty)">
-								<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Cube3DSchema); })">
-									<VSIcon Width="20" Height="20" Name="file_type_opentofu" Type="VSIconType.VSCode" />
-									<span class="dashboard-nav-menu-item">DB</span>
-								</a>
-							</li> *@
-				<li class="@(W.UI.Nav.SelectedView == NavViewType.Cube3DTables ? "active" : string.Empty)">
-					<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Cube3DTables); })">
-						<VSIcon Width="20" Height="20" Name="Production_Ready_Database" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Table</span>
+				<li class="@(W.UI.Nav.SelectedView == NavViewType.CubeDatabase3D ? "active" : string.Empty)">
+					<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.CubeDatabase3D); })">
+						<VSIcon Width="20" Height="20" Name="fluent-color--molecule-32" Type="VSIconType.FluentColor" />
+						<span class="dashboard-nav-menu-sub-item">Compare</span>
+					</a>
+				</li>
+				<li class="@(W.UI.Nav.SelectedView == NavViewType.CubeTables3D ? "active" : string.Empty)">
+					<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.CubeTables3D); })">
+						<VSIcon Width="20" Height="20" Name="fluent-color--org-32" Type="VSIconType.FluentColor" />
+						<span class="dashboard-nav-menu-sub-item">Tables</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Globe3D ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Cube3D, NavViewType.Globe3D); })">
-						<VSIcon Width="20" Height="20" Name="Entra_Global_Secure_Access" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Globe</span>
+						<VSIcon Width="20" Height="20" Name="fluent-color--globe-24" Type="VSIconType.FluentColor" />
+						<span class="dashboard-nav-menu-sub-item">Globe</span>
 					</a>
 				</li>
 			</ul>
@@ -67,19 +67,19 @@
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.EntityRelationDiagram); })">
 						<VSIcon Width="20" Height="20" Name="file_type_light_cabal" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">ER</span>
+						<span class="dashboard-nav-menu-sub-item">ER</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.NodeDiagram ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.NodeDiagram); })">
 						<VSIcon Width="20" Height="20" Name="Azure_Blockchain_Service" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Node</span>
+						<span class="dashboard-nav-menu-sub-item">Node</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.ClrDiagram ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Diagrams, NavViewType.ClrDiagram); })">
 						<VSIcon Width="20" Height="20" Name="file_type_sequelize" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">CLR</span>
+						<span class="dashboard-nav-menu-sub-item">CLR</span>
 					</a>
 				</li>
 			</ul>
@@ -93,14 +93,14 @@
 			<ul>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.GenerateCSharpCode ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.GenerateCode, NavViewType.GenerateCSharpCode); })">
-						<VSIcon Width="20" Height="20" Name="file_type_vscode" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">C#</span>
+						<VSIcon Width="20" Height="20" Name="flat-color-icons--command-line" Type="VSIconType.FlatColorIcons" />
+						<span class="dashboard-nav-menu-sub-item">C#</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.GenerateSqlCode ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.GenerateCode, NavViewType.GenerateSqlCode); })">
 						<VSIcon Width="20" Height="20" Name="Azure_SQL" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">SQL</span>
+						<span class="dashboard-nav-menu-sub-item">SQL</span>
 					</a>
 				</li>
 			</ul>
@@ -129,73 +129,73 @@
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.SchemaInternetGraph ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.SchemaInternetGraph); })">
 						<VSIcon Width="20" Height="20" Name="file_type_tfs" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">DB Web</span>
+						<span class="dashboard-nav-menu-sub-item">DB Web</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.TableInternetGraph ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.TableInternetGraph); })">
-						<VSIcon Width="20" Height="20" Name="Azure_Synapse_Analytics" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Table Web</span>
+						<VSIcon Width="20" Height="20" Name="fluent-color--share-android-32" Type="VSIconType.FluentColor" />
+						<span class="dashboard-nav-menu-sub-item">Table Web</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.BarChart3D ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.BarChart3D); })">
 						<VSIcon Width="20" Height="20" Name="Metrics" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Bar 3D</span>
+						<span class="dashboard-nav-menu-sub-item">Bar 3D</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.SimplexNoise ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.SimplexNoise); })">
 						<VSIcon Width="20" Height="20" Name="Journey_Hub" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Scatter 3D</span>
+						<span class="dashboard-nav-menu-sub-item">Scatter 3D</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.FlowSankey ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.FlowSankey); })">
 						<VSIcon Width="20" Height="20" Name="file_type_sbt" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">Sankey</span>
+						<span class="dashboard-nav-menu-sub-item">Sankey</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.HierarchyTree ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.HierarchyTree); })">
 						<VSIcon Width="20" Height="20" Name="Partner_Namespace" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Tree</span>
+						<span class="dashboard-nav-menu-sub-item">Tree</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.SchemaDepth ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.SchemaDepth); })">
 						<VSIcon Width="20" Height="20" Name="Change_Analysis" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Data-Link</span>
+						<span class="dashboard-nav-menu-sub-item">Data-Link</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.LesMiserables ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.LesMiserables); })">
 						<VSIcon Width="20" Height="20" Name="Applens" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Miserables</span>
+						<span class="dashboard-nav-menu-sub-item">Miserables</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Panoramic2D ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.Panoramic2D); })">
 						<VSIcon Width="20" Height="20" Name="App_Space" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Panoramic</span>
+						<span class="dashboard-nav-menu-sub-item">Panoramic</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Buildings3D ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.Buildings3D); })">
 						<VSIcon Width="20" Height="20" Name="Sonic_Dash" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Buildings</span>
+						<span class="dashboard-nav-menu-sub-item">Buildings</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Countour ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.Countour); })">
 						<VSIcon Width="20" Height="20" Name="file_type_light_pnpm" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">Countour</span>
+						<span class="dashboard-nav-menu-sub-item">Countour</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.RadzenCharts ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.RadzenCharts); })">
 						<VSIcon Width="20" Height="20" Name="Azure_Monitor_Dashboard" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Radzen</span>
+						<span class="dashboard-nav-menu-sub-item">Radzen</span>
 					</a>
 				</li>
 			</ul>
@@ -209,13 +209,13 @@
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Heatmap ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.Heatmap); })">
 						<VSIcon Width="20" Height="20" Name="file_type_firebase" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">Heatmap</span>
+						<span class="dashboard-nav-menu-sub-item">Heatmap</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Treemaps ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.Treemaps); })">
 						<VSIcon Width="20" Height="20" Name="file_type_elm" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">Treemaps</span>
+						<span class="dashboard-nav-menu-sub-item">Treemaps</span>
 					</a>
 				</li>
 			</ul>
@@ -230,30 +230,31 @@
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.AboutSite ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.AboutSite); })">
 						<VSIcon Width="20" Height="20" Name="file_type_liara" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">About Site</span>
+						<span class="dashboard-nav-menu-sub-item">About Site</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.JEO3Voxelized ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.JEO3Voxelized); })">
 						<VSIcon Width="20" Height="20" Name="file_type_light_devenv" Type="VSIconType.VSCode" />
-						<span class="dashboard-nav-menu-item">Voxelized</span>
+						<span class="dashboard-nav-menu-sub-item">Voxelized</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.BobAnimationTest ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.BobAnimationTest); })">
 						<ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif.gif" />
-						<span class="dashboard-nav-menu-item">Test Animation</span>
+						<span class="dashboard-nav-menu-sub-item">Test Animation</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.Pacman ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavViewType.Pacman); })">
 						@* <ImageIcon Width="20" Height="20" Category=" ImageIcon.CategoryType.pacman" FileName="pacman_ghost_gif_17.png" /> *@
 						🕹️
-						<span class="dashboard-nav-menu-item">Play</span>
+						<span class="dashboard-nav-menu-sub-item">Play</span>
 					</a>
 				</li>
 			</ul>
 		</li>
+
 		<li style="display: none">@* class="@(W.UI.Nav.SelectedCategory == NavType.Monitoring ? "active" : string.Empty)"  *@
 			<a @onclick="() => SetCurrentCategory(NavType.Monitoring)">
 				<VSIcon Width="40" Height="40" Name="Process_Explorer" Type="VSIconType.VSCodeGithub" />
@@ -263,13 +264,13 @@
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.SqlMonitor ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Monitoring, NavViewType.SqlMonitor); })">
 						<VSIcon Width="20" Height="20" Name="Service_Health" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Live SQL</span>
+						<span class="dashboard-nav-menu-sub-item">Live SQL</span>
 					</a>
 				</li>
 				<li class="@(W.UI.Nav.SelectedView == NavViewType.WMI ? "active" : string.Empty)">
 					<a @onclick="@(async () => { await SetCurrentView(NavType.Monitoring, NavViewType.WMI); })">
 						<VSIcon Width="20" Height="20" Name="Defender_Meter" Type="VSIconType.VSCodeGithub" />
-						<span class="dashboard-nav-menu-item">Live WMI</span>
+						<span class="dashboard-nav-menu-sub-item">Live WMI</span>
 					</a>
 				</li>
 			</ul>

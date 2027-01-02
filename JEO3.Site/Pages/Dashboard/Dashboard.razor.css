@@ -48,7 +48,7 @@
             gap: 0px;
             width: 100%;
             min-height: 78px;
-            padding: 0px 6px;
+            padding: 0px 3px;
             box-sizing: border-box;
             /* SmartAdmin Dark Metro Gradient */
             background: linear-gradient(to bottom, #45413e 0%, #363330 100%);
@@ -87,6 +87,7 @@
         }*/
 
 /* Navigation Labels */
+::deep .dashboard-nav-menu-sub-item,
 ::deep .dashboard-nav-menu-item {
     display: block;
     width: 100%;
@@ -95,7 +96,14 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding-top: 6px !important;
+}
+
+::deep .dashboard-nav-menu-item {
+    padding-top: 6px;
+}
+
+::deep .dashboard-nav-menu-sub-item {
+    padding-top: 3px !important;
 }
 
 ::deep .dashboard-nav-menu img {
@@ -125,9 +133,9 @@
         flex-direction: row; /* Horizontal icon + text inside dropdown */
         align-items: center;
         justify-content: flex-start;
-        gap: 8px;
+        gap: 5px;
         min-height: 36px;
-        padding: 8px 10px;
+        padding: 8px 7px;
         box-sizing: border-box;
         background-color: #ffffff;
         border-bottom: 1px solid #eeeeee;
@@ -157,7 +165,6 @@
         /*        outline: 1px solid rgba(51, 153, 255, 0.45);
         outline-offset: -1px;*/
     }
-
 /* Sidebar Container */
 ::deep #dashboard-nav-wrapper {
     display: flex;
@@ -184,7 +191,6 @@
     display: flex;
     flex-direction: column;
 }
-
 /* Horizontal row: Fixed Nav Rail on left + RadzenSplitter filling the rest */
 .dashboard-layout-flex {
     flex: 1 1 0%;
@@ -252,4 +258,14 @@
 .entity-tab-pane-wrapper {
     height: calc(100% - 10px);
     padding-right: 15px;
+}
+
+::deep .database-graph-pane {
+    flex: 1 1 auto !important;
+    min-width: 0;
+}
+
+::deep .database-graph-query-pane {
+    flex-grow: 0 !important;
+    flex-shrink: 0 !important;
 }

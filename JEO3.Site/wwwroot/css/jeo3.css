@@ -212,7 +212,7 @@
 /* Nav Bar Green Horizontal Gradient */
 .navbar-right-colorpicker {
     width: 35px;
-    height: 24px;
+    height: 23px;
     padding: 0px 0px 0px 0px;
     border: 0.1px solid rgba(0, 134, 0, 1);
     background: url("../img/theme/colorwheel.png") no-repeat !important;
@@ -326,6 +326,7 @@
 
 .titlebar-text-bold {
     font-weight: bold;
+    font-size: 11pt !important;
 }
 
 .titlebar-right-wrapper {
@@ -352,6 +353,7 @@
     background-color: var(--jeo-gradient-rz);
 }
 
+.titlebar-container-fullscreen-button,
 .toggle-fullscreen-btn {
     height: 22px;
     width: 22px;
@@ -540,7 +542,7 @@ tr.rz-data-row td[role="gridcell"]:first-child:has(.link-bold-pointer:hover) {
 
 .insane-progress {
     position: absolute;
-    height: 3px;
+    height: 5px;
     bottom: 0px;
     left: 0px;
     width: 100vw;
@@ -903,7 +905,7 @@ div.rz-header {
         flex-direction: row;
         align-items: center;
         gap: 6px;
-        padding-right: 5px;
+        padding-right: 2px;
         padding-top: 0px;
         font-size: 8.5pt !important;
     }

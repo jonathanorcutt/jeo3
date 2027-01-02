@@ -1,3 +1,4 @@
+using System.Globalization;
 using JEO3.Charts;
 using JEO3.Charts.Monitoring;
 using JEO3.Contracts;
@@ -15,7 +16,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using Radzen;
 using Radzen.Blazor;
-using System.Globalization;
 
 namespace JEO3.Site.Components.ECharts
 {
@@ -64,14 +64,18 @@ namespace JEO3.Site.Components.ECharts
         // System
         private bool _systemOverviewFullScreen = false;
         private bool _processesFullScreen = false;
-
+        // Execution Plan
+        private PlanStatementModel _plan;
+        private IQueryTracker _planTracker;
         private bool _executionPlanFullScreen = false;
-
         private const string _executionPlanPaneDefaultSize = "170px";
         private string _executionPlanPaneSize = _executionPlanPaneDefaultSize;
         private const string _executionPlanPaneMinSize = "10px";
         private bool _executionPlanCollapsed = true;
 
+        private ChartIntervalType _interval = ChartIntervalType.Raw;
+        private ChartAggregationType _aggregation = ChartAggregationType.Average;
+        private int _clearVersion;
         #endregion
 
         #region Initialization
@@ -133,6 +137,17 @@ namespace JEO3.Site.Components.ECharts
             {
                 _deadlockXml = item?.RawXml;
             }
+        }
+
+        private async Task OnIntervalSelected(ChartIntervalType type)
+        {
+            _interval = type;
+            await InvokeAsync(StateHasChanged);
+        }
+        private async Task OnAggregationSelected(ChartAggregationType type)
+        {
+            _aggregation = type;
+            await InvokeAsync(StateHasChanged);
         }
         #endregion
 
@@ -302,7 +317,7 @@ namespace JEO3.Site.Components.ECharts
                 const int upLimit = 3;
                 const int downLimit = 3;
                 int idx = 0;
-                Parallel.ForEach(W.Context.Tables, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, async (tbl) =>
+                System.Threading.Tasks.Parallel.ForEach(W.Context.Tables, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, async (tbl) =>
                 {
                     idx++;
                     int pctCompleted = (int)(((double)(idx) / (double)(W.Context.Tables.Count)) * 100);
@@ -324,7 +339,7 @@ namespace JEO3.Site.Components.ECharts
                             W.Observation.Traffic.PercentCompleted = pctCompleted + "%";
                             await InvokeAsync(StateHasChanged);
 
-                            Parallel.ForEach(tbl.Indexes, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, (index) =>
+                            System.Threading.Tasks.Parallel.ForEach(tbl.Indexes, new ParallelOptions() { MaxDegreeOfParallelism = 2 }, (index) =>
                             {
                                 string script = $"ALTER INDEX {index.Name} ON {tbl.SchemaName}.{tbl.Name} REBUILD WITH (ONLINE = ON);";
                                 W.Context.Provider.ExecuteNonQuery(script);
@@ -374,7 +389,7 @@ namespace JEO3.Site.Components.ECharts
 
             ExecutionPlanRow? plan = null;
             if (row != null && row.PlanHandle != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
-                plan = await GetPlan(row.PlanHandle, row.StatementStartOffset, row.StatementEndOffset);
+                plan = await GetPlan(row.PlanHandle, row.SqlHandle, row.StatementStartOffset, row.StatementEndOffset);
 
             SetExecutionPlanXml(plan?.FullBatchPlanXml);
         }
@@ -391,27 +406,53 @@ namespace JEO3.Site.Components.ECharts
 
             ExecutionPlanRow? plan = null;
             if (row != null && row.PlanHandleHex != null && row.StatementStartOffset != null && row.StatementEndOffset != null)
-                plan = await GetPlan(row.PlanHandleHex, row.StatementStartOffset, row.StatementEndOffset);
+                plan = await GetPlan(row.PlanHandleHex, row.SqlHandleHex, row.StatementStartOffset, row.StatementEndOffset);
 
             SetExecutionPlanXml(plan?.FullBatchPlanXml);
         }
-        private async Task<ExecutionPlanRow?> GetPlan(string handle, int? start, int? end)
+        private async Task<ExecutionPlanRow?> GetPlan(string handle, string sqlHandle, int? start, int? end)
         {
             try
             {
-                var x = await W.Context.Provider.GetInstances<ExecutionPlanRow>($@"
-				SELECT 
-					qp.query_plan AS FullBatchPlanXml,
-					TRY_CAST(tp.query_plan AS XML) AS SpecificStatementPlanXml
-				FROM (
-					SELECT
-						CONVERT(VARBINARY(64), '{handle}', 1) AS PlanHandle, 
-						CAST({start} AS INT) AS StatementStartOffset,
-						CAST({end} AS INT) AS StatementEndOffset
-				) b
-				CROSS APPLY sys.dm_exec_query_plan(b.PlanHandle) qp
-				CROSS APPLY sys.dm_exec_text_query_plan(b.PlanHandle, b.StatementStartOffset, b.StatementEndOffset) tp;
-			");
+                var x = await W.Context.Provider.GetInstances<ExecutionPlanRow>($@"SELECT
+    qp.query_plan AS FullBatchPlanXml,
+    TRY_CAST(tp.query_plan AS XML) AS SpecificStatementPlanXml,
+    SUBSTRING(
+        st.text,
+        (b.StatementStartOffset / 2) + 1,
+        (
+            (CASE WHEN b.StatementEndOffset = -1
+                  THEN DATALENGTH(st.text)
+                  ELSE b.StatementEndOffset
+             END - b.StatementStartOffset) / 2
+        ) +1
+    ) AS FullStatementText
+FROM(
+    SELECT
+        CONVERT(VARBINARY(64), '{handle}', 1) AS PlanHandle,
+        CONVERT(VARBINARY(64), '{sqlHandle}', 1) AS SqlHandle,
+        CAST({ start}
+                AS INT) AS StatementStartOffset,
+        CAST({ end}
+                AS INT) AS StatementEndOffset
+) b
+OUTER APPLY sys.dm_exec_query_plan(b.PlanHandle) qp
+OUTER APPLY sys.dm_exec_text_query_plan(b.PlanHandle, b.StatementStartOffset, b.StatementEndOffset) tp
+OUTER APPLY sys.dm_exec_sql_text(b.SqlHandle) st;");
+
+                //var x = await W.Context.Provider.GetInstances<ExecutionPlanRow>($@"
+                //	SELECT 
+                //		qp.query_plan AS FullBatchPlanXml,
+                //		TRY_CAST(tp.query_plan AS XML) AS SpecificStatementPlanXml
+                //	FROM (
+                //		SELECT
+                //			CONVERT(VARBINARY(64), '{handle}', 1) AS PlanHandle, 
+                //			CAST({start} AS INT) AS StatementStartOffset,
+                //			CAST({end} AS INT) AS StatementEndOffset
+                //	) b
+                //	CROSS APPLY sys.dm_exec_query_plan(b.PlanHandle) qp
+                //	CROSS APPLY sys.dm_exec_text_query_plan(b.PlanHandle, b.StatementStartOffset, b.StatementEndOffset) tp;
+                //");
 
                 return x?.FirstOrDefault();
             }
@@ -434,6 +475,13 @@ namespace JEO3.Site.Components.ECharts
                 _executionPlanPaneSize = _executionPlanPaneDefaultSize;
                 _executionPlanCollapsed = false;
             }
+
+            try 
+            { 
+                _plan = PlanParser.Parse(_selectedPlanXml);
+                _planTracker = _plan.Convert(W.Context.Tables);
+            }
+            catch (Exception ex) { }
 
             _ = InvokeAsync(StateHasChanged);
         }

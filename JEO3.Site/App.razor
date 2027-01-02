@@ -5,9 +5,10 @@
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="description" content="SQL Visualization, Live Monitoring, Interactive 3D Database Graphs and more!">
 	<base href="/" />																				<!-- ✅  Base Href				-->
 	<ResourcePreloader />
-	<link rel="icon" type="image/png" href="img/pacman/pacman_ghost_gif.gif" />						<!-- ✅  Favicon				-->
+	<link rel="icon" type="image/webp" href="img/icons/jeo-6.webp" />								<!-- ✅  Favicon				-->
 	<link href="_content/Z.Blazor.Diagrams/style.min.css" rel="stylesheet" />						<!-- ✅  Z.Blazor.Diagrams		-->
 	<script src="_content/PanoramicData.ECharts/js/panoramicdata-echarts-bundle-min.js"></script>	<!-- ✅  PanoramicData ECharts	-->
 	<script src="@Assets["js/echarts/lib/echarts-gl.min.js"]"></script>								<!-- ✅  ECharts GL				-->
@@ -28,7 +29,7 @@
 	<HeadOutlet @rendermode="Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveServer" />	<!-- ✅  Head Render Mode		-->
 </head>
 <body>
-	@* <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />						<!-- ✅  Route Render Mode		--> *@
+	@* <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />					<!-- ✅  Route Render Mode		--> *@
 	<Routes @rendermode="new InteractiveServerRenderMode()" />										<!-- ✅  Route Render Mode		-->
 	<ReconnectModal />																				<!-- ✅  Reconnect Modal		-->
 	<script src="_framework/blazor.web.js"></script>												<!-- ✅  Blazor MUST load 1st	-->
@@ -38,7 +39,7 @@
 	<script src="_content/BlazorMonaco/lib/monaco-editor/min/vs/editor/editor.main.js"></script>
 	<script src="_content/Z.Blazor.Diagrams/script.js"></script>									<!-- ✅  Z.Blazor.Diagrams		-->
 
-	<script src="@Assets["js/site/jeo3.js"]"></script>													<!-- ✅  General Site JS		-->
+	<script src="@Assets["js/site/jeo3.js"]"></script>												<!-- ✅  General Site JS		-->
 	<script src="@Assets["js/bob/BobAminator.js"]"></script>										<!-- ✅  Animations				-->
 	<script src="@Assets["js/bob/bob.js"]"></script>
 	@* <script src="@Assets["js/site/video-player.js"]"></script>*@									<!-- ✅  Embed Video-Slideshow  -->

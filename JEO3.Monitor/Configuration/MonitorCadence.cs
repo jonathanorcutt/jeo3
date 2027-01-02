@@ -4,7 +4,7 @@ namespace JEO3.Monitor
     internal static class MonitorCadence
     {
         // Main poll loop
-        public const int ExpensiveEveryNCycles = 5;
+        public const int ExpensiveEveryNCycles = 3;
         public const int PermissionErrorBackoffSeconds = 30;
         public const int InitialWindowMinutes = 15;
         public const int MaxSnapshotSamples = 10000;

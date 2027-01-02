@@ -109,6 +109,10 @@
     z-index: 999999 !important;
 }
 
+.rz-sidebar {
+    border: none !important;
+}
+
 .rz-sidebar-toggle{
     margin-right: 0px;
     padding: 0px 0px 0px 0px;
@@ -247,6 +251,7 @@
 }
 
 .rz-splitter > .rz-splitter-bar {
+    /*background-color: rgba(0, 0, 0, 0);*/
     background: var(--jeo-gradient-darkgray);
 }
 

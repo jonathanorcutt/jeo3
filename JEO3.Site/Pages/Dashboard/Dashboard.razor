@@ -25,7 +25,8 @@
 
 <div class="dashboard dashboard-full-absolute">
 	<div class="dashboard-layout dashboard-layout-flex">
-		<aside id="dashboard-nav-wrapper">
+		<DashboardNavToggle OnNavToggle="OnNavigationToggled" />
+		<aside id="dashboard-nav-wrapper" style="display: @(W.UI.Appearance.IsNavigationExpanded ? "block" : "none")">
 			<DashboardNav @ref="_nav" OnNavigation="@OnNavigation" />
 		</aside>
 
@@ -51,7 +52,7 @@
 					@if (W.UI.Nav.SelectedView == NavViewType.Landing)
 					{
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Landing ? "flex" : "none")">
-							<Landing @ref="_landing" OnTableClicked="@SelectedTableChanged" OnNavigate="@LandingNavigate" />
+							<Landing OnTableClicked="@SelectedTableChanged" OnNavigate="@LandingNavigate" />
 						</div>
 					}
 
@@ -64,18 +65,43 @@
 					}
 
 					@* Cube Graph 3D *@
-					@if (W.UI.Nav.SelectedView == NavViewType.Cube3DSchema)
+					@if (W.UI.Nav.SelectedView == NavViewType.CubeDatabase3D)
 					{
-						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Cube3DSchema ? "flex" : "none")">
-							<CubeSchema3D @ref="_cubesSchema" Tables="@W.Context.Tables" Root="@W.Result.Databars?.Results?.OrderByDescending(v => v.Tracker.Nodes.Count).FirstOrDefault()?.Tracker?.Root?.Table" Height="100%" Width="100%" />
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.CubeDatabase3D ? "flex" : "none")">
+							<RadzenSplitter Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
+								<RadzenSplitterPane>
+									<RadzenSplitter class="splitter-full-hw" Collapse="@OnGraphSplitterCollapse" Expand="@OnGraphSplitterExpand" Resize="@OnGraphSplitterResize">
+										<RadzenSplitterPane Style="min-width:0; overflow:hidden;" class="database-graph-pane">
+											<CubeDatabase3D @ref="_cubesDatabase" Tables="@W.Context.Tables" TrackerA="@_resultA?.Tracker" TrackerB="@_resultB?.Tracker"
+															OnTableAClicked="GraphTableChanged" OnTableBClicked="GraphTableChanged" Height="100%" Width="100%" />
+										</RadzenSplitterPane>
+										<RadzenSplitterPane Size="@_graphDatabasePaneSize"
+															Min="10px"
+															Max="100%"
+															Resizable="true"
+															Collapsible="true"
+															Collapsed="@_graphDatabaseCollapsed"
+															class="database-graph-query-pane">
+											<RadzenSplitter Orientation="Orientation.Vertical" class="splitter-full-hw">
+												<RadzenSplitterPane Size="50%" Min="100px" Collapsible="true">
+													<GenericEditor @ref="_databaseGraphTableAEditor" DefaultText="@(_resultA?.GeneratedQuery ?? string.Empty)" Title="@(_resultA?.Tracker?.Root?.Table?.Name)" Height="100%" DefaultLanguage="MonacoLanguageType.SQL" DefaultTextAscii="false"></GenericEditor>
+												</RadzenSplitterPane>
+												<RadzenSplitterPane Size="50%" Min="100px" Collapsible="true">
+													<GenericEditor @ref="_databaseGraphTableBEditor" DefaultText="@(_resultB?.GeneratedQuery ?? string.Empty)" Title="@(_resultB?.Tracker?.Root?.Table?.Name)" Height="100%" DefaultLanguage="MonacoLanguageType.SQL" DefaultTextAscii="false"></GenericEditor>
+												</RadzenSplitterPane>
+											</RadzenSplitter>
+										</RadzenSplitterPane>
+									</RadzenSplitter>
+								</RadzenSplitterPane>
+							</RadzenSplitter>
 						</div>
 					}
 
 					@* Cube Graph 3D *@
-					@if (W.UI.Nav.SelectedView == NavViewType.Cube3DTables)
+					@if (W.UI.Nav.SelectedView == NavViewType.CubeTables3D)
 					{
-						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.Cube3DTables ? "flex" : "none")">
-							<CubeTables3D @ref="_cubesTables" Tracker="@W.Result?.DiagramResultDatabase?.Tracker" OnTableClicked="SelectedTableChanged" Height="100%" Width="100%" />
+						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.CubeTables3D ? "flex" : "none")">
+							<CubeTables3D Tracker="@W.Result?.DiagramResultDatabase?.Tracker" OnTableClicked="SelectedTableChanged" Height="100%" Width="100%" />
 						</div>
 					}
 
@@ -101,9 +127,9 @@
 						<div class="dashboard-view-host" style="display:@(W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram ? "flex" : "none")">
 							<DashboardTopBar />
 
-							<RadzenSplitter @ref="@outerSplitter" Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
+							<RadzenSplitter Orientation="Orientation.Vertical" class="splitter-full-hw-minheight">
 								<RadzenSplitterPane Size="100%">
-									<RadzenSplitter @ref="@innerSplitter" class="splitter-full-hw">
+									<RadzenSplitter class="splitter-full-hw">
 										<RadzenSplitterPane Size="55%">
 											<div class="diagram-pane-wrapper">
 												<DiagramViewerDatabase @ref="diagramViewer" OnDiagramSettingChanged="GenerationSettingChanged" />

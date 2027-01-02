@@ -1,0 +1,486 @@
+@using System.Diagnostics
+@using JEO3.Generation.Models
+@using JEO3.Schema
+@using JEO3.Site.Components.Icons
+@using JEO3.Site.Dashboard
+
+@namespace JEO3.Site.Components.Charting
+@inject IJSRuntime JSRuntime
+@inject WSWorkspace W
+@implements IAsyncDisposable
+
+<div class="dashboard-pane-container" @ref="graphPaneDiv">
+	@if (ShowTitleBar)
+	{
+		<div class="dashboard-pane-titlebar-container">
+			<div class="dashboard-pane-titlebar">
+				<div class="titlebar-left-wrapper">
+					<span class="titlebar-text-bold">@_title</span>
+				</div>
+				<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
+					<button type="button" class="dashboard-pane-titlebar-right-expand-button toggle-fullscreen-btn"
+							@onclick="@(async () => await TogglePaneExpansionFullScreen(graphPaneDiv))">
+						@if (W.UI.Appearance.IsPaneFullScreenResults)
+						{
+							<IconMinimize />
+						}
+						else
+						{
+							<IconMaximize />
+						}
+					</button>
+				</div>
+			</div>
+		</div>
+	}
+	<div class="schema-query-color-controls">
+		
+		<span class="compare-toolstrip-label">COMPARE</span>
+		<button class="@ToggleClassCompare(_selectA)" title="Cube clicks set Table A" @onclick="@ToggleTableA">A</button>
+		<button class="@ToggleClassCompare(_selectB)" title="Cube clicks set Table B (Shift+click when A is also on)" @onclick="@ToggleTableB">B</button>
+		@if (ActiveB != null && ShowClearBButton)
+		{
+			<button class="control-toggle" @onclick="ClearBAsync">Clear B</button>
+		}
+		<span class="control-divider"></span>
+
+		<span>Color</span>
+
+		<button class="@ColorModeClass("schema")"
+				@onclick='() => SetColorModeAsync("schema")'>
+			Schema
+		</button>
+
+		<button class="@ColorModeClass("depth")"
+				@onclick='() => SetColorModeAsync("depth")'>
+			Depth
+		</button>
+
+		<button class="@ColorModeClass("direction")"
+				@onclick='() => SetColorModeAsync("direction")'>
+			Direction
+		</button>
+
+		<span class="control-divider"></span>
+		<span>Spline</span>
+		<button class="@ToggleClass(_splineEnabled)"
+				@onclick="ToggleSplineAsync">
+			@(_splineEnabled ? "On" : "Off")
+		</button>
+
+		<span>Rounded</span>
+		<button class="@ToggleClass(_roundedEnabled)"
+				@onclick="ToggleRoundedAsync">
+			@(_roundedEnabled ? "On" : "Off")
+		</button>
+
+		<input type="range"
+			   min="0"
+			   max="1"
+			   step="0.05"
+			   @bind="_roundness"
+			   @bind:event="oninput"
+			   @bind:after="SetRoundnessAsync"
+			   disabled="@(!_roundedEnabled)" />
+
+		<span class="control-divider"></span>
+		<span>Light</span>
+		<button class="@ToggleClass(_lighting == "studio")" @onclick="ToggleLightingAsync">@(_lighting == "studio" ? "Studio" : "Basic")</button>
+					
+		<span class="control-divider"></span>
+		<span>Repulsion</span>
+		<input type="range" min="0.05" max="0.2" step="0.0125" @bind="_repulsion" @bind:event="oninput" @bind:after="SetRepulsionAsync" />
+
+		<span class="control-divider"></span>
+		<span>Faces</span>
+		<button class="@ToggleClass(_facesEnabled)" @onclick="ToggleFacesAsync">@(_facesEnabled ? "On" : "Off")</button>
+			
+		@if (ShowResetButton)
+		{
+			<span class="control-divider"></span>
+			<button class="control-toggle" @onclick="ResetAsync">Reset</button>
+		}
+	</div>
+	<div class="dashboard-pane-body-container-scroll">
+		<div class="schema-query-container">
+			
+			<div class="graph-annotations">
+				@* 		<div class="compare-label">
+			@_title
+		</div> *@
+				<div class="compare-legend">
+					<div class="legend-item">
+						<span class="legend-swatch swatch-shared"></span>
+						<span class="legend-text">Shared topology</span>
+					</div>
+					<div class="legend-item">
+						<span class="legend-swatch swatch-a-only"></span>
+						<span class="legend-text">Table A-only links</span>
+					</div>
+					<div class="legend-item">
+						<span class="legend-swatch swatch-b-only"></span>
+						<span class="legend-text">Table B-only links</span>
+					</div>
+					<div class="legend-item" style="margin-top:5px">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--cursor.svg" /></span>
+						<span class="legend-text">Node L-click change A/B</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--cursor.svg" /></span>
+						<span class="legend-text">Node R-click focus camera</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--cursor.svg" /></span>
+						<span class="legend-text">R-click + drag move graph</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--search.svg" /></span>
+						<span class="legend-text">Scroll to zoom</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--collect.svg" /></span>
+						<span class="legend-text">Drag empty space to pan</span>
+					</div>
+				</div>
+			</div>
+
+			@if (_rendered)
+			{
+				<div id="@_containerId" class="schema-query-cube-tree-3d2" style="width: @(Width); height: @(Height); position:absolute; background-color:#0b0f14;">
+				</div>
+			}
+			else
+			{
+				<LoadingSplash></LoadingSplash>
+			}
+		</div>
+	</div>
+</div>
+
+@code {
+	#region Properties
+
+	[Parameter] public string Width { get; set; } = "100%";
+	[Parameter] public string Height { get; set; } = "100%";
+	[Parameter] public IReadOnlyList<ITable> Tables { get; set; }
+	[Parameter] public IQueryTracker? TrackerA { get; set; }
+	[Parameter] public IQueryTracker? TrackerB { get; set; }
+	[Parameter] public bool ShowTitleBar { get; set; } = true;
+	[Parameter] public bool ShowResetButton { get; set; } = true;
+	[Parameter] public bool ShowClearBButton { get; set; } = true;
+	[Parameter] public string TitlebarText { get; set; } = string.Empty;
+
+	// Fires when a cube is clicked so the page can re-root the diagram on that table.
+	[Parameter] public EventCallback<ITable> OnTableAClicked { get; set; }
+	[Parameter] public EventCallback<ITable> OnTableBClicked { get; set; }
+
+	public enum TableSelectType { A, B, None }
+	public TableSelectType SelectType => _selectA ? TableSelectType.A : _selectB ? TableSelectType.B : TableSelectType.None;
+
+	// Options
+	private bool _splineEnabled = false;
+	private bool _roundedEnabled = true;
+	private string _lighting = "studio";
+	private double _roundness = 0.2;
+	private double _repulsion = 0.075;
+	private bool _facesEnabled = true;
+	private bool _selectA = true;
+	private bool _selectB = false;
+	private IQueryTracker? _lastTrackerB;
+	private IQueryTracker? _clearedB;
+	private IQueryTracker? ActiveB => ReferenceEquals(TrackerB, _clearedB) ? null : TrackerB;
+
+	private ElementReference graphPaneDiv;
+	private readonly string _containerId = $"chart-query-cube-database-3d-{Guid.NewGuid():N}";
+	private IJSObjectReference? _module;
+	private DotNetObjectReference<CubeDatabase3D>? _self;
+	private IQueryTracker? _lastTracker;
+	private bool _isDisposed;
+	private bool _rendered;
+	private string _colorMode = "depth";
+	private string _title => (TrackerA?.Root?.Table?.Name ?? "No Tables Selected") + (TrackerB != null ? " vs " + TrackerB?.Root?.Table?.Name : string.Empty);
+
+	#endregion
+
+	#region Initialization
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_isDisposed || TrackerA == null || (_module != null && ReferenceEquals(TrackerA, _lastTracker))) return;
+
+		try
+		{
+			_self ??= DotNetObjectReference.Create(this);
+			_module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/three/jeo-three-database.js");
+
+			await BuildCubeTreeAsync();
+		}
+		catch (Exception ex) { Console.Error.WriteLine($"CubeTables3D render failed: {ex}"); }
+	}
+	// A new tracker (different selected table) rebuilds the diagram.
+	protected override async Task OnParametersSetAsync()
+	{
+		if (_module == null) return;
+		if (!ReferenceEquals(TrackerA, _lastTracker)) await BuildCubeTreeAsync();
+		else if (!ReferenceEquals(ActiveB, _lastTrackerB)) await ApplyCompareAsync();
+	}
+	public async ValueTask DisposeAsync()
+	{
+		_isDisposed = true;
+
+		if (_module != null)
+		{
+			try { await _module.InvokeVoidAsync("disposeQueryCubeTree", _containerId); }
+			catch { /* JS runtime can already be gone during circuit shutdown. */ }
+
+			try { await _module.DisposeAsync(); }
+			catch { /* Ignore module disposal during shutdown. */ }
+
+			_module = null;
+		}
+
+		_self?.Dispose();
+		_self = null;
+	}
+	public async Task DestroyGraph()
+	{
+		Trace.WriteLine($"Destroying 3d graph {_containerId}");
+		if (_module != null)
+		{
+			try { await _module.InvokeVoidAsync("disposeQueryCubeTree", _containerId); }
+			catch { /* JS runtime can already be gone during circuit shutdown. */ }
+		}
+	}
+	#endregion
+
+	#region Build Graph
+	public async Task BuildCubeTreeAsync()
+	{
+		if (_isDisposed || _module == null || TrackerA == null) return;
+
+		_lastTracker = TrackerA;
+
+		var tableCount = W.Context.Tables.Count;
+		var rows = W.Result.Databars.Results.Select(r => new
+		{
+			Result = r,
+			Tracked = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet(),
+			Executed = r.Tracker.Nodes.Select(x => x.TableObjectId).ToHashSet()
+		}).ToList();
+		var popularity = rows.SelectMany(x => x.Tracked).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+		var bySchema = rows.ToLookup(x => x.Result.Tracker.Root.Table.SchemaName);
+		var stats = W.Context.Tables.Join(rows, t => t.ObjectId, x => x.Result.Tracker.Root.TableObjectId, (t, x) =>
+		{
+			var r = x.Result;
+			var rSchema = bySchema[t.SchemaName].ToList();
+			var oSchema = rSchema.Count(s => s.Executed.Contains((int)t.ObjectId));
+			return new
+			{
+				ObjectId = t.ObjectId,
+				SchemaName = t.SchemaName,
+				Name = t.Name,
+				MaxDepth = r.Metrics.MaxTraversalDepth,
+				AvgDepth = Math.Round(r.Metrics.AverageTraversalDepth, 2),
+				JoinCount = r.Metrics.JoinCount,
+				Popularity = popularity[(int)t.ObjectId],
+				Schemas = r.Tracker.Nodes.Select(v => v.Table.SchemaName).Distinct().Count(),
+				SchemaPopularity = oSchema,
+				SchemaCoverage = Math.Round((double)oSchema / rSchema.Count * 100, 1),
+				// Score = Math.Round(r.Metrics.Score.ConfidenceScore, 2),
+				// PkDataTypes = r.Tracker.Nodes.SelectMany(v => v.Table.Columns.Where(c => c.IsPrimaryKey)).Select(c => c.DataType).Distinct().Count(),
+				// JoinPct = Math.Round((double)(r.Metrics.JoinCount + 1) / tableCount * 100, 1),
+				// SchemaTables = rSchema.Count,
+			};
+		}).OrderByDescending(v => v.JoinCount).ToList();
+
+		// Include the root explicitly. Nodes may or may not include it. One node per table, shallowest wins.
+		var inA = TrackerA.Nodes.Prepend(TrackerA.Root).Where(n => n?.Table != null).GroupBy(n => n.TableObjectId).ToDictionary(g => g.Key, g => g.OrderBy(v => v.Depth).First());
+		var tables = W.Context.Tables.ToDictionary(t => t.ObjectId);
+
+		// Resolve parents by the parent's TABLE, not the parent's instance. Unresolvable parents fall back to the root.
+		var parentOf = inA.Values.ToDictionary(n => n.Id, n => n.Id == TrackerA.Root.Id ? (Guid?)null : n.Parent != null && inA.TryGetValue(n.Parent.TableObjectId, out var p) && p.Id != n.Id ? p.Id : TrackerA.Root.Id);
+
+		int DepthOf(Guid id) { var d = 0; for (var p = parentOf[id]; p != null && d < 64; p = parentOf[p.Value]) d++; return d; }
+
+		var payload = stats.Select(stat =>
+		{
+			var table = tables[stat.ObjectId];
+			inA.TryGetValue(stat.ObjectId ?? 0, out var node);
+			return new
+			{
+				id = node?.Id.ToString("N") ?? $"t{stat.ObjectId}",
+				parentId = node == null ? null : parentOf[node.Id]?.ToString("N"),
+				outside = node == null,
+				schemaName = table.SchemaName,
+				tableName = table.Name,
+				depth = node == null ? 0 : DepthOf(node.Id),
+				direction = node?.Direction.ToString() ?? "",
+				requiresLeftJoin = node?.RequiresLeftJoin ?? false,
+				isRoot = node?.Id == TrackerA.Root.Id,
+				selfFks = table.ForeignKeys.Where(fk => fk.ParentObjectId == table.ObjectId && fk.ReferencedObjectId == table.ObjectId).Select(fk => fk.KeyName).ToList(),
+				columns = table.Columns.Select(v => new { n = v.Name, t = v.DataType, pk = v.IsPrimaryKey, fk = v.IsForeignKey }).ToList(),
+				columnCount = table.Columns.Count,
+				indexes = table.Indexes.Count,
+				fks = table.ForeignKeys.Count,
+				refFks = table.ReferencedByForeignKeys.Count,
+				alias = node?.Alias ?? "",
+				maxDepth = stat.MaxDepth,                  // Maximum traversal depth
+				avgDepth = stat.AvgDepth,                  // Average traversal depth
+				popularity = stat.Popularity,              // # Tables out of all db tables referencing this table in their query generation
+				schemaPopularity = stat.SchemaPopularity,  // # Tables within own schema referencing this table in their query generation
+				schemaCoverage = stat.SchemaCoverage,      // % of tables within own schema referencing this table in their query generation
+				joinCount = stat.JoinCount                 // Linear Unique Table Traversal Count from Query Generation
+			};
+		}).ToList();
+
+		try
+		{
+			_rendered = true;
+			StateHasChanged();
+			await _module.InvokeVoidAsync("renderQueryCubeTree", _containerId, payload, _self, _colorMode, BuildOptions());
+			await ApplyCompareAsync();
+		}
+		catch (JSException ex) { Console.Error.WriteLine($"CubeTables3D JS error: {ex.Message}"); }
+		catch (Exception ex) { Console.Error.WriteLine($"CubeTables3D render failed: {ex}"); }
+	}
+	// Table B is drawn as an overlay, so changing it never moves the cubes or the camera.
+	private async Task ApplyCompareAsync()
+	{
+		if (_isDisposed || _module == null) return;
+
+		var b = _lastTrackerB = ActiveB;
+		object? compare = null;
+
+		if (b?.Root?.Table != null)
+		{
+			static string Key(ITable t) => $"{t.SchemaName}.{t.Name}".ToLowerInvariant();
+			var links = b.Nodes.Where(n => n?.Table != null && n.Id != b.Root.Id).Select(n => new[] { Key(n.Parent?.Table ?? b.Root.Table), Key(n.Table) }).Where(l => l[0] != l[1]).ToList();
+			compare = new { root = Key(b.Root.Table), links };
+		}
+
+		await _module.InvokeVoidAsync("setCubeGraphCompare", _containerId, compare);
+	}
+	private object BuildOptions() => new { spline = _splineEnabled, rounded = _roundedEnabled, roundness = _roundness, lighting = _lighting, repulsion = _repulsion, faces = _facesEnabled };
+	#endregion
+
+	#region Events
+	[JSInvokable]
+	public async Task CubeClicked(string schemaName, string tableName, bool shiftKey)
+	{
+		var table = W.Context.Tables.FirstOrDefault(t => t.SchemaName == schemaName && t.Name == tableName);
+		if (table == null) return;
+
+		// One side on: a click sets it. Both on: click sets A, Shift+click sets B.
+		if (_selectB && (shiftKey || !_selectA)) { _clearedB = null; await OnTableBClicked.InvokeAsync(table); }
+		else if (_selectA && TrackerA?.Root.Table.ObjectId != table.ObjectId) await OnTableAClicked.InvokeAsync(table);
+	}
+	private async Task ClearBAsync()
+	{
+		_clearedB = TrackerB;
+		_selectB = false;
+		await ApplyCompareAsync();
+	}
+	private async Task ToggleLightingAsync()
+	{
+		_lighting = _lighting == "studio" ? "basic" : "studio";
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync("setCubeGraphLighting", _containerId, _lighting);
+		}
+	}
+	private async Task SetRepulsionAsync()
+	{
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync("setCubeGraphRepulsion", _containerId, _repulsion);
+		}
+	}
+	private async Task ToggleFacesAsync()
+	{
+		_facesEnabled = !_facesEnabled;
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync("setCubeGraphFaces", _containerId, _facesEnabled);
+		}
+	}
+	private async Task ToggleTableA()
+	{
+		_selectA = !_selectA;
+		_selectB = !_selectA;
+	}
+	private async Task ToggleTableB()
+	{
+		_selectB = !_selectB;
+		_selectA = !_selectB;
+	}
+	private async Task ResetAsync()
+	{
+		_roundness = 0.2;
+		_repulsion = 0.1;
+		_clearedB = TrackerB;
+		_selectB = false;
+		await ApplyCompareAsync();
+		await _module.InvokeVoidAsync("resetCubeGraphLayout", _containerId);
+	}
+	#endregion
+
+	#region Options
+	private string ColorModeClass(string mode) => _colorMode == mode ? "active" : string.Empty;
+	private string ToggleClass(bool enabled) => enabled ? "control-toggle active" : "control-toggle";
+	private string ToggleClassCompare(bool enabled) => enabled ? "control-toggle-compare active" : "control-toggle-compare";
+	private async Task SetColorModeAsync(string mode)
+	{
+		if (_colorMode == mode) return;
+
+		_colorMode = mode;
+
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync(
+				"setQueryCubeTreeColorMode",
+				_containerId,
+				_colorMode);
+		}
+	}
+	private async Task ToggleSplineAsync()
+	{
+		_splineEnabled = !_splineEnabled;
+
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync("setCubeGraphSpline", _containerId, _splineEnabled);
+		}
+	}
+	private async Task ToggleRoundedAsync()
+	{
+		_roundedEnabled = !_roundedEnabled;
+
+		if (_module != null)
+		{
+			await _module.InvokeVoidAsync("setCubeGraphRounded", _containerId, _roundedEnabled);
+		}
+	}
+	private async Task SetRoundnessAsync()
+	{
+		await _module.InvokeVoidAsync("setCubeGraphRoundness", _containerId, _roundness);
+	}
+	#endregion
+
+	#region Toggle Fullscreen
+	private async Task TogglePaneExpansionFullScreen(ElementReference element)
+	{
+		W.UI.Appearance.IsPaneFullScreenResults = !W.UI.Appearance.IsPaneFullScreenResults;
+		var isFullscreen = await JSRuntime.InvokeAsync<bool>("eval", "document.fullscreenElement != null");
+
+		if (isFullscreen)
+		{
+			await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, false);
+		}
+		else
+		{
+			await JSRuntime.InvokeVoidAsync("toggleElementFullscreen", element, true);
+		}
+
+		await InvokeAsync(StateHasChanged);
+	}
+	#endregion
+}

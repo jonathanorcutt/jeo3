@@ -17,6 +17,7 @@ namespace JEO3.Site.Dashboard
         [Inject] private ContextMenuService ContextMenuService { get; set; } = default!;
         [Parameter] public EventCallback<GenerationMethod> OnArchiveGeneratorSelected { get; set; }
         [Parameter] public EventCallback<(JEO3.Schema.DatabaseObjectType, string)> OnTreeObjectSelectedToEditor { get; set; }
+        [Parameter] public string Style { get; set; }
 
         // Elements
         public RadzenDataGrid<ITable> gridTables = new();

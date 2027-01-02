@@ -7,7 +7,8 @@ const graphs = new Map();
 
 const isUp = d => /^(up|parent)/i.test(String(d));
 
-const sizeOf = n => n.isRoot ? 16 : Math.max(5, 10 - n.depth * 0.5);
+// const sizeOf = n => n.isRoot ? 16 : n.outside ? 7 : Math.max(5, 10 - n.depth * 0.5);
+const sizeOf = n => n.isRoot ? 11 : Math.max(3.5, 7 - n.depth * 0.35);
 
 const validModes = ['schema', 'depth', 'direction'];
 
@@ -17,63 +18,61 @@ const FACE_DISTANCE = 300;
 const FACE_BUILDS_PER_UPDATE = 6;
 
 const depthColors = [
-    // Pass 1: Red -> Pink -> Blue -> Teal -> Green -> Yellow -> Orange
-    '#ff2b32', // Depth 0: Red
-    '#ff1ca0', // Depth 1: Warm Pink
-    '#8400ff', // Depth 2: Purple
-    '#0f6bff', // Depth 3: Blue
-    '#02b30b', // Depth 4: Green
-    '#d2d911', // Depth 5: Yellow
-    '#ffa01c', // Depth 6: Orange
+    // Pass 1: Red -> Cobalt -> Purple -> Blue -> Green -> Gold -> Orange
+    '#ff2b32', // Depth 0: Deep Red
+    '#5f00b8', // Depth 1: Deep Cornflower
+    '#c94008', // Depth 2: Deep Purple
+    '#008207', // Depth 11: Rust Orange
+    '#1456a6', // Depth 6: Deep Amber
 
-    // Pass 2: Violet -> Teal -> Lime -> Orange -> Red -> Dark Gray
-    '#c917ff', // Depth 7: Violet
-    '#457dff', // Depth 8: Cornflower
-    '#00ff66', // Depth 9: Lime
-    '#d9ff00', // Depth 10: Electric Yellow
-    '#ff7033', // Depth 11: Red Orange
-    '#850000', // Depth 12: Crimson Red
-    '#6b6b6b', // Depth 13: Muted Plum-Gray
-    '#ebebeb', // Depth 14: Silver
+    // Pass 2: Violet -> Indigo -> Emerald -> Chartreuse -> Rust -> Crimson -> Slate
+    '#7c00a8', // Depth 2: Deep Violet
+    '#004bc2', // Depth 3: Royal Blue
+    '#8ba300', // Depth 10: Dark Chartreuse
+    '#9ba009', // Depth 5: Olive Gold
+    '#660000', // Depth 12: Dark Crimson
+    '#4d4d4d', // Depth 13: Charcoal Gray
+    '#8c969e', // Depth 14: Cool Slate (darkened Silver)
 
-    '#c779c4', // Orchid Pink
-    '#52a8e0', // Sky Blue
-    '#34b9b0', // Bright Teal
-    '#67c466', // Leaf Green
-    '#a3c452', // Yellow-Green
-    '#de7a48', // Burnt Orange
-    '#6c78c9', // Indigo Violet
-    '#4394b8', // Deep Cerulean
-    '#8ebf54', // Lime Green
-    '#9e474b', // Deep Maroon
+    // Pass 3: Muted Jewel & Earth Tones
+    '#4c3c99', // Deep Slate Violet (replaces Orchid Pink)
+    '#1e7fbf', // Ocean Blue
+    '#238881', // Deep Teal
+    '#3a9d39', // Leaf Green
+    '#7a9830', // Moss Green
+    '#b7501d', // Burnt Sienna
+    '#3947a5', // Indigo
+    '#2e6b87', // Deep Cerulean
+    '#679234', // Olive Green
+    '#733235', // Deep Maroon
 ];
 
-/* Darker, more saturated so cubes keep contrast against the dark background. */
+/* Darker, saturated tones with pinks removed for strong contrast on dark backgrounds. */
 const schemaColors = [
-    '#1f6fd1', // Blue
-    '#14975a', // Emerald
-    '#8a3fc2', // Purple
-    '#c97a12', // Amber
-    '#c93a42', // Red
-    '#0f8f8a', // Teal
-    '#4f5fd1', // Indigo
-    '#a08410', // Ochre
-    '#2f7f7a', // Sage Teal
-    '#b83f8f', // Magenta
-    '#5f9a1f', // Olive Lime
-    '#cf5a1e', // Tangerine
-    '#1e86c8', // Sky
-    '#1f9f6f', // Mint
-    '#6d45d6', // Violet
-    '#c9a40f', // Marigold
-    '#c93d68', // Rose
-    '#1799ad', // Cyan
-    '#3f63d6', // Cornflower
-    '#8a9412', // Moss
-    '#2a9a4a', // Green
-    '#a8326c', // Berry
-    '#7a9a1f', // Pistachio
-    '#c4472a'  // Terracotta
+    '#1556a6', // Blue
+    '#0d7846', // Emerald
+    '#6c2e9b', // Purple
+    '#a0600a', // Amber
+    '#a1292f', // Red
+    '#09726e', // Teal
+    '#2b3cb5', // Indigo
+    '#80690a', // Ochre
+    '#236561', // Sage Teal
+    '#51349c', // Deep Plum (replaces Magenta)
+    '#4a7b16', // Olive Lime
+    '#a54514', // Tangerine
+    '#14699f', // Sky
+    '#167f57', // Mint
+    '#4d24b8', // Violet
+    '#a08208', // Marigold
+    '#9e3424', // Rust Crimson (replaces Rose)
+    '#0f798a', // Cyan
+    '#2346b6', // Cornflower
+    '#6e760c', // Moss
+    '#1f7a39', // Green
+    '#61297a', // Aubergine (replaces Berry)
+    '#607b16', // Pistachio
+    '#9c361e'  // Terracotta
 ];
 
 const directionUpColor = '#1e5fd0';
@@ -109,8 +108,8 @@ function drawFace(n, kind, accent) {
     g.fillStyle = 'rgba(8,14,22,0.88)';
     g.fillRect(0, 0, 256, 256);
     g.strokeStyle = accent;
-    g.lineWidth = 6;
-    g.strokeRect(8, 8, 240, 240);
+    g.lineWidth = 3;//6;
+    g.strokeRect(5, 5, 246, 246);// (8, 8, 240, 240);
     g.textBaseline = 'middle';
 
     const text = (t, x, y, color, font = `22px ${mono}`, max = 20) => {
@@ -361,8 +360,12 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
 
         const label = new SpriteText(n.label, n.isRoot ? 3 : 2, '#d7ffe9');
 
-        label.fontFace = 'Consolas, "Courier New", monospace';
-        label.position.y = size / 2 + 4;
+        label.fontFace = 'Calibri, Consolas, "Courier New", monospace';
+        // label.fontWeight = 'bold'; // or '700'
+        // label.fontSize = 120;
+        // label.padding = 1;
+        label.material.depthWrite = false;
+        label.position.y = n.isRoot ? size / 2.5 + 3 : size / 4.5 + 3;
         group.add(label);
 
         faceGroups.set(n.id, { n, group, size, faces: null });
@@ -458,18 +461,32 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
         )
         .nodeThreeObject(makeNode)
         .linkColor(l => l.up ? '#38bdf8' : '#00ff9c')
-        .linkOpacity(0.62)
-        .linkWidth(1.5)
+        .linkOpacity(0.4)
+        .linkWidth(1)
         .linkCurvature(opts.spline ? 0.15 : 0)
         .linkDirectionalParticles(l => l.up ? 3 : 4)
         .linkDirectionalParticleSpeed(0.002)
-        .linkDirectionalParticleWidth(1.4)
+        .linkDirectionalParticleWidth(1)
         .linkDirectionalParticleColor(l => l.up ? '#66ceff' : '#33ffae') //'#7dd3fc' : '#a7ffdc')
         /* Tick-based cooldown + warmup: layout no longer depends on wall-clock time
            or requestAnimationFrame, so a page loaded in a background tab still settles. */
         .warmupTicks(150)
         .cooldownTicks(400)
         .cooldownTime(Infinity)
+
+        .enableNodeDrag(true)
+        .dagNodeFilter(n => !n._userDragged)
+        .onNodeDrag(node => {
+            // Optional: update detail faces while dragging close to camera
+            if (opts.faces) updateFaces();
+        })
+        .onNodeDragEnd(node => {
+            node._userDragged = true;
+            node.fx = node.x;
+            node.fy = node.y;
+            node.fz = node.z;
+        })
+
         .onEngineTick(() => {
             if (opts.faces && ++tickCount % 20 === 0) updateFaces();
         })
@@ -497,7 +514,7 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
     const fillLight = new THREE.DirectionalLight(0x8abfff, 0.4);
     fillLight.position.set(-100, 30, -80);
 
-    const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.9);
     rimLight.position.set(0, -100, -100);
 
     scene.add(ambient, keyLight, fillLight, rimLight);
@@ -594,7 +611,7 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
     graph.graphData({ nodes, links });
 
     graph.cameraPosition(
-        { x: 0, y: 0, z: 350 },
+        { x: 0, y: 0, z: 185 },
         { x: 0, y: 0, z: 0 },
         0
     );
@@ -602,7 +619,7 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
     const controls = graph.controls();
 
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 1.2;
+    controls.autoRotateSpeed = 1.5;
     controls.addEventListener('start', () => {
         controls.autoRotate = false;
     });
@@ -653,8 +670,31 @@ export function renderQueryCubeTree(containerId, payload, dotNetRef, initialColo
             }
 
             if (opts.faces) updateFaces();
+        },
+        resetLayout() {
+            for (const node of nodes) {
+                delete node._userDragged;
+
+                if (node.isRoot) {
+                    node.fx = 0;
+                    node.fy = 0;
+                    node.fz = 0;
+                } else {
+                    node.fx = undefined;
+                    node.fy = undefined;
+                    node.fz = undefined;
+                }
+            }
+
+            graph.d3ReheatSimulation();
+            graph.cameraPosition({ x: 0, y: 0, z: 350 }, { x: 0, y: 0, z: 0 }, 600);
         }
     });
+}
+
+/* ---------- Reset ---------- */
+export function resetCubeGraphLayout(containerId) {
+    entryOf(containerId, 'resetCubeGraphLayout')?.resetLayout();
 }
 
 /* ---------- Colors ---------- */
@@ -671,7 +711,7 @@ function schemaColor(schemaName) {
 }
 
 function nodeColor(n, mode) {
-    if (n.isRoot) return '#195eff';
+    if (n.isRoot) return '#c7ba00';
 
     switch (mode) {
         case 'schema':
@@ -743,7 +783,7 @@ export function setCubeGraphRepulsion(containerId, value) {
 
     if (!entry) return;
 
-    entry.opts.repulsion = Math.max(0.1, Number(value) || 1);
+    entry.opts.repulsion = Math.max(0.05, Number(value) || 1);
     entry.applyRepulsion();
     entry.graph.d3ReheatSimulation();
 }

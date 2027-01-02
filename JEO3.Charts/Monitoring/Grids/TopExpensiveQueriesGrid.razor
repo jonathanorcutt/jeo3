@@ -6,135 +6,232 @@
 @namespace JEO3.Charts.Monitoring
 
 <div class="monitor-panel">
-	@if (LabelText != string.Empty)
-	{
-		@RenderFragmentLib.GetLabelFragment(LabelText, string.Empty)
-		;
-	}
-	<div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
-		<div class="dashboard-pane-body-container-scroll">
-			<ProgressBarGridTable DataTable="@queriesTable"
-								  PrimaryKeyColumn="PrimaryKeyColumn"
-								  OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
-								  AllowVirtualization="true"
-								  DisplayNameColumnWidth="450" HiddenColumns="@(new HashSet<string>(){ "LastExecution", "TotalLogWrites", "TotalLogReads", "QueryText" })" />
-		</div>
-	</div>
+    @if (LabelText != string.Empty)
+    {
+        @RenderFragmentLib.GetLabelFragment(LabelText, string.Empty)
+        ;
+    }
+    <div class="dashboard-pane-container" style="height:@(Height); width:@(Width); min-height: @(MinHeight)">
+        <div class="dashboard-pane-body-container-scroll">
+            <ProgressBarGridTable DataTable="@queriesTable"
+                                  PrimaryKeyColumn="PrimaryKeyColumn"
+                                  OnRowClick="@(async ((object? a, string? b) row) => {  await HandleTableGridDrillDown((row.a, row.b)); })"
+                                  AllowVirtualization="true"
+                                  DisplayNameColumnWidth="450" HiddenColumns="@(new HashSet<string>(){ "LastExecution", "TotalLogWrites", "TotalLogReads", "QueryText" })" />
+        </div>
+    </div>
 </div>
 
 @code {
-	#region Properties
-	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnSelectionChanged { get; set; }
-	[Parameter] public EventCallback<ITopExpensiveQueryRow> OnDataChanged { get; set; }
-	[Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
-	[Parameter] public string MinHeight { get; set; } = "100%";
-	private IReadOnlyList<ITopExpensiveQueryRow> Queries { get; set; } = Array.Empty<ITopExpensiveQueryRow>();
-	private ITopExpensiveQueryRow selectedQueryRow { get; set; }
-	private DataTable queriesTable;
-	private bool hasSetDefault = false; 
-	private Dictionary<string, string> _aliases = new Dictionary<string, string>
-	{
-		{ "Name", "Query Text" }
-	};
-
-	#endregion
-
-	#region Intialization
-	private async Task PopulateTable()
-	{
-		const int substrLength = 150;
-		queriesTable = Queries.Select((v, i) => new
-		{
-			PrimaryKeyColumn = i,
-			Name = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText, //"Top Query #" + (i + 1),
-			QueryText = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
-			LastExecution = v.LastExecutionTime.ToShortTimeString(),
-			Database = v.DatabaseName,
-			AvgSec = Math.Round(v.AvgElapsedMs / 1000, 3),
-			MaxSec = Math.Round(v.MaxElapsedMs / 1000, 3),
-			TotalSec = Math.Round(v.TotalElapsedMs / 1000, 3),
-			Executions = v.ExecutionCount,
-			TotalCpuSec = Math.Round(v.TotalCpuMs / 1000, 0),
-			TotalLogWrites = Math.Round((decimal)v.TotalLogicalWrites, 0),
-			TotalLogReads = Math.Round((decimal)v.TotalLogicalReads, 0),
-			Impact = Math.Round(v.QueryImpact, 1),
-		}).OrderByDescending(v => v.AvgSec).ToDataTable();
-	}
-	#endregion
-
-	#region Updates
-	protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
-	{
-		if (initial.TopExpensiveQueries != null)
-		{
-			// Queries = initial.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
-            MergeQueries(initial.TopExpensiveQueries, true);
-			await PopulateTable();
-
-			if (hasSetDefault == false)
-			{
-				hasSetDefault = true;
-				selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
-				if (OnDataChanged.HasDelegate)
-				{
-					await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
-				}
-			}
-
-			_ = InvokeAsync(StateHasChanged);
-		}
-	}
-
-	protected override async Task AppendDeltasAsync(IMonitorDeltaResponse delta)
-	{
-		if (delta.TopExpensiveQueries != null && delta.TopExpensiveQueries.Count > 0)
-		{
-			// Queries = delta.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
-            MergeQueries(delta.TopExpensiveQueries);
-			await PopulateTable();
-
-			if (hasSetDefault == false)
-			{
-				hasSetDefault = true;
-				selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
-			}
-			_ = InvokeAsync(StateHasChanged);
-		}
-	}
-	#endregion
-
-	#region Events
-	private async Task HandleTableGridDrillDown((object? id, string? Name) args)
-	{
-		if (args.Name == null || typeof(string).IsAssignableFrom(args.Name.GetType()) == false) { return; }
-
-		int id = args.id != null && int.TryParse(args.id.ToString(), out int tmp) ? int.Parse(args.id.ToString()) : -1;
-		if (id != -1 && Queries.Count > id)
-		{
-			var obj = Queries[id];
-
-			if (obj != null)
-			{
-				await OnSelectionChanged.InvokeAsync((ITopExpensiveQueryRow)obj);
-			}
-		}
-	}
-	#endregion
-
-	#region Merge
-    private readonly Dictionary<QueryKey, QueryState> _queryAggregates = new();
-
-    private readonly record struct QueryKey(
-        string SqlHandleHex,
-        string PlanHandleHex,
-        int? StatementStartOffset,
-        int? StatementEndOffset,
-        string DatabaseName);
-
-    private sealed class QueryState(ITopExpensiveQueryRow row)
+    #region Properties
+    [Parameter] public EventCallback<ITopExpensiveQueryRow> OnSelectionChanged { get; set; }
+    [Parameter] public EventCallback<ITopExpensiveQueryRow> OnDataChanged { get; set; }
+    [Parameter] public EventCallback<(object? Id, string? Name)> OnRowClick { get; set; }
+    [Parameter] public string MinHeight { get; set; } = "100%";
+    private IReadOnlyList<ITopExpensiveQueryRow> Queries { get; set; } = Array.Empty<ITopExpensiveQueryRow>();
+    private ITopExpensiveQueryRow selectedQueryRow { get; set; }
+    private DataTable queriesTable;
+    private bool hasSetDefault = false;
+    private Dictionary<string, string> _aliases = new Dictionary<string, string>
     {
-        public QueryAggregate Aggregate { get; } = CopyQuery(row);
-        public QueryAggregate Baseline { get; set; } = CopyQuery(row);
+        { "Name", "Query Text" }
+    };
+
+    #endregion
+
+    #region Intialization
+    private async Task PopulateTable()
+    {
+        const int substrLength = 150;
+        queriesTable = Queries.Select((v, i) => new
+        {
+            PrimaryKeyColumn = i,
+            Name = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText, //"Top Query #" + (i + 1),
+            QueryText = v.QueryText.Length > substrLength ? v.QueryText.Substring(0, substrLength) : v.QueryText,
+            LastExecution = v.LastExecutionTime.ToShortTimeString(),
+            Database = v.DatabaseName,
+            AvgSec = Math.Round(v.AvgElapsedMs / 1000, 3),
+            MaxSec = Math.Round(v.MaxElapsedMs / 1000, 3),
+            TotalSec = Math.Round(v.TotalElapsedMs / 1000, 3),
+            Executions = v.ExecutionCount,
+            TotalCpuSec = Math.Round(v.TotalCpuMs / 1000, 0),
+            TotalLogWrites = Math.Round((decimal)v.TotalLogicalWrites, 0),
+            TotalLogReads = Math.Round((decimal)v.TotalLogicalReads, 0),
+            Impact = Math.Round(v.QueryImpact, 1),
+        }).OrderByDescending(v => v.AvgSec).ToDataTable();
+    }
+    #endregion
+
+    #region Updates
+    protected override async Task RenderInitialAsync(IMonitorSnapshot initial)
+    {
+        if (initial.TopExpensiveQueries != null)
+        {
+            // Queries = initial.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
+            MergeQueries(initial.TopExpensiveQueries, true);
+            await PopulateTable();
+
+            if (hasSetDefault == false)
+            {
+                hasSetDefault = true;
+                selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
+                if (OnDataChanged.HasDelegate)
+                {
+                    await OnDataChanged.InvokeAsync(Queries.FirstOrDefault());
+                }
+            }
+
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected override async Task AppendDeltasAsync(IMonitorDeltaResponse delta)
+    {
+        if (delta.TopExpensiveQueries != null && delta.TopExpensiveQueries.Count > 0)
+        {
+            // Queries = delta.TopExpensiveQueries.OrderByDescending(r => r.AvgElapsedMs).ToList();
+            MergeQueries(delta.TopExpensiveQueries);
+            await PopulateTable();
+
+            if (hasSetDefault == false)
+            {
+                hasSetDefault = true;
+                selectedQueryRow = Queries.Count > 0 ? Queries.First() : selectedQueryRow;
+            }
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+    #endregion
+
+    #region Events
+    private async Task HandleTableGridDrillDown((object? id, string? Name) args)
+    {
+        if (args.Name == null || typeof(string).IsAssignableFrom(args.Name.GetType()) == false) { return; }
+
+        int id = args.id != null && int.TryParse(args.id.ToString(), out int tmp) ? int.Parse(args.id.ToString()) : -1;
+        if (id != -1 && Queries.Count > id)
+        {
+            var obj = Queries[id];
+
+            if (obj != null)
+            {
+                await OnSelectionChanged.InvokeAsync((ITopExpensiveQueryRow)obj);
+            }
+        }
+    }
+    #endregion
+
+    #region Merge
+    [Parameter] public ChartIntervalType Interval { get; set; } = ChartIntervalType.Raw;
+    private ChartIntervalType _appliedInterval = ChartIntervalType.Raw;
+    private static readonly TimeSpan SampleRetention = TimeSpan.FromMinutes(30);
+    private readonly Dictionary<PlanKey, ITopExpensiveQueryRow> _planBaselines = new();
+    private readonly Dictionary<StatementKey, StatementState> _statements = new();
+
+    private readonly record struct PlanKey(string SqlHandleHex, string PlanHandleHex, int? Start, int? End, string DatabaseName);
+    private readonly record struct StatementKey(string SqlHandleHex, int? Start, int? End, string DatabaseName);
+    private readonly record struct ActivitySample(DateTime At, long Executions, double ElapsedMs, double CpuMs, long Reads, long Writes);
+
+    private sealed class StatementState(ITopExpensiveQueryRow row)
+    {
+        public QueryAggregate Lifetime { get; } = CopyQuery(row);
+        public Queue<ActivitySample> Samples { get; } = new();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_appliedInterval == Interval) return;
+
+        _appliedInterval = Interval;
+        RebuildQueries();
+        await PopulateTable();
+    }
+
+    private void MergeQueries(IEnumerable<ITopExpensiveQueryRow> rows, bool initial = false)
+    {
+        if (initial)
+        {
+            _planBaselines.Clear();
+            _statements.Clear();
+        }
+
+        var now = DateTime.UtcNow;
+
+        foreach (var row in rows)
+        {
+            var planKey = new PlanKey(row.SqlHandleHex, row.PlanHandleHex, row.StatementStartOffset, row.StatementEndOffset, row.DatabaseName);
+            var statementKey = new StatementKey(row.SqlHandleHex, row.StatementStartOffset, row.StatementEndOffset, row.DatabaseName);
+            var seenPlan = _planBaselines.TryGetValue(planKey, out var baseline);
+            _planBaselines[planKey] = CopyQuery(row);
+
+            if (!_statements.TryGetValue(statementKey, out var state))
+            {
+                _statements[statementKey] = new StatementState(row);
+                continue;
+            }
+
+            // Detect DMV counter resets.
+            var reset = seenPlan && (row.ExecutionCount < baseline!.ExecutionCount || row.TotalElapsedMs < baseline.TotalElapsedMs || row.TotalCpuMs < baseline.TotalCpuMs || row.TotalLogicalReads < baseline.TotalLogicalReads || row.TotalLogicalWrites < baseline.TotalLogicalWrites);
+            var from = seenPlan && !reset ? baseline : null;
+
+            var sample = new ActivitySample(now, row.ExecutionCount - (from?.ExecutionCount ?? 0), row.TotalElapsedMs - (from?.TotalElapsedMs ?? 0), row.TotalCpuMs - (from?.TotalCpuMs ?? 0), row.TotalLogicalReads - (from?.TotalLogicalReads ?? 0), row.TotalLogicalWrites - (from?.TotalLogicalWrites ?? 0));
+            var total = state.Lifetime;
+
+            total.ExecutionCount += sample.Executions;
+            total.TotalElapsedMs += sample.ElapsedMs;
+            total.TotalCpuMs += sample.CpuMs;
+            total.TotalLogicalReads += sample.Reads;
+            total.TotalLogicalWrites += sample.Writes;
+            total.MaxElapsedMs = Math.Max(total.MaxElapsedMs, row.MaxElapsedMs);
+            total.MaxCpuMs = Math.Max(total.MaxCpuMs, row.MaxCpuMs);
+            total.MaxLogicalReads = Math.Max(total.MaxLogicalReads, row.MaxLogicalReads);
+            total.MaxLogicalWrites = Math.Max(total.MaxLogicalWrites, row.MaxLogicalWrites);
+            total.MaxIo = Math.Max(total.MaxIo, row.MaxIo);
+            Recalculate(total);
+
+            // The plan lookup uses whichever handle executed most recently.
+            if (row.LastExecutionTime >= total.LastExecutionTime)
+            {
+                total.PlanHandleHex = row.PlanHandleHex;
+                total.LastExecutionTime = row.LastExecutionTime;
+                total.Timestamp = row.Timestamp;
+            }
+
+            // A plan seen for the first time has no baseline, so its history can't be placed in a time window.
+            if (seenPlan && sample.Executions > 0) state.Samples.Enqueue(sample);
+        }
+
+        RebuildQueries();
+    }
+
+    private void RebuildQueries()
+    {
+        var now = DateTime.UtcNow;
+
+        foreach (var state in _statements.Values)
+            while (state.Samples.Count > 0 && now - state.Samples.Peek().At > SampleRetention) state.Samples.Dequeue();
+
+        var source = Interval == ChartIntervalType.Raw
+            ? _statements.Values.Select(s => s.Lifetime)
+            : _statements.Values.Select(s => Windowed(s, now - ChartDataAggregator.Duration(Interval))).OfType<QueryAggregate>();
+
+        Queries = source.Cast<ITopExpensiveQueryRow>().OrderByDescending(x => x.AvgElapsedMs).ToList();
+    }
+
+    // Activity inside the window only. Max values stay lifetime, the DMV can't window them.
+    private static QueryAggregate? Windowed(StatementState state, DateTime since)
+    {
+        var samples = state.Samples.Where(s => s.At >= since).ToList();
+        if (samples.Count == 0) return null;
+
+        var result = CopyQuery(state.Lifetime);
+        result.ExecutionCount = samples.Sum(s => s.Executions);
+        result.TotalElapsedMs = samples.Sum(s => s.ElapsedMs);
+        result.TotalCpuMs = samples.Sum(s => s.CpuMs);
+        result.TotalLogicalReads = samples.Sum(s => s.Reads);
+        result.TotalLogicalWrites = samples.Sum(s => s.Writes);
+        Recalculate(result);
+        return result;
     }
 
     private sealed class QueryAggregate : ITopExpensiveQueryRow
@@ -195,81 +292,18 @@
         LastExecutionTime = row.LastExecutionTime
     };
 
-    private void MergeQueries(IEnumerable<ITopExpensiveQueryRow> rows, bool initial = false)
+    private static void Recalculate(QueryAggregate q)
     {
-        if (initial)
-            _queryAggregates.Clear();
+        q.TotalIo = q.TotalLogicalReads + q.TotalLogicalWrites;
+        q.QueryImpact = Math.Log10(Math.Max(1d, q.TotalCpuMs * 3000d + q.TotalLogicalReads + q.TotalLogicalWrites));
+        if (q.ExecutionCount <= 0) return;
 
-        foreach (var row in rows)
-        {
-            var key = new QueryKey(
-                row.SqlHandleHex,
-                row.PlanHandleHex,
-                row.StatementStartOffset,
-                row.StatementEndOffset,
-                row.DatabaseName);
-
-            if (!_queryAggregates.TryGetValue(key, out var state))
-            {
-                _queryAggregates[key] = new QueryState(row);
-                continue;
-            }
-
-            var baseline = state.Baseline;
-            var aggregate = state.Aggregate;
-
-            // Detect DMV counter resets.
-            var reset = row.ExecutionCount < baseline.ExecutionCount ||
-                        row.TotalElapsedMs < baseline.TotalElapsedMs ||
-                        row.TotalCpuMs < baseline.TotalCpuMs ||
-                        row.TotalLogicalReads < baseline.TotalLogicalReads ||
-                        row.TotalLogicalWrites < baseline.TotalLogicalWrites;
-
-            var executions = reset ? row.ExecutionCount : row.ExecutionCount - baseline.ExecutionCount;
-            var elapsed = reset ? row.TotalElapsedMs : row.TotalElapsedMs - baseline.TotalElapsedMs;
-            var cpu = reset ? row.TotalCpuMs : row.TotalCpuMs - baseline.TotalCpuMs;
-            var reads = reset ? row.TotalLogicalReads : row.TotalLogicalReads - baseline.TotalLogicalReads;
-            var writes = reset ? row.TotalLogicalWrites : row.TotalLogicalWrites - baseline.TotalLogicalWrites;
-
-            aggregate.ExecutionCount += executions;
-            aggregate.TotalElapsedMs += elapsed;
-            aggregate.TotalCpuMs += cpu;
-            aggregate.TotalLogicalReads += reads;
-            aggregate.TotalLogicalWrites += writes;
-            aggregate.TotalIo = aggregate.TotalLogicalReads + aggregate.TotalLogicalWrites;
-
-            aggregate.MaxElapsedMs = Math.Max(aggregate.MaxElapsedMs, row.MaxElapsedMs);
-            aggregate.MaxCpuMs = Math.Max(aggregate.MaxCpuMs, row.MaxCpuMs);
-            aggregate.MaxLogicalReads = Math.Max(aggregate.MaxLogicalReads, row.MaxLogicalReads);
-            aggregate.MaxLogicalWrites = Math.Max(aggregate.MaxLogicalWrites, row.MaxLogicalWrites);
-            aggregate.MaxIo = Math.Max(aggregate.MaxIo, row.MaxIo);
-
-            if (aggregate.ExecutionCount > 0)
-            {
-                aggregate.AvgElapsedMs = aggregate.TotalElapsedMs / aggregate.ExecutionCount;
-                aggregate.AvgCpuMs = aggregate.TotalCpuMs / aggregate.ExecutionCount;
-                aggregate.AvgLogicalReads = (double)aggregate.TotalLogicalReads / aggregate.ExecutionCount;
-                aggregate.AvgLogicalWrites = (double)aggregate.TotalLogicalWrites / aggregate.ExecutionCount;
-                aggregate.AvgIo = (double)aggregate.TotalIo / aggregate.ExecutionCount;
-            }
-
-            aggregate.QueryImpact = Math.Log10(Math.Max(1d,
-                aggregate.TotalCpuMs * 3000d +
-                aggregate.TotalLogicalReads +
-                aggregate.TotalLogicalWrites));
-
-            aggregate.Timestamp = row.Timestamp;
-            aggregate.LastExecutionTime = row.LastExecutionTime > aggregate.LastExecutionTime
-                ? row.LastExecutionTime
-                : aggregate.LastExecutionTime;
-
-            state.Baseline = CopyQuery(row);
-        }
-
-        Queries = _queryAggregates.Values
-            .Select(x => (ITopExpensiveQueryRow)x.Aggregate)
-            .OrderByDescending(x => x.AvgElapsedMs)
-            .ToList();
+        q.AvgElapsedMs = q.TotalElapsedMs / q.ExecutionCount;
+        q.AvgCpuMs = q.TotalCpuMs / q.ExecutionCount;
+        q.AvgLogicalReads = (double)q.TotalLogicalReads / q.ExecutionCount;
+        q.AvgLogicalWrites = (double)q.TotalLogicalWrites / q.ExecutionCount;
+        q.AvgIo = (double)q.TotalIo / q.ExecutionCount;
     }
-	#endregion
+    #endregion
+
 }

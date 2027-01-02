@@ -1,0 +1,24 @@
+﻿@using JEO3.Site.Components.Icons
+@using JEO3.Site.Dashboard
+@inject WSWorkspace W
+@namespace JEO3.Site.Dashboard
+
+<div class="nav-toggle-container">
+
+	<button class="nav-toggle-button shadow"
+			title="@(W.UI.Appearance.IsNavigationExpanded ? "Hide Navigation" : "Show Navigation")"
+			@onclick="@(async () => { if (OnNavToggle.HasDelegate) { await OnNavToggle.InvokeAsync(); } })">
+		@if (W.UI.Appearance.IsNavigationExpanded)
+		{
+			<ImageIcon Width="30" Height="30" Category=" ImageIcon.CategoryType.flat_color_icons" FileName="flat-color-icons--down-left.svg" />
+		}
+		else
+		{
+			<ImageIcon Width="30" Height="30" Category=" ImageIcon.CategoryType.flat_color_icons" FileName="flat-color-icons--down-right.svg" />
+		}
+	</button>
+</div>
+
+@code {
+	[Parameter] public EventCallback OnNavToggle { get; set; }
+}

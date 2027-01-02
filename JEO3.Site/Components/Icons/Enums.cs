@@ -8,6 +8,8 @@
     public enum VSIconType
     {
         VSCode,
-        VSCodeGithub
+        VSCodeGithub,
+        FlatColorIcons,
+        FluentColor
     }
 }

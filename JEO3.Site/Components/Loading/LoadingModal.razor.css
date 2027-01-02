@@ -72,6 +72,10 @@
     animation: insane-text 2s linear infinite;
 }
 
+.jeo-load-title-percent {
+    font: bold 20px Consolas, Monaco, monospace;
+}
+
 .jeo-load-subtitle {
     display: flex;
     align-items: center;
@@ -99,7 +103,7 @@
     left: 0;
     bottom: 0;
     width: 100%;
-    height: 6px;
+    height: 3px;
     overflow: hidden;
     border-radius: 999px;
     background: rgba(255, 255, 255, .08);
@@ -152,12 +156,29 @@
     backface-visibility: visible;
 }
 
-.jeo-cube-front { transform: translateZ(140px); }
-.jeo-cube-back { transform: rotateY(180deg) translateZ(140px); }
-.jeo-cube-right { transform: rotateY(90deg) translateZ(140px); }
-.jeo-cube-left { transform: rotateY(-90deg) translateZ(140px); }
-.jeo-cube-top { transform: rotateX(90deg) translateZ(140px); }
-.jeo-cube-bottom { transform: rotateX(-90deg) translateZ(140px); }
+.jeo-cube-front {
+    transform: translateZ(140px);
+}
+
+.jeo-cube-back {
+    transform: rotateY(180deg) translateZ(140px);
+}
+
+.jeo-cube-right {
+    transform: rotateY(90deg) translateZ(140px);
+}
+
+.jeo-cube-left {
+    transform: rotateY(-90deg) translateZ(140px);
+}
+
+.jeo-cube-top {
+    transform: rotateX(90deg) translateZ(140px);
+}
+
+.jeo-cube-bottom {
+    transform: rotateX(-90deg) translateZ(140px);
+}
 
 .jeo-cube-content {
     display: flex;
@@ -205,12 +226,28 @@
     /*animation: ring-expand 3s ease-out infinite;*/
 }
 
-.jeo-cube-ring-1 { width: 250px; height: 250px; animation-delay: 0s; }
-.jeo-cube-ring-2 { width: 300px; height: 300px; animation-delay: 1.3s; }
-.jeo-cube-ring-3 { width: 350px; height: 350px; animation-delay: 2.3s; }
+.jeo-cube-ring-1 {
+    width: 250px;
+    height: 250px;
+    animation-delay: 0s;
+}
+
+.jeo-cube-ring-2 {
+    width: 300px;
+    height: 300px;
+    animation-delay: 1.3s;
+}
+
+.jeo-cube-ring-3 {
+    width: 350px;
+    height: 350px;
+    animation-delay: 2.3s;
+}
 
 @media (prefers-reduced-motion: reduce) {
-    .jeo-load-bar-fill.determinate { transition: none; }
+    .jeo-load-bar-fill.determinate {
+        transition: none;
+    }
 }
 
 
@@ -226,6 +263,7 @@
         transform: scaleX(1.6);
     }
 }
+
 @keyframes pulse-expand {
     0% {
         transform: translate(-50%, -50%) scale(0.8);

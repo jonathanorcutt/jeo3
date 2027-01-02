@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using JEO3.Code;
 using JEO3.Compiler;
@@ -21,6 +22,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using Radzen;
 using Radzen.Blazor;
+using Radzen.Documents.Markdown;
 
 namespace JEO3.Site.Dashboard
 {
@@ -29,49 +31,55 @@ namespace JEO3.Site.Dashboard
         #region Properties
 
         [Inject] private WSWorkspace W { get; set; } = new();
-        [Inject] private IVisitorLogService VisitorLogService { get; set; } = default!;
-        [Inject] private RuntimeInitialization Runtime { get; set; } = default!;
+        [Inject] private LoadProgress Progress { get; set; }
         [Inject] private IJSRuntime JS { get; set; }
-        [Inject] private DialogService DialogService { get; set; }
         [Inject] private NavigationManager UriHelper { get; set; }
+        [Inject] private DialogService DialogService { get; set; }
+        [Inject] private IOptions<MonitorSettings> MonitorOptions { get; set; }
+        [Inject] private RuntimeInitialization Runtime { get; set; } = default!;
         [Inject] private ConnectionService ConnectionService { get; set; }
         [Inject] private ICacheService SchemaService { get; set; }
         [Inject] private IMonitorChartDataService DataService { get; set; } = default!;
-        [Inject] private LoadProgress Progress { get; set; }
-        [Inject] private IOptions<MonitorSettings> MonitorOptions { get; set; }
+        [Inject] private IVisitorLogService VisitorLogService { get; set; } = default!;
 
         [Parameter]
         [SupplyParameterFromQuery]
         public string? View { get; set; } = "";
 
         // Components
-        private RadzenSplitter outerSplitter;
-        private RadzenSplitter innerSplitter;
         private QueryEditor queryEditor;
         private SQLCodeGen sqlCodeGen;
         private DiagramViewerDatabase diagramViewer;
         private DiagramViewerJarvis diagramViewer2;
         private DiagramViewerCLR diagramViewer3;
-        private CubeSchema3D _cubesSchema;
-        private CubeTables3D _cubesTables;
-        private Landing _landing;
+        private CubeDatabase3D _cubesDatabase;
+        private GenericEditor _databaseGraphTableAEditor;
+        private GenericEditor _databaseGraphTableBEditor;
         private DashboardNav _nav;
-
-        private IQueryTracker _tracker => W.Result.DiagramResultDatabase?.Tracker;
-        private IQueryTable _root => _tracker?.Root?.Table?.Columns?.Count > 0 && _tracker?.Nodes?.Count > 0 ? _tracker?.Root : null;
-        private IReadOnlyList<IQueryTable> _nodes => _tracker?.Root?.Table?.Columns?.Count > 0 && _tracker?.Nodes?.Count > 0 ? _tracker?.Nodes : null;
 
         // Flags
         private bool _rendered { get; set; }
         private bool _connectionsChecked { get; set; }
 
+        // Default Database Properties 
+        private const string _defaultSelectedTableName = "salesorderdetail"; // AW2025
+        private const string _defaultConnectionStringName = "adventureworks"; // enterprisetorture, adventureworks, sportsdb, graphtorture, graphintelligence, monitor, wwi
+
+        // Main Chart Tracker
+        private IQueryTracker _tracker => W.Result.DiagramResultDatabase?.Tracker;
+        private IQueryTable _root => _tracker?.Root?.Table?.Columns?.Count > 0 && _tracker?.Nodes?.Count > 0 ? _tracker?.Root : null;
+        private IReadOnlyList<IQueryTable> _nodes => _tracker?.Root?.Table?.Columns?.Count > 0 && _tracker?.Nodes?.Count > 0 ? _tracker?.Nodes : null;
+
         // Charts
         private List<ITable> _treeTables { get; set; } = new();
         private Assembly _assembly { get; set; }
 
-        // Default Database Properties 
-        private const string _defaultSelectedTableName = "salesorderdetail"; // AW2025
-        private const string _defaultConnectionStringName = "adventureworks"; // enterprisetorture, adventureworks, sportsdb, graphtorture, graphintelligence, monitor, wwi
+        // Database 3D Graph
+        private QueryGenerationResult _resultA;
+        private QueryGenerationResult _resultB;
+        private const string _graphDatabasePaneDefaultSize = "320px";
+        private string _graphDatabasePaneSize = _graphDatabasePaneDefaultSize;
+        private bool _graphDatabaseCollapsed = true;
 
         // Context Menu
         private string _codeGenSql = "Click Run";
@@ -88,7 +96,7 @@ namespace JEO3.Site.Dashboard
 
             if (!_connectionsChecked)
             {
-                Progress.Begin(("Checking Connections", 1), ("Loading Database Metadata", 4), ("Generating Schema Metrics", 4), ("Generating CLR Assembly", 3), ("Hooking Up API", 1));
+                Progress.Begin(("Checking Connections", 1), ("Loading Database Metadata", 4), ("Generating Schema Metrics", 4), ("Generating CLR Assembly", 3), ("Initializing Middle-Out Compression", 1), ("Hooking Up API", 1));
                 await Task.Yield();
                 Progress.Report("Checking Connections", 0, "Validating connection settings");
                 _connectionsChecked = true;
@@ -114,6 +122,8 @@ namespace JEO3.Site.Dashboard
                 }
             }
             catch (Exception ex) { await ExceptionUtility.LogExceptionAsync(ex); }
+
+            Progress.Report("Initializing Middle-Out Compression", 1, "Traversing topology");
         }
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
@@ -138,6 +148,8 @@ namespace JEO3.Site.Dashboard
                     {
                         await SelectedTableChanged(tbl);
                     }
+
+                    _resultA = W.Result.Databars.Results.OrderByDescending(v => v.Tracker?.Nodes?.Count)?.FirstOrDefault();
 
                     // Set Monaco Theme
                     await this.SetTheme();
@@ -247,6 +259,9 @@ namespace JEO3.Site.Dashboard
                 // Doesnt reload diagram in component until Diagram tab opened. Revisit...
                 W.Result.DiagramResultDatabase = await Task.Run(() => gen.Generate(selectedTable, options));
 
+                // 3D Graph Update
+                await GraphTableChanged(selectedTable);
+
                 if (W.UI.Appearance.IsSchemaLoaded)
                 {
                     if (diagramViewer != null && W.UI.Nav.SelectedView == NavViewType.EntityRelationDiagram)
@@ -302,6 +317,7 @@ namespace JEO3.Site.Dashboard
         private async Task PopulateDatabarsGrids()
         {
             var options = W.UI.Settings.ToGenerationOptions(W.UI.Grids.ActiveConstraints);
+            options.Formatting.AdvancedAnnotations = AnnotationVerbosity.None;
             var results = await W.Context.GetAllTablesResult(options, new());
 
             W.Result.Databars = new DataBarViewModel(W.Context, results.ToList());
@@ -340,7 +356,11 @@ namespace JEO3.Site.Dashboard
             W.NotifyDashboardStateChanged();
             await InvokeAsync(StateHasChanged);
         }
-
+        private async Task OnNavigationToggled()
+        {
+            W.UI.Appearance.IsNavigationExpanded = !W.UI.Appearance.IsNavigationExpanded;
+            await InvokeAsync(StateHasChanged);
+        }
         private async Task LandingNavigate((NavType, NavViewType) type)
         {
             if (type.Item2 == NavViewType.ObjectExplorer)
@@ -466,6 +486,49 @@ namespace JEO3.Site.Dashboard
                 ["Statistics"] = 15,
                 ["Missing Indexes"] = 10
             };
+        }
+        #endregion
+
+        #region Database 3D Graph
+        private async Task GraphTableChanged(ITable table)
+        {
+            if (table == null) return;
+
+            var result = W.Result.Databars.Results.FirstOrDefault(v => v.Tracker.Root.Table.ObjectId == table.ObjectId);
+
+            if (result == null) return;
+
+            if (_cubesDatabase?.SelectType == CubeDatabase3D.TableSelectType.A)
+            {
+                _resultA = result;
+                _databaseGraphTableAEditor?.UpdateEditorQuery(_resultA.GeneratedQuery);
+            }
+            else if (_cubesDatabase?.SelectType == CubeDatabase3D.TableSelectType.B)
+            {
+                _resultB = result;
+                _databaseGraphTableBEditor?.UpdateEditorQuery(_resultB.GeneratedQuery);
+            }
+
+            _graphDatabaseCollapsed = false;
+            _graphDatabasePaneSize = _graphDatabasePaneDefaultSize;
+        }
+
+        // PaneIndex 1 is the Execution Plan pane. Radzen has no CollapsedChanged, so keep our flag in sync here.
+        private void OnGraphSplitterExpand(RadzenSplitterEventArgs args)
+        {
+            if (args.PaneIndex == 1) { _graphDatabaseCollapsed = false; }
+        }
+        private void OnGraphSplitterCollapse(RadzenSplitterEventArgs args)
+        {
+            if (args.PaneIndex == 1) { _graphDatabaseCollapsed = true; }
+        }
+        private void OnGraphSplitterResize(RadzenSplitterResizeEventArgs args)
+        {
+            // A click on the bar without dragging reports the main pane's untouched 100% (and "200px" as 200%), so ignore it.
+            if (args.PaneIndex == 0 && args.NewSize >= 100) { args.Cancel = true; return; }
+
+            // Remember the dragged size, otherwise the next render puts the pane back to its old Size.
+            if (args.PaneIndex == 1) { _graphDatabasePaneSize = args.NewSize.ToString("0.##", CultureInfo.InvariantCulture) + "%"; }
         }
         #endregion
 

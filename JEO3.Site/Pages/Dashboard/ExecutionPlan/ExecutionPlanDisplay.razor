@@ -36,6 +36,7 @@
 </div>
 
 @code {
+    [Parameter] public PlanStatementModel Plan { get; set; }
     [Parameter] public string RawPlanXml { get; set; } = string.Empty;
 
     private PlanStatementModel? _plan;
@@ -46,12 +47,7 @@
     {
         if (RawPlanXml == _lastXml) return;
         _lastXml = RawPlanXml;
-        _plan = null;
+        _plan = Plan;
         _error = null;
-
-        if (string.IsNullOrWhiteSpace(RawPlanXml)) return;
-
-        try { _plan = PlanParser.Parse(RawPlanXml); }
-        catch (Exception ex) { _error = ex.Message; }
     }
 }

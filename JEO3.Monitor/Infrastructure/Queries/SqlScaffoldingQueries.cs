@@ -1065,10 +1065,13 @@ BEGIN
     );
 
     INSERT INTO #temp{0}Stats (TableName, RowCnt)
-    SELECT 'ExceptionLog', COUNT(*) FROM [{0}].[MonitorInstance] WITH(NOLOCK);
+    SELECT 'ExceptionLog', COUNT(*) FROM [" + AppSchemaName + @"].[MonitorInstance] WITH(NOLOCK);
 
     INSERT INTO #temp{0}Stats (TableName, RowCnt)
-    SELECT 'ExceptionLog', COUNT(*) FROM [{0}].[ExceptionLog] WITH(NOLOCK);
+    SELECT 'ExceptionLog', COUNT(*) FROM [" + AppSchemaName + @"].[ExceptionLog] WITH(NOLOCK);
+
+    INSERT INTO #temp{0}Stats (TableName, RowCnt)
+    SELECT 'VisitorLog', COUNT(*) FROM [" + AppSchemaName + @"].[VisitorLog] WITH(NOLOCK);
 
     -- Separate, isolated insert statements to avoid optimization and resource contention
     INSERT INTO #temp{0}Stats (TableName, RowCnt)

@@ -15,7 +15,9 @@
 		<div class="dashboard-pane-titlebar-container">
 			<div class="dashboard-pane-titlebar">
 				<div class="titlebar-left-wrapper">
-					<span class="titlebar-text-bold">@TitlebarText</span>
+					<span class="titlebar-text-bold">
+						@_title
+					</span>
 				</div>
 				<div class="dashboard-pane-titlebar-right-container titlebar-right-wrapper-gap">
 					<button type="button" class="dashboard-pane-titlebar-right-expand-button toggle-fullscreen-btn"
@@ -74,19 +76,50 @@
 			   disabled="@(!_roundedEnabled)" />
 
 		<span class="control-divider"></span>
-		<span>Lighting</span>
+		<span>Light</span>
 		<button class="@ToggleClass(_lighting == "studio")" @onclick="ToggleLightingAsync">@(_lighting == "studio" ? "Studio" : "Basic")</button>
 					
 		<span class="control-divider"></span>
 		<span>Repulsion</span>
-		<input type="range" min="0.025" max="1.75" step="0.025" @bind="_repulsion" @bind:event="oninput" @bind:after="SetRepulsionAsync" />
+		<input type="range" min="0.05" max="0.2" step="0.0125" @bind="_repulsion" @bind:event="oninput" @bind:after="SetRepulsionAsync" />
 
 		<span class="control-divider"></span>
 		<span>Faces</span>
 		<button class="@ToggleClass(_facesEnabled)" @onclick="ToggleFacesAsync">@(_facesEnabled ? "On" : "Off")</button>
+			
+		<span class="control-divider"></span>
+		<button class="control-toggle" @onclick="ResetAsync">Reset</button>
 	</div>
 	<div class="dashboard-pane-body-container-scroll">
 		<div class="schema-query-container">
+			<div class="graph-annotations">
+				@* 		<div class="compare-label">
+			@_title
+		</div> *@
+				<div class="compare-legend">
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--cursor.svg" /></span>
+						<span class="legend-text">Node L-click change root</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--cursor.svg" /></span>
+						<span class="legend-text">Node R-click focus camera</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--cursor.svg" /></span>
+						<span class="legend-text">R-click + drag move graph</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--search.svg" /></span>
+						<span class="legend-text">Scroll to zoom</span>
+					</div>
+					<div class="legend-item">
+						<span><img width="16" height="16" src="./img/flat_color_icons/flat-color-icons--collect.svg" /></span>
+						<span class="legend-text">Drag empty space to pan</span>
+					</div>
+				</div>
+			</div>
+
 			@if (_rendered)
 			{
 				<div id="@_containerId" class="schema-query-cube-tree-3d2" style="width: @(Width); height: @(Height); position:absolute; background-color:#0b0f14;">
@@ -107,7 +140,7 @@
 	[Parameter] public string Height { get; set; } = "100%";
 	[Parameter] public IQueryTracker? Tracker { get; set; }
 	[Parameter] public bool ShowTitleBar { get; set; } = true;
-	[Parameter] public string TitlebarText { get; set; } = "Scroll to Zoom. Click and Drag empty space to Pan. Click a Cube to change the Whole Graph. Click and Drag Cubes too!";
+	[Parameter] public string TitlebarText { get; set; } = string.Empty;
 
 	// Fires when a cube is clicked so the page can re-root the diagram on that table.
 	[Parameter] public EventCallback<ITable> OnTableClicked { get; set; }
@@ -115,9 +148,9 @@
 	// Options
 	private bool _splineEnabled = false;
 	private bool _roundedEnabled = true;
-	private double _roundness = 0.35;
 	private string _lighting = "studio";
-	private double _repulsion = 0.27;
+	private double _roundness = 0.2;
+	private double _repulsion = 0.075;
 	private bool _facesEnabled = true;
 
 	private ElementReference graphPaneDiv;
@@ -127,12 +160,12 @@
 	private IQueryTracker? _lastTracker;
 	private bool _isDisposed;
 	private bool _rendered;
-	private string _colorMode = "schema";
+	private string _colorMode = "depth";
+	private string _title => Tracker?.Root?.Table?.Name ?? "No Tables Selected";
 
 	#endregion
 
 	#region Initialization
-
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
 		if (_isDisposed || Tracker == null || ReferenceEquals(Tracker, _lastTracker)) return;
@@ -145,13 +178,11 @@
 		}
 		catch (Exception ex) { Console.Error.WriteLine($"CubeTables3D render failed: {ex}"); }
 	}
-
 	// A new tracker (different selected table) rebuilds the diagram.
 	protected override async Task OnParametersSetAsync()
 	{
 		if (_module != null && !ReferenceEquals(Tracker, _lastTracker)) await BuildCubeTreeAsync();
 	}
-
 	public async ValueTask DisposeAsync()
 	{
 		_isDisposed = true;
@@ -170,11 +201,9 @@
 		_self?.Dispose();
 		_self = null;
 	}
-
 	#endregion
 
 	#region Build Graph
-
 	public async Task BuildCubeTreeAsync()
 	{
 		if (_isDisposed || _module == null || Tracker == null) return;
@@ -271,13 +300,10 @@
 		catch (JSException ex) { Console.Error.WriteLine($"CubeTables3D JS error: {ex.Message}"); }
 		catch (Exception ex) { Console.Error.WriteLine($"CubeTables3D render failed: {ex}"); }
 	}
-
 	private object BuildOptions() => new { spline = _splineEnabled, rounded = _roundedEnabled, roundness = _roundness, lighting = _lighting, repulsion = _repulsion, faces = _facesEnabled };
-
 	#endregion
 
 	#region Events
-
 	public async Task DestroyGraph()
 	{
 		Trace.WriteLine($"Destroying 3d graph {_containerId}");
@@ -287,28 +313,40 @@
 			catch { /* JS runtime can already be gone during circuit shutdown. */ }
 		}
 	}
-
 	[JSInvokable]
 	public async Task CubeClicked(string schemaName, string tableName)
 	{
 		var table = Tracker?.Nodes.Prepend(Tracker.Root).FirstOrDefault(n => n?.Table != null && n.Table.SchemaName == schemaName && n.Table.Name == tableName)?.Table;
 		if (table != null) await OnTableClicked.InvokeAsync(table);
 	}
-
-	private async Task ToggleLightingAsync() { _lighting = _lighting == "studio" ? "basic" : "studio"; if (_module != null) await _module.InvokeVoidAsync("setCubeGraphLighting", _containerId, _lighting); }
-	
-	private async Task SetRepulsionAsync() { if (_module != null) await _module.InvokeVoidAsync("setCubeGraphRepulsion", _containerId, _repulsion); }
-	
-	private async Task ToggleFacesAsync() { _facesEnabled = !_facesEnabled; if (_module != null) await _module.InvokeVoidAsync("setCubeGraphFaces", _containerId, _facesEnabled); }
-
+	private async Task ToggleLightingAsync()
+	{
+		_lighting = _lighting == "studio" ? "basic" : "studio"; 
+		if (_module != null) 
+		{
+			await _module.InvokeVoidAsync("setCubeGraphLighting", _containerId, _lighting);
+		}
+	}	
+	private async Task SetRepulsionAsync()
+	{
+		if (_module != null) 
+		{
+			await _module.InvokeVoidAsync("setCubeGraphRepulsion", _containerId, _repulsion);
+		}
+	}	
+	private async Task ToggleFacesAsync()
+	{
+		_facesEnabled = !_facesEnabled;
+		if (_module != null) 
+		{
+			await _module.InvokeVoidAsync("setCubeGraphFaces", _containerId, _facesEnabled);
+		}
+	}
 	#endregion
 
 	#region Options
-
 	private string ColorModeClass(string mode) => _colorMode == mode ? "active" : string.Empty;
-
 	private string ToggleClass(bool enabled) => enabled ? "control-toggle active" : "control-toggle";
-
 	private async Task SetColorModeAsync(string mode)
 	{
 		if (_colorMode == mode) return;
@@ -323,7 +361,6 @@
 				_colorMode);
 		}
 	}
-
 	private async Task ToggleSplineAsync()
 	{
 		_splineEnabled = !_splineEnabled;
@@ -333,7 +370,6 @@
 			await _module.InvokeVoidAsync("setCubeGraphSpline", _containerId, _splineEnabled);
 		}
 	}
-
 	private async Task ToggleRoundedAsync()
 	{
 		_roundedEnabled = !_roundedEnabled;
@@ -343,12 +379,17 @@
 			await _module.InvokeVoidAsync("setCubeGraphRounded", _containerId, _roundedEnabled);
 		}
 	}
-
 	private async Task SetRoundnessAsync()
 	{
 		await _module.InvokeVoidAsync("setCubeGraphRoundness", _containerId, _roundness);
 	}
-
+	
+	private async Task ResetAsync()
+	{
+		_roundness = 0.2;
+		_repulsion = 0.1;
+		await _module.InvokeVoidAsync("resetCubeGraphLayout", _containerId);
+	}
 	#endregion
 
 	#region Toggle Fullscreen

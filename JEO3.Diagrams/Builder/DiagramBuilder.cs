@@ -38,6 +38,8 @@ namespace JEO3.Diagrams
             ColorHex.LightDodgerBlue
         ];
 
+        private const int GridSnapSize = 3;
+
         #endregion
 
         #region Precursor - Get Execution Nodes
@@ -156,10 +158,10 @@ namespace JEO3.Diagrams
                 {
                     AllowMultiSelection = true,
                     Virtualization = { Enabled = false },
-                    Zoom = { Enabled = true },
+                    Zoom = { Enabled = true, Minimum = 0.05 },
                     AllowPanning = true,
                     GridSnapToCenter = true,
-                    GridSize = 4,
+                    GridSize = GridSnapSize,
                 };
 
                 var diagram = new BlazorDiagram(options);
@@ -357,10 +359,10 @@ namespace JEO3.Diagrams
                 {
                     AllowMultiSelection = true,
                     Virtualization = { Enabled = false },
-                    Zoom = { Enabled = true, Maximum = 4.0 },
+                    Zoom = { Enabled = true, Maximum = 4.0, Minimum = 0.05 },
                     AllowPanning = true,
                     GridSnapToCenter = true,
-                    GridSize = 4
+                    GridSize = GridSnapSize
                 };
 
                 var diagram = new BlazorDiagram(options);
@@ -586,10 +588,10 @@ namespace JEO3.Diagrams
                 {
                     AllowMultiSelection = true,
                     Virtualization = { Enabled = false },
-                    Zoom = { Enabled = true, Maximum = 4.0 },
+                    Zoom = { Enabled = true, Maximum = 4.0, Minimum = 0.05  },
                     AllowPanning = true,
                     GridSnapToCenter = true,
-                    GridSize = 4
+                    GridSize = GridSnapSize
                 };
 
                 var diagram = new BlazorDiagram(options);

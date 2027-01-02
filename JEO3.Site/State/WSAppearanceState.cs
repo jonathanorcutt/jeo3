@@ -13,6 +13,8 @@
         public bool IsMonacoThemeSet { get; set; } = false;
         public bool IsShowingPageLoadAsciiArt { get; set; } = true;
         public bool AutoShowExecutionPlan { get; set; } = false;
+        // Nav
+        public bool IsNavigationExpanded { get; set; } = true;
         // Internal Sidebars
         public bool IsSidebarExpandedDiagram { get; set; } = true;
         public bool IsSidebarExpandedERDiagram { get; set; } = true;

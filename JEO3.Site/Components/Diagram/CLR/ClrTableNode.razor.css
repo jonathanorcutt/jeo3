@@ -24,11 +24,11 @@
     }
 
     .node-content-core:has(.jeo3-node-depth-2)::before {
-        background: var(--jeo-gradient-cornflowerblue);
+        background: var(--jeo-gradient-red);
     }
 
     .node-content-core:has(.jeo3-node-depth-3)::before {
-        background: var(--jeo-gradient-green);
+        background: var(--jeo-gradient-blue);
     }
 
     .node-content-core:has(.jeo3-node-depth-4)::before {

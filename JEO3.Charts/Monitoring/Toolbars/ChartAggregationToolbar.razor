@@ -1,0 +1,44 @@
+@namespace JEO3.Charts.Monitoring
+@using JEO3.Contracts
+
+<div class="wait-rate-chart-controls">
+    <span>Interval</span>
+    @foreach (var interval in Enum.GetValues<ChartIntervalType>())
+    {
+        <button type="button" class="@(Interval == interval ? "active" : "")" @onclick="() => OnIntervalSelected.InvokeAsync(interval)">@IntervalLabel(interval)</button>
+    }
+
+    <span class="control-divider"></span>
+
+    <span>Aggregation</span>
+    @foreach (var aggregation in Enum.GetValues<ChartAggregationType>())
+    {
+        <button type="button" class="@(Aggregation == aggregation ? "active" : "")" @onclick="() => OnAggregationSelected.InvokeAsync(aggregation)">@aggregation</button>
+    }
+
+    @if (ShowClear)
+    {
+        <span class="control-divider"></span>
+        <button type="button" @onclick="() => OnClear.InvokeAsync()">Clear</button>
+    }
+</div>
+
+@code {
+    [Parameter] public ChartIntervalType Interval { get; set; }
+    [Parameter] public ChartAggregationType Aggregation { get; set; }
+    [Parameter] public EventCallback<ChartIntervalType> OnIntervalSelected { get; set; }
+    [Parameter] public EventCallback<ChartAggregationType> OnAggregationSelected { get; set; }
+    [Parameter] public EventCallback OnClear { get; set; }
+    [Parameter] public bool ShowClear { get; set; } = true;
+
+    private static string IntervalLabel(ChartIntervalType interval) => interval switch
+    {
+        ChartIntervalType.Raw => "Raw",
+        ChartIntervalType.Minute => "1m",
+        ChartIntervalType.Minute5 => "5m",
+        ChartIntervalType.Minute10 => "10m",
+        ChartIntervalType.Minute15 => "15m",
+        ChartIntervalType.Minute30 => "30m",
+        _ => interval.ToString()
+    };
+}

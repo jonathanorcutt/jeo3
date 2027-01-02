@@ -29,11 +29,11 @@
                 @*<div>
 					<ProjectCountdown Label="Age" StartTime="@(new DateTime(2026, 5, 26, 15, 48, 0))" />
 				</div> *@
-				<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center" class="ma-mr15">
-					<ToggleSwitch @bind-Value="@W.UI.Appearance.ShowMonitorGauge" Label="GAUGE" Tooltip="Show/Hide SQL Wait Gauge" Change="@(async (val) => { await OnGaugeToggleClicked.InvokeAsync(val); })" />				    
-                </RadzenStack>
-                <RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center">
-                    <ToggleSwitch Label="ANIMATION" @bind-Value="@_bobVisible" Change="@(async () => { await JS.InvokeVoidAsync("setElementDisplayType", new string[] { "bob", (_bobVisible ? "block" : "none") }); })" />
+				<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center" class="fa-mr5">
+					<ToggleSwitch @bind-Value="@W.UI.Appearance.ShowMonitorGauge" Label="GAUGE" Tooltip="@(W.UI.Appearance.ShowMonitorGauge ? "Hide SQL Wait Gauge" : "Show SQL Wait Gauge")" Change="@(async (val) => { await OnGaugeToggleClicked.InvokeAsync(val); })" />
+				</RadzenStack>
+				<RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center" class="fa-mr5">
+					<ToggleSwitch Label="ANIMATION" @bind-Value="@_bobVisible" Tooltip="@(_bobVisible ? "Turn Animations OFF" : "Turn Animations ON")" Change="@(async () => { await JS.InvokeVoidAsync("setElementDisplayType", new string[] { "bob", (_bobVisible ? "block" : "none") }); })" />
                 </RadzenStack>
 
 				@if (_bobVisible)
@@ -59,11 +59,17 @@
 
 				@* Full Screen *@
 				<div class="fa-mr15 fa-mt5">
+@* 					<RadzenButton Click="@FullScreenClicked" Variant="Variant.Text" Size="ButtonSize.Small" Style="padding: 0px; min-width: auto;">
+						<VSIcon Width="25" Height="25" Name="@(W.UI.Appearance.IsSidebarExpandedRight == false ? "OS_Images_(Classic)" : "Images")" Type="VSIconType.VSCodeGithub" />						
+					</RadzenButton> *@
 					<RadzenSidebarToggle Icon="fullscreen" Click="FullScreenClicked" />
 				</div>
 
-                @* Right Sidebar - Documentation *@
-				<RadzenSidebarToggle class="fa-mr15 sidebar-right-container-icon" Icon="help" Click="@(async () => { await OnSidebarRightToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedRight); })" />
+				@* Right Sidebar - Documentation *@
+				<RadzenButton title="Show/Hide View Specific Help" Click="@(async () => { await OnSidebarRightToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedRight); })" Variant="Variant.Text" Size="ButtonSize.Small" class="fa-mr15 sidebar-right-container-icon" Style="padding: 0px; min-width: auto; background-color: transparent">
+					<VSIcon Width="25" Height="25" Name="fluent-color--question-circle-32" Type="VSIconType.FluentColor" />
+				</RadzenButton>
+				@* <RadzenSidebarToggle class="fa-mr15 sidebar-right-container-icon" Icon="help" Click="@(async () => { await OnSidebarRightToggleClicked.InvokeAsync(!W.UI.Appearance.IsSidebarExpandedRight); })" /> *@
 
 			</RadzenStack>
 		</RadzenColumn>

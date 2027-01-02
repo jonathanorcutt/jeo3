@@ -27,8 +27,8 @@
         Landing,
         Documentation,
         // Cube Graph 3D
-        Cube3DSchema,
-        Cube3DTables,
+        CubeDatabase3D,
+        CubeTables3D,
         // Monitor
         SqlMonitor,             // No Submenu
         // Diagrams
